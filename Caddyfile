@@ -1,0 +1,154 @@
+# Reverse-proxy + HTTPS automatique (Let's Encrypt) pour Palova.
+# Caddy résout les noms `frontend` / `backend` via le réseau interne Docker.
+# Multi-domaines : palova.fr ET palova.app servent l'app. L'API reste partagée
+# sur api.palova.fr (auth par token Bearer → cross-origin OK), donc PAS de
+# bloc api.palova.app.
+{
+	email admin@palova.fr
+	# Certificats « à la demande » pour les sous-domaines clubs : Caddy demande au backend
+	# si le domaine est autorisé avant d'émettre un certificat.
+	on_demand_tls {
+		ask http://backend:3001/internal/tls-check
+	}
+}
+
+# En-têtes communs à tout le site (front + API) : HSTS (tout est HTTPS via Caddy, y
+# compris on_demand_tls) + durcissement de base. Pas de `preload` (soumission à la liste
+# des navigateurs = quasi irréversible) tant que la politique n'a pas tourné en prod sans
+# accroc. `X-Frame-Options` en complément de `frame-ancestors` pour les très vieux
+# navigateurs qui ignorent CSP.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+	}
+}
+
+# CSP du front uniquement (l'API ne sert pas de HTML). `unsafe-inline` sur script/style
+# reste nécessaire : Next.js App Router injecte des <script> inline pour l'hydration/le
+# streaming (pas d'infra de nonce dans proxy.ts aujourd'hui) et le design system pose des
+# styles en `style={{...}}` massivement — un `script-src`/`style-src` strict casserait le
+# rendu. Le gain reste réel : bloque le chargement de script/frame/connect vers un hôte
+# tiers non listé (exfiltration, script injecté). `img-src https:` reste large car un
+# logo sponsor peut être une URL externe historique (avant l'upload de fichier).
+# `app.glitchtip.com` : sans lui, les erreurs survenues dans le NAVIGATEUR ne remontent jamais
+# (seules celles du serveur arrivent). Google : mesure d'audience, chargée après consentement.
+(csp_frontend) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://api.palova.fr https://api.stripe.com https://google-analytics.com https://*.google-analytics.com https://app.glitchtip.com; frame-src https://js.stripe.com https://hooks.stripe.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+}
+
+# Journal d'accès. Motivé par un incident du 2026-08-05 : impossible de répondre à « quelqu'un
+# s'est-il connecté pendant la fenêtre d'exposition ? », faute de toute trace — Caddy ne
+# journalisait que ses certificats TLS, et le backend que son démarrage et ses jobs.
+#
+# ⚠️ Une adresse IP est une DONNÉE PERSONNELLE : ce journal est un traitement, il lui faut une
+# durée de conservation bornée. `roll_keep 14` + `roll_size 20MiB` plafonnent à 14 fichiers,
+# soit ~2 semaines d'exploitation normale — la même fenêtre que celle de GitHub, et assez pour
+# instruire un incident sans constituer un historique de navigation.
+#
+# ⚠️ `Authorization` et `Cookie` sont RETIRÉS explicitement. Sans ça, l'en-tête Basic Auth du
+# verrou de préproduction et les jetons de session finiraient en clair dans un fichier conservé
+# deux semaines — on créerait la fuite qu'on cherche à détecter.
+(access_log) {
+	log {
+		output file /var/log/caddy/access.log {
+			roll_size 20MiB
+			roll_keep 14
+			roll_keep_for 336h
+		}
+		format json
+		# Le corps des requêtes n'est jamais journalisé par Caddy ; on ne retire donc que
+		# les en-têtes porteurs de secrets.
+		format filter {
+			wrap json
+			request>headers>Authorization delete
+			request>headers>Cookie delete
+			request>headers>Set-Cookie delete
+		}
+	}
+}
+
+# Compression des réponses (ni Express ni Next côté backend API n'en font) : ~5× de
+# bande passante en moins sur le JSON de la grille Réserver, martelée au rush de minuit.
+# Liste de types EXPLICITE, sans text/event-stream : les 4 canaux SSE traversent le
+# proxy sans compresseur intermédiaire (zéro risque de buffering des événements).
+(compress) {
+	encode {
+		zstd
+		gzip
+		match {
+			header Content-Type application/json*
+			header Content-Type text/html*
+			header Content-Type text/css*
+			header Content-Type text/plain*
+			header Content-Type application/javascript*
+			header Content-Type image/svg+xml*
+		}
+	}
+}
+
+# Plateforme (apex des deux domaines) → frontend. Un apex ne matche PAS le wildcard
+# *.<domaine>, donc pas de chevauchement : certificat managé classique.
+palova.fr, palova.app {
+	import access_log
+	import security_headers
+	import csp_frontend
+	import compress
+	# /api sur l'hôte même de la page : le navigateur ne parle qu'à UNE origine, et le cookie
+	# de session HttpOnly part tout seul (y compris depuis palova.app, que api.palova.fr ne
+	# reçoit pas). Seule exception : la route Next de « Voir la démo ».
+	@backend_api {
+		path /api/*
+		not path /api/vitrine/*
+	}
+	handle @backend_api {
+		reverse_proxy backend:3001
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
+
+# API → backend (uniquement sur .fr — endpoint partagé). on_demand explicite :
+# api.palova.fr matche aussi *.palova.fr, il faut une politique TLS COHÉRENTE avec
+# le wildcard, sinon Caddy mélange « managé » et « on-demand » sur le même nom et
+# refuse le handshake (alert 80).
+api.palova.fr {
+	tls {
+		on_demand
+	}
+	import access_log
+	import security_headers
+	import compress
+	reverse_proxy backend:3001
+}
+
+# www + sous-domaines clubs (<slug>.palova.fr / <slug>.palova.app) → frontend,
+# certificat à la demande. www est volontairement retiré du bloc apex pour qu'il
+# soit géré ici en on_demand (même résultat : il route vers le frontend) et n'entre
+# plus en conflit.
+*.palova.fr, *.palova.app {
+	tls {
+		on_demand
+	}
+	import access_log
+	import security_headers
+	import csp_frontend
+	import compress
+	# /api sur l'hôte même de la page : le navigateur ne parle qu'à UNE origine, et le cookie
+	# de session HttpOnly part tout seul (y compris depuis palova.app, que api.palova.fr ne
+	# reçoit pas). Seule exception : la route Next de « Voir la démo ».
+	@backend_api {
+		path /api/*
+		not path /api/vitrine/*
+	}
+	handle @backend_api {
+		reverse_proxy backend:3001
+	}
+	handle {
+		reverse_proxy frontend:3000
+	}
+}

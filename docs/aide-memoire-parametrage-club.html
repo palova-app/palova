@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aide-mémoire — paramétrer un club en visio</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --surface:#ffffff; --surface2:#f0f2f8; --line:#dfe3ee;
+    --text:#161b28; --mute:#5b6377; --faint:#8b93a7;
+    --accent:#3f6fd8; --warn:#e08a2e; --warnBg:#fdf3e4; --ok:#2f9c68;
+    --shadow:0 1px 2px rgba(20,28,50,.05), 0 8px 24px rgba(20,28,50,.06);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#12151d; --surface:#1a1f2b; --surface2:#222836; --line:#2e3546;
+      --text:#e9ecf4; --mute:#a3abbd; --faint:#79839a;
+      --accent:#7ba1ef; --warn:#e6a95a; --warnBg:#2a2318; --ok:#5cc191;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.6 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:32px 20px 80px}
+
+  header.top{margin-bottom:26px}
+  .eyebrow{font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); margin-bottom:8px}
+  h1{font-size:clamp(28px,4.5vw,38px); line-height:1.15; letter-spacing:-.02em; margin:0 0 10px; font-weight:700}
+  .lede{color:var(--mute); font-size:16px; margin:0 0 4px; max-width:62ch}
+  .lede strong{color:var(--text)}
+
+  nav.toc{
+    background:var(--surface); border-radius:14px; box-shadow:var(--shadow);
+    padding:14px 16px; margin:22px 0 30px;
+    display:flex; flex-wrap:wrap; gap:6px 8px;
+  }
+  nav.toc a{
+    font-size:12.5px; font-weight:600; color:var(--mute); text-decoration:none;
+    background:var(--surface2); border-radius:999px; padding:5px 11px; white-space:nowrap;
+  }
+  nav.toc a:hover{color:var(--accent)}
+
+  section{
+    background:var(--surface); border-radius:16px; box-shadow:var(--shadow);
+    padding:22px 24px; margin:0 0 18px;
+  }
+  h2{
+    font-size:21px; letter-spacing:-.01em; margin:0 0 4px; font-weight:700;
+    display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;
+  }
+  h2 .num{
+    font-size:12px; font-weight:800; color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent);
+    border-radius:7px; padding:3px 8px; letter-spacing:.04em;
+  }
+  h2 .dur{font-size:12.5px; font-weight:600; color:var(--faint); margin-left:auto}
+  h3{font-size:15px; margin:20px 0 6px; font-weight:700}
+  h3:first-of-type{margin-top:14px}
+  p{margin:6px 0 10px; color:var(--mute)}
+  p.intro{color:var(--mute); margin-top:0}
+  code{
+    font:600 12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;
+    background:var(--surface2); border-radius:6px; padding:2px 6px; color:var(--text);
+  }
+  strong{color:var(--text); font-weight:650}
+
+  ul{margin:6px 0 10px; padding-left:20px; color:var(--mute)}
+  li{margin:4px 0}
+  ul.plain{list-style:none; padding-left:0}
+  ul.plain li{padding-left:16px; position:relative}
+  ul.plain li::before{content:"·"; position:absolute; left:4px; color:var(--faint); font-weight:800}
+
+  label.check{
+    display:flex; gap:10px; align-items:flex-start; padding:7px 10px; border-radius:9px;
+    cursor:pointer; color:var(--text); font-size:14.5px;
+  }
+  label.check:hover{background:var(--surface2)}
+  label.check input{margin-top:3px; width:16px; height:16px; accent-color:var(--accent); flex:none}
+  label.check input:checked + span{color:var(--faint); text-decoration:line-through}
+
+  table{width:100%; border-collapse:collapse; margin:10px 0 12px; font-size:14px}
+  .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--faint); font-weight:700; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  td{padding:9px 10px; border-bottom:1px solid var(--line); color:var(--mute); vertical-align:top}
+  td:first-child{color:var(--text); font-weight:600}
+  tr:last-child td{border-bottom:none}
+
+  .warn{
+    background:var(--warnBg); border-radius:11px; padding:11px 14px; margin:10px 0;
+    font-size:14px; color:var(--text); border-left:3px solid var(--warn);
+  }
+  .warn b{color:var(--text)}
+  .note{
+    background:var(--surface2); border-radius:11px; padding:11px 14px; margin:10px 0;
+    font-size:14px; color:var(--mute);
+  }
+  .pills{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 12px}
+  .pill{
+    font-size:12.5px; font-weight:600; background:var(--surface2); color:var(--mute);
+    border-radius:999px; padding:5px 11px;
+  }
+  ol.traps{counter-reset:t; list-style:none; padding-left:0; margin:8px 0 0}
+  ol.traps li{
+    counter-increment:t; position:relative; padding:9px 0 9px 40px;
+    border-bottom:1px solid var(--line); color:var(--mute);
+  }
+  ol.traps li:last-child{border-bottom:none}
+  ol.traps li::before{
+    content:counter(t); position:absolute; left:0; top:9px;
+    width:24px; height:24px; border-radius:8px; display:grid; place-items:center;
+    background:color-mix(in srgb, var(--accent) 14%, transparent); color:var(--accent);
+    font-size:12px; font-weight:800;
+  }
+  footer{color:var(--faint); font-size:12.5px; text-align:center; margin-top:26px}
+
+  .bar{
+    position:sticky; top:0; z-index:5; background:var(--bg);
+    padding:10px 0 12px; margin:-32px 0 0; display:flex; align-items:center; gap:12px;
+  }
+  .bar .track{flex:1; height:6px; border-radius:999px; background:var(--surface2); overflow:hidden}
+  .bar .fill{height:100%; width:0%; background:var(--accent); border-radius:999px; transition:width .25s ease}
+  .bar .count{font-size:12.5px; font-weight:700; color:var(--mute); white-space:nowrap}
+  .bar button{
+    font:600 12.5px/1 inherit; color:var(--mute); background:var(--surface); border:1px solid var(--line);
+    border-radius:999px; padding:7px 12px; cursor:pointer;
+  }
+  .bar button:hover{color:var(--accent); border-color:var(--accent)}
+
+  @media print{
+    body{background:#fff}
+    .bar,nav.toc{display:none}
+    section{box-shadow:none; border:1px solid #ddd; break-inside:avoid; page-break-inside:avoid}
+    a{color:inherit; text-decoration:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="bar">
+    <span class="count" id="count">0 / 0</span>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <button type="button" id="reset">Réinitialiser</button>
+  </div>
+
+  <header class="top">
+    <div class="eyebrow">Palova · mise en service</div>
+    <h1>Paramétrer un club en visio</h1>
+    <p class="lede">Feuille de route d'un rendez-vous de mise en service, environ 60 minutes.
+      <strong>C'est vous qui partagez l'écran et qui saisissez, le club dicte</strong> — trois fois plus rapide,
+      et il voit son club se construire en direct.</p>
+  </header>
+
+  <nav class="toc">
+    <a href="#s0">0 · Avant</a>
+    <a href="#s1">1 · Assistant</a>
+    <a href="#s2">2 · Réglages</a>
+    <a href="#s3">3 · Terrains</a>
+    <a href="#s4">4 · Argent</a>
+    <a href="#s5">5 · Légal</a>
+    <a href="#s6">6 · Page club</a>
+    <a href="#s7">7 · Communauté</a>
+    <a href="#s8">8 · Publier</a>
+    <a href="#s9">9 · À laisser</a>
+    <a href="#pieges">Pièges</a>
+    <a href="#minutage">Minutage</a>
+  </nav>
+
+  <!-- 0 -->
+  <section id="s0">
+    <h2><span class="num">0</span> Avant la visio <span class="dur">la veille</span></h2>
+
+    <h3>Côté Palova (5 min)</h3>
+    <label class="check"><input type="checkbox"><span>Club créé dans <code>/superadmin/clubs/new</code> — ou « Il signe — convertir en vrai club » depuis <code>/superadmin/prospection</code> si une démo existe déjà</span></label>
+    <label class="check"><input type="checkbox"><span>Gérant : compte neuf <b>ou</b> rattachement d'un compte Palova existant (il est souvent déjà joueur)</span></label>
+    <label class="check"><input type="checkbox"><span>Lui envoyer l'adresse de son club <code>https://&lt;slug&gt;.palova.fr</code> et son identifiant</span></label>
+    <label class="check"><input type="checkbox"><span>Vérifier que le site est <b>en préparation</b> (non publié) : un club neuf naît comme ça, on publie à la fin</span></label>
+
+    <h3>Ce que le club prépare (mail 48 h avant)</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>À préparer</th><th>Sert à</th></tr></thead>
+      <tbody>
+        <tr><td>SIRET, raison sociale, forme juridique</td><td>socle légal — <b>bloque la vente en ligne</b> tant qu'il manque</td></tr>
+        <tr><td>Directeur de la publication, e-mail et téléphone de contact</td><td>idem</td></tr>
+        <tr><td>Logo (PNG / JPG / WebP, 2 Mo max) + une photo de couverture</td><td>identité visuelle</td></tr>
+        <tr><td>Horaires d'ouverture jour par jour</td><td>toute la grille de réservation en dépend</td></tr>
+        <tr><td>Liste des terrains : nom, intérieur/extérieur, éclairage, simple/double</td><td>ressources</td></tr>
+        <tr><td>Tarif plein et tarif heures creuses, par terrain</td><td>prix affichés</td></tr>
+        <tr><td>Ses plages « heures creuses »</td><td>tarif réduit</td></tr>
+        <tr><td>Moyens de paiement acceptés au comptoir</td><td>caisse</td></tr>
+        <tr><td>IBAN + pièce d'identité du gérant</td><td>Stripe, paiement en ligne</td></tr>
+        <tr><td>Ses formules : abonnements, carnets, tarifs</td><td>offres</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note">S'il n'a rien préparé : faites quand même les étapes 1 à 3, ça suffit pour que le club vende. Le reste se règle très bien après le rendez-vous.</div>
+  </section>
+
+  <!-- 1 -->
+  <section id="s1">
+    <h2><span class="num">1</span> L'assistant de mise en route <span class="dur">15 min</span></h2>
+    <p class="intro"><code>/admin/onboarding</code> — cinq étapes, chaque validation enregistre tout de suite, l'assistant est ré-ouvrable. Un téléphone d'aperçu montre le résultat en direct : <strong>montrez-le, c'est le moment « ah, d'accord ».</strong></p>
+
+    <label class="check"><input type="checkbox"><span><b>Identité</b> — nom du club, logo, couleur d'accent</span></label>
+    <label class="check"><input type="checkbox"><span><b>Sports</b> — padel, tennis, badminton… et les durées vendues (padel = 90 min)</span></label>
+    <label class="check"><input type="checkbox"><span><b>Terrains</b> — combien, quels noms, quel prix</span></label>
+    <label class="check"><input type="checkbox"><span><b>Règles</b> — réserver à l'avance : 7 / 14 / 30 jours (les abonnés ont automatiquement <b>le double</b>) · annulation : jusqu'au début / 4 h avant / 24 h avant</span></label>
+    <label class="check"><input type="checkbox"><span><b>Informations légales</b> — presque tout est pré-rempli. Seule la <b>forme juridique</b> est vraiment à saisir</span></label>
+    <label class="check"><input type="checkbox"><span><b>Lancement</b></span></label>
+
+    <div class="note">« Configurer plus tard → » est toujours possible : le <b>guide de démarrage</b> du tableau de bord reprend ce qui manque et se coche tout seul.</div>
+  </section>
+
+  <!-- 2 -->
+  <section id="s2">
+    <h2><span class="num">2</span> Réglages du club <span class="dur">20 min</span></h2>
+    <p class="intro"><code>/admin/settings</code> — sept onglets, un seul bouton <b>Enregistrer</b> en bas, collant. Ne quittez pas un onglet sans l'avoir cliqué.</p>
+
+    <h3>Identité</h3>
+    <div class="pills">
+      <span class="pill">Nom</span><span class="pill">Baseline (60 car.)</span><span class="pill">Description</span>
+      <span class="pill">Adresse</span><span class="pill">Ville</span><span class="pill">Fuseau horaire</span>
+      <span class="pill">Logos (icône, bandeau clair, bandeau sombre)</span><span class="pill">Couverture</span>
+      <span class="pill">Ambiance de fond</span><span class="pill">Couleur d'accent</span>
+      <span class="pill">Police des titres</span><span class="pill">Thème par défaut</span>
+    </div>
+
+    <h3>Sports</h3>
+    <p>Ajouter un sport au club, et cocher les <strong>durées vendues</strong> pour chacun.</p>
+
+    <h3>Horaires — l'onglet le plus important</h3>
+    <p>Les sept jours du club. Ils décident des créneaux proposés à la réservation.</p>
+    <div class="warn"><b>Un jour absent = fermé.</b> Il n'apparaît pas du tout dans la grille.</div>
+    <div class="warn"><b>Semaine vide ≠ club fermé.</b> Tant que rien n'est réglé, un encart orange le dit et propose « Ouvrir tous les jours 8h–22h ». Cliquez-le, puis corrigez jour par jour.</div>
+    <p>Un terrain peut avoir ses propres horaires (page Ressources) — sinon il suit le club.</p>
+
+    <h3>Réservation</h3>
+    <ul class="plain">
+      <li>Fenêtre publique (jours) et fenêtre abonnés (jours)</li>
+      <li><b>Ouverture des nouvelles réservations</b> : journée à heure fixe / au fil de l'eau / fenêtre glissante, avec l'heure publique et l'heure abonnés (0-23)</li>
+      <li>Délai d'<b>annulation</b> et délai de <b>changement de joueurs</b></li>
+      <li>Rembourser automatiquement en cas d'annulation dans les délais</li>
+      <li>Rembourser un joueur qui quitte une partie payée</li>
+    </ul>
+
+    <h3>Tarifs &amp; quotas</h3>
+    <p>Plages <strong>heures creuses</strong> — le tarif creux des terrains ne s'applique que si elles sont posées — et quotas de réservation par joueur, avec leur période de comptage.</p>
+
+    <h3>Caisse &amp; paiement</h3>
+    <ul class="plain">
+      <li><b>Paiement au club — encaissement en un clic</b> : un seul bouton « Encaissé » au comptoir, au lieu de choisir le moyen. Pratique pour un club qui ne veut pas ventiler.</li>
+      <li>Sinon : cocher les moyens du comptoir (espèces, CB, chèque…) et ajouter jusqu'à <b>6 moyens nommés</b> par le club (24 car.).</li>
+    </ul>
+    <div class="warn">Cette liste est <b>exhaustive</b> : ce qui n'y figure pas ne s'encaisse pas.</div>
+
+    <h3>Visibilité &amp; joueurs</h3>
+    <ul class="plain">
+      <li><b>Publication du site</b> — à faire en fin de rendez-vous (étape 8)</li>
+      <li>Afficher le club dans l'annuaire public</li>
+      <li>Publier les tournois dans le calendrier national Palova</li>
+      <li>Publier les parties ouvertes sur palova.fr</li>
+      <li><b>Système de niveau de joueur</b> — à laisser activé pour un club de padel, à couper sinon : il conditionne le classement, les alertes de niveau et l'arbitrage des scores</li>
+    </ul>
+  </section>
+
+  <!-- 3 -->
+  <section id="s3">
+    <h2><span class="num">3</span> Ressources (terrains) <span class="dur">5 min</span></h2>
+    <p class="intro"><code>/admin/courts</code> — un tableau, une ligne par terrain, glisser-déposer pour l'ordre d'affichage.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Colonne</th><th>Ce qu'on y met</th></tr></thead>
+      <tbody>
+        <tr><td>Ressource</td><td>le nom vu par le joueur (« Piste 1 »)</td></tr>
+        <tr><td>Sport / Surface</td><td>si le club a plusieurs sports</td></tr>
+        <tr><td>Couverture</td><td>intérieur / extérieur / semi-couvert</td></tr>
+        <tr><td>Éclairage</td><td>coché ou non</td></tr>
+        <tr><td>Format</td><td>simple / double</td></tr>
+        <tr><td>€ plein / € creux</td><td>prix du créneau</td></tr>
+        <tr><td>Horaires</td><td>« Du club » par défaut ; <b>Personnaliser</b> pour un terrain à part</td></tr>
+        <tr><td>Départs</td><td>tous les combien une partie peut commencer</td></tr>
+        <tr><td>Statut</td><td>actif / inactif</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="warn"><b>Départs</b> : « à la suite » = les créneaux s'enchaînent (8h, 9h30, 11h… pour 1 h 30). Un intervalle plus court laisse démarrer plus souvent <b>mais les créneaux se chevauchent</b> : en réserver un en condamne d'autres. Ne le changez que si le club le demande expressément.</div>
+    <div class="warn">Un terrain qui porte ses propres horaires déclare <b>toute sa semaine</b> : les jours qu'il omet sont fermés.</div>
+  </section>
+
+  <!-- 4 -->
+  <section id="s4">
+    <h2><span class="num">4</span> L'argent <span class="dur">10 min</span></h2>
+
+    <h3>Paiement en ligne — <code>/admin/payments</code> <span style="color:var(--faint);font-weight:500">(gérant uniquement)</span></h3>
+    <p>Stripe Connect, avec IBAN et pièce d'identité. Le guide à l'écran déroule les étapes.</p>
+    <div class="warn">Le <b>socle légal doit être complet</b> (étape 5) pour que la vente en ligne s'ouvre. Le club peut très bien démarrer <b>sans</b> : encaissement au comptoir uniquement.</div>
+
+    <h3>Offres &amp; tarifs — <code>/admin/packages</code></h3>
+    <ul class="plain">
+      <li>Onglet <b>Offres</b> : abonnement ⚡, carnet 🎟, porte-monnaie 💰</li>
+      <li>Onglet <b>Promotions</b> : remise en % ou en euros, sur une fenêtre de dates et d'heures, ciblée par terrain</li>
+    </ul>
+
+    <h3>Abonnement Palova — <code>/admin/billing</code></h3>
+    <p>Ce que le club paie à Palova : palier au nombre de membres actifs sur 90 jours glissants. À montrer une fois, pour qu'il sache où c'est.</p>
+  </section>
+
+  <!-- 5 -->
+  <section id="s5">
+    <h2><span class="num">5</span> Contenu &amp; mentions <span class="dur">5 min</span></h2>
+    <p class="intro"><code>/admin/pages</code> — onglets Coordonnées légales · Mentions légales · CGV · Confidentialité · Nos offres · FAQ.</p>
+    <p>Les six champs bloquants, qui remplissent automatiquement les pages légales :</p>
+    <label class="check"><input type="checkbox"><span>Raison sociale</span></label>
+    <label class="check"><input type="checkbox"><span>Forme juridique</span></label>
+    <label class="check"><input type="checkbox"><span>SIRET</span></label>
+    <label class="check"><input type="checkbox"><span>Directeur de la publication</span></label>
+    <label class="check"><input type="checkbox"><span>E-mail de contact</span></label>
+    <label class="check"><input type="checkbox"><span>Téléphone</span></label>
+    <div class="warn">Tant qu'il en manque un : <b>pas de vente en ligne, pas d'annuaire, pas d'indexation.</b></div>
+    <p>Le médiateur de la consommation s'édite ici aussi — obligation légale du club, mais Palova ne bloque pas dessus. La FAQ a déjà un socle de questions communes tenu à jour par Palova : le club n'ajoute que ses spécificités.</p>
+  </section>
+
+  <!-- 6 -->
+  <section id="s6">
+    <h2><span class="num">6</span> Page club <span class="dur">5 min</span></h2>
+    <p class="intro"><code>/admin/club</code> — onglets <b>Présentation</b> (photos, texte, services sur place + jusqu'à 6 services nommés par le club), <b>Annonces</b> (le kiosque « À la une »), <b>Partenaires</b> (rivière de logos).</p>
+    <p>Sections de la page d'accueil du club, réordonnables et masquables :</p>
+    <div class="pills">
+      <span class="pill">À la une</span><span class="pill">Ça joue bientôt</span><span class="pill">Prochains events</span>
+      <span class="pill">Vos réservations</span><span class="pill">Classement du club</span>
+      <span class="pill">Offres du club</span><span class="pill">Le club</span><span class="pill">Partenaires</span>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section id="s7">
+    <h2><span class="num">7</span> La communauté <span class="dur">5 min</span></h2>
+
+    <h3>Membres — <code>/admin/members</code></h3>
+    <ul class="plain">
+      <li>Pas d'import de fichier : les joueurs <b>créent leur compte eux-mêmes</b> en réservant, et vous ajoutez à la main ceux qu'il faut (« Ajouter un membre »).</li>
+      <li><b>Rôles</b> : Gérant / Administrateur / Staff. Le staff voit le comptoir, pas les réglages ni les finances.</li>
+      <li><b>Facettes</b>, cumulables avec n'importe quel rôle : Coach (anime des cours) · Juge-arbitre (pilote des tournois) · Organisateur d'events.</li>
+    </ul>
+
+    <h3>Communication — <code>/admin/broadcast</code></h3>
+    <ul class="plain">
+      <li><b>Diffusion</b> : e-mail au fichier membres, avec cloche et push. Type Info club ou Commercial.</li>
+      <li><b>Emails automatiques</b> : 18 modèles personnalisables. Montrez-en un, ne les reprenez pas tous en visio.</li>
+    </ul>
+  </section>
+
+  <!-- 8 -->
+  <section id="s8">
+    <h2><span class="num">8</span> Publier et essayer pour de vrai <span class="dur">5 min</span></h2>
+    <p class="intro">Ne sautez jamais cette étape : c'est elle qui transforme un paramétrage en club qui tourne.</p>
+    <label class="check"><input type="checkbox"><span><code>/admin/settings</code> → Visibilité → <b>publier le site</b></span></label>
+    <label class="check"><input type="checkbox"><span>Ouvrir <code>https://&lt;slug&gt;.palova.fr</code> <b>en navigation privée</b> : c'est ce que voient ses joueurs</span></label>
+    <label class="check"><input type="checkbox"><span>Réserver un créneau de bout en bout, avec le gérant qui regarde</span></label>
+    <label class="check"><input type="checkbox"><span>L'encaisser dans <b>Caisse</b> (<code>/admin/encaissement</code>)</span></label>
+    <label class="check"><input type="checkbox"><span>L'annuler, vérifier que le créneau redevient libre</span></label>
+    <label class="check"><input type="checkbox"><span>Vérifier que l'e-mail de confirmation est bien arrivé</span></label>
+  </section>
+
+  <!-- 9 -->
+  <section id="s9">
+    <h2><span class="num">9</span> À laisser au club</h2>
+    <ul class="plain">
+      <li><b>Tableau de bord</b> <code>/admin</code> — sa journée, ce qu'il reste à traiter, le guide de démarrage</li>
+      <li><b>Aide</b> <code>/admin/support</code> — plus de 100 réponses filtrées selon son rôle, puis « Nous écrire » si ça coince</li>
+      <li>Son adresse de club et l'adresse d'<code>/admin</code></li>
+      <li>Une date de rappel à 10 jours : c'est là que remontent les vraies questions</li>
+    </ul>
+  </section>
+
+  <!-- pièges -->
+  <section id="pieges">
+    <h2>Pièges à dire à voix haute</h2>
+    <ol class="traps">
+      <li><b>Un jour non renseigné dans les horaires est un jour fermé.</b> Pas « ouvert par défaut ».</li>
+      <li><b>Les abonnés réservent deux fois plus tôt</b> que le public. C'est le privilège qu'ils paient.</li>
+      <li>Le <b>tarif heures creuses ne s'applique pas</b> tant que les plages creuses ne sont pas posées.</li>
+      <li><b>Départs</b> : un intervalle plus court que la durée fait se chevaucher les créneaux.</li>
+      <li>Le <b>socle légal bloque la vente en ligne</b>, l'annuaire et le référencement. Six champs, deux minutes.</li>
+      <li><b>Le site reste privé</b> tant que personne ne le publie. Le club peut préparer tranquillement.</li>
+      <li><b>Publié ≠ référencé</b> : l'annuaire demande en plus un socle légal complet.</li>
+      <li><b>Le niveau de joueur ne concerne que le padel.</b> Un club de tennis peut le couper.</li>
+      <li>Ce qui n'est pas dans la liste des moyens d'encaissement <b>ne s'encaisse pas</b>.</li>
+    </ol>
+  </section>
+
+  <!-- minutage -->
+  <section id="minutage">
+    <h2>Minutage type <span class="dur">60 min</span></h2>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Temps</th><th>Séquence</th></tr></thead>
+      <tbody>
+        <tr><td>0 – 5</td><td>Accueil, on ouvre son club ensemble, on montre l'aperçu</td></tr>
+        <tr><td>5 – 20</td><td>Assistant de mise en route (1)</td></tr>
+        <tr><td>20 – 40</td><td>Réglages, 7 onglets (2) + ressources (3)</td></tr>
+        <tr><td>40 – 50</td><td>Argent (4) et socle légal (5)</td></tr>
+        <tr><td>50 – 55</td><td>Page club, membres (6, 7)</td></tr>
+        <tr><td>55 – 60</td><td>On publie, on réserve pour de vrai, on note ce qui reste (8, 9)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note">Si vous débordez : coupez 6 et 7, jamais 5 ni 8.</div>
+  </section>
+
+  <footer>Palova · aide-mémoire de mise en service — cases cochées mémorisées dans ce navigateur</footer>
+</div>
+
+<script>
+(function(){
+  var KEY = 'palova:memo-parametrage-club';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('label.check input'));
+  var fill = document.getElementById('fill');
+  var count = document.getElementById('count');
+
+  function load(){
+    var saved = [];
+    try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e){}
+    boxes.forEach(function(b,i){ b.checked = !!saved[i]; });
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(boxes.map(function(b){ return b.checked; }))); } catch(e){}
+  }
+  function render(){
+    var done = boxes.filter(function(b){ return b.checked; }).length;
+    count.textContent = done + ' / ' + boxes.length;
+    fill.style.width = boxes.length ? (done / boxes.length * 100) + '%' : '0%';
+  }
+
+  boxes.forEach(function(b){ b.addEventListener('change', function(){ save(); render(); }); });
+  document.getElementById('reset').addEventListener('click', function(){
+    boxes.forEach(function(b){ b.checked = false; });
+    save(); render();
+  });
+
+  load(); render();
+})();
+</script>
+</body>
+</html>

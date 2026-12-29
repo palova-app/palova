@@ -1,0 +1,10 @@
+# Détection de secrets (gitleaks) : règles par défaut + faux positifs connus.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Faux positifs connus de Palova"
+# Valeur de repli quand STRIPE_SECRET_KEY est absente : ce n'est pas une clé.
+regexes = ['''sk_test_placeholder''']
+# Clés de colonnes d'un tableau (`key: 'reservations30d'`), pas des secrets.
+paths = ['''frontend/app/superadmin/stats/page\.tsx''']

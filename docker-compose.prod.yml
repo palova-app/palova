@@ -1,0 +1,189 @@
+# Stack de production Palova — tout sur une seule VM.
+# Lancement : docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+# Variables secrètes attendues dans .env.prod (cf. .env.prod.example).
+
+# Rotation des logs : borne l'espace disque consommé par les logs de chaque conteneur.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: palova
+      POSTGRES_USER: palovauser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U palovauser -d palova"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      DATABASE_URL: postgresql://palovauser:${POSTGRES_PASSWORD}@postgres:5432/palova
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      # New cash screens: explicit per-club opt-in, disabled when absent.
+      PALOVA_CASH_UI: ${PALOVA_CASH_UI:-}
+      # Mot de passe partagé des comptes de démonstration, lu par `prisma/seed-prod-demo.ts`.
+      # ⚠️ Le déclarer ICI est indispensable : `--env-file` ne sert qu'à interpoler CE fichier,
+      # il n'injecte rien dans les conteneurs. Sans cette ligne, la variable est bien dans
+      # `.env.prod` mais absente de l'environnement du backend, et le seed la réclame à chaque
+      # exécution (constaté le 2026-08-05). Inutilisée au runtime : seul le seed la lit.
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      # ⚠️ Le SEUL mot de passe annoncé (bandeau des démos). Différent de DEMO_PASSWORD, qui
+      # ouvre aussi le compte gérant — cf. .env.preprod.example.
+      DEMO_PLAYER_PASSWORD: ${DEMO_PLAYER_PASSWORD:-}
+      # Multi-domaines : la 1re entrée est la racine CANONIQUE (emails, fallback).
+      FRONTEND_ROOT_DOMAINS: palova.fr,palova.app
+      FRONTEND_URL: https://palova.fr
+      NODE_ENV: production
+      PORT: "3001"
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_FROM: ${SMTP_FROM}
+      # Campagne de prospection — compte d'envoi SÉPARÉ de SMTP_* ci-dessus (jamais Resend,
+      # qui interdit le démarchage à froid). Absent = la campagne refuse de démarrer.
+      CAMPAIGN_SMTP_HOST: ${CAMPAIGN_SMTP_HOST:-}
+      CAMPAIGN_SMTP_PORT: ${CAMPAIGN_SMTP_PORT:-}
+      CAMPAIGN_SMTP_USER: ${CAMPAIGN_SMTP_USER:-}
+      CAMPAIGN_SMTP_PASS: ${CAMPAIGN_SMTP_PASS:-}
+      CAMPAIGN_SMTP_FROM: ${CAMPAIGN_SMTP_FROM:-}
+      # Web Push (VAPID) — sans ces variables, le push est inactif (emails seuls).
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY}
+      VAPID_SUBJECT: ${VAPID_SUBJECT}
+      # Stripe Connect (charges directes sur les comptes connectés des clubs).
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      # Stripe Billing plateforme (abonnements SaaS des clubs, /api/billing/webhooks).
+      STRIPE_BILLING_WEBHOOK_SECRET: ${STRIPE_BILLING_WEBHOOK_SECRET}
+      # Frais de réservation en ligne Palova (0,10 € / place, platformFee.ts). Éteint par
+      # défaut ; `PLATFORM_FEE_ENABLED=1` dans .env.prod pour l'allumer.
+      PLATFORM_FEE_ENABLED: ${PLATFORM_FEE_ENABLED:-0}
+      # URL publique de l'API — construit les liens absolus DANS les emails (désinscription…).
+      API_PUBLIC_URL: ${API_PUBLIC_URL}
+      # Support club → Palova (issues GitHub) — sans TOKEN/REPO, mode console (ticket loggé).
+      GITHUB_SUPPORT_TOKEN: ${GITHUB_SUPPORT_TOKEN}
+      GITHUB_SUPPORT_REPO: ${GITHUB_SUPPORT_REPO}
+      SUPPORT_FALLBACK_EMAIL: ${SUPPORT_FALLBACK_EMAIL}
+      # Observabilité GlitchTip (capture d'erreurs backend). Absent → inactif.
+      GLITCHTIP_DSN: ${GLITCHTIP_DSN}
+      # Création de club en libre-service. Absent = FERMÉ en production (phase pilote : on
+      # ouvre club par club). `on` rouvre POST /api/clubs. ⚠️ La MÊME variable est passée au
+      # frontend ci-dessous — une seule ligne dans .env.prod, aucune divergence possible.
+      CLUB_SELF_SIGNUP: ${CLUB_SELF_SIGNUP:-}
+      # Tir de charge (cf. loadtest/README.md) : IP(s) de la machine de tir, exemptées du
+      # rate limit le temps du test. ⚠️ Vider la variable et redémarrer le backend dès le
+      # tir terminé — une IP listée ici martèle les routes publiques sans aucun frein.
+      RATE_LIMIT_BYPASS: ${RATE_LIMIT_BYPASS:-}
+    volumes:
+      # Fichiers uploadés (avatars) — sans volume, perdus à chaque rebuild.
+      - backend_uploads:/app/uploads
+      # Photos de messagerie privée (jamais servies statiquement).
+      - backend_uploads_private:/app/uploads-private
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # /health teste réellement Postgres + Redis. node (toujours présent) plutôt que curl/wget.
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # API partagée sur .fr (auth Bearer → cross-origin OK depuis .app).
+        NEXT_PUBLIC_API_URL: https://api.palova.fr
+        # Multi-domaines : 1re entrée = racine canonique. Le domaine de cookie est
+        # désormais calculé au runtime selon l'hôte visité (plus de COOKIE_DOMAIN).
+        NEXT_PUBLIC_ROOT_DOMAINS: palova.fr,palova.app
+        # Clé publique Stripe — GELÉE au build (NEXT_PUBLIC_*) → rebuild front obligatoire si elle change.
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+        # DSN GlitchTip front — gelé au build (comme la clé Stripe). Rebuild si changé.
+        NEXT_PUBLIC_GLITCHTIP_DSN: ${NEXT_PUBLIC_GLITCHTIP_DSN}
+        # Google Analytics 4 — ID de mesure (G-XXXX), gelé au build (NEXT_PUBLIC_*).
+        # Absent → aucune mesure d'audience, aucune bannière cookie.
+        NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID}
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      NODE_ENV: production
+      SITE_USER: ${SITE_USER}
+      SITE_PASS: ${SITE_PASS}
+      # Portée du verrou : vide = tout le site (défaut). Liste de slugs = seuls ces clubs
+      # restent privés, la plateforme et les autres clubs sont publics (cf. lib/siteLock.ts).
+      SITE_LOCK_SLUGS: ${SITE_LOCK_SLUGS:-}
+      # Clubs ouverts à tous même quand tout le reste est fermé (`demo`). Slugs exacts.
+      SITE_OPEN_SLUGS: ${SITE_OPEN_SLUGS:-}
+      # Miroir de la variable du backend (cf. plus haut) : décide ce que sert /clubs/new —
+      # le formulaire de création, ou la demande d'ouverture. Lu à chaque requête, donc une
+      # bascule ne demande PAS de rebuild (comme SITE_USER/SITE_PASS).
+      CLUB_SELF_SIGNUP: ${CLUB_SELF_SIGNUP:-}
+      # Secret de signature du cookie d'invitation (campagne de prospection) — lu à chaque
+      # requête dans proxy.ts, donc pas de rebuild pour l'activer. Absent = verrou d'avant à
+      # l'identique (Basic Auth), comme SITE_USER/SITE_PASS.
+      INVITE_COOKIE_SECRET: ${INVITE_COOKIE_SECRET:-}
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      # Journal d'accès : volume nommé pour qu'il SURVIVE aux recreate de conteneur —
+      # un journal qui disparaît au premier `up -d --force-recreate` ne sert à rien le jour
+      # où on en a besoin. Rotation et purge sont réglées dans le Caddyfile (14 fichiers).
+      - caddy_logs:/var/log/caddy
+    depends_on:
+      - frontend
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+  caddy_logs:
+  backend_uploads:
+  backend_uploads_private:

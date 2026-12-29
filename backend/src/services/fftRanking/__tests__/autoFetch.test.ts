@@ -1,0 +1,93 @@
+import { FftAutoFetch, sourceUrls } from '../autoFetch';
+import type { ParsedFftRanking } from '../pdfRanking';
+
+jest.mock('../pdfRanking', () => ({ parseFftRankingPdf: jest.fn() }));
+import { parseFftRankingPdf } from '../pdfRanking';
+const parse = parseFftRankingPdf as jest.Mock;
+
+const row = { rank: 1, lastName: 'A', firstName: 'B', rawName: 'A B', nationality: 'FRA', league: 'X', points: 1, evolution: '=', tournaments: 1 };
+const parsed = (sex: 'MALE' | 'FEMALE'): ParsedFftRanking => ({ sex, month: '2026-10', total: 1, exportedAt: '2026-10-08', rows: [row] });
+
+function makeSvc(over: Record<string, jest.Mock> = {}) {
+  return {
+    completedFor: jest.fn().mockResolvedValue(null),
+    latestCompleted: jest.fn().mockResolvedValue(null),
+    importParsed: jest.fn().mockResolvedValue({ rowCount: 1 }),
+    logFetch: jest.fn().mockResolvedValue(undefined),
+    alertAlreadySent: jest.fn().mockResolvedValue(false),
+    markAlertSent: jest.fn().mockResolvedValue(undefined),
+    ...over,
+  };
+}
+const ok = jest.fn();
+const mail = jest.fn();
+const OCT_8 = new Date('2026-10-08T08:00:00Z'); // publication le 6 → J+2
+const OCT_14 = new Date('2026-10-14T08:00:00Z'); // J+8
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  ok.mockResolvedValue({ ok: true, buf: Buffer.from('%PDF') });
+  mail.mockResolvedValue(undefined);
+  parse.mockImplementation(() => parsed('MALE'));
+});
+
+describe('sourceUrls', () => {
+  it('essaie le dossier du mois, puis celui du mois suivant', () => {
+    expect(sourceUrls('2026-12', 'FEMALE', 'https://x/up')).toEqual([
+      'https://x/up/2026/12/classement_padel_2026-12_F.pdf',
+      'https://x/up/2027/01/classement_padel_2026-12_F.pdf',
+    ]);
+  });
+});
+
+describe('FftAutoFetch.run', () => {
+  it('ne fait rien avant la date de publication', async () => {
+    const r = await new FftAutoFetch(makeSvc() as any, ok, mail).run(new Date('2026-10-05T08:00:00Z'));
+    expect(r.skipped).toBe('OUTSIDE_WINDOW');
+    expect(ok).not.toHaveBeenCalled();
+  });
+  it('ne fait rien au-delà de 20 jours, sauf forcé', async () => {
+    const late = new Date('2026-10-27T08:00:00Z');
+    expect((await new FftAutoFetch(makeSvc() as any, ok, mail).run(late)).skipped).toBe('OUTSIDE_WINDOW');
+    expect(ok).not.toHaveBeenCalled();
+    await new FftAutoFetch(makeSvc() as any, ok, mail).run(late, { force: true });
+    expect(ok).toHaveBeenCalled();
+  });
+  it('importe chaque sexe manquant et note la tentative', async () => {
+    parse.mockImplementationOnce(() => parsed('MALE')).mockImplementationOnce(() => parsed('FEMALE'));
+    const svc = makeSvc();
+    const r = await new FftAutoFetch(svc as any, ok, mail).run(OCT_8);
+    expect(svc.importParsed).toHaveBeenCalledTimes(2);
+    expect(r.results.map((x) => x.ok)).toEqual([true, true]);
+    expect(svc.logFetch).toHaveBeenCalledWith(expect.objectContaining({ month: '2026-10', sex: 'MALE', ok: true }));
+  });
+  it('ne retélécharge pas un sexe déjà chargé', async () => {
+    const svc = makeSvc({ completedFor: jest.fn().mockResolvedValue({ id: 'x' }) });
+    const r = await new FftAutoFetch(svc as any, ok, mail).run(OCT_8);
+    expect(ok).not.toHaveBeenCalled();
+    expect(r.results.every((x) => x.already)).toBe(true);
+  });
+  it("n'importe pas un fichier refusé par les contrôles", async () => {
+    parse.mockImplementation(() => ({ ...parsed('MALE'), exportedAt: '2026-09-04' }));
+    const svc = makeSvc({ completedFor: jest.fn().mockImplementation(async (_m: string, s: string) => (s === 'FEMALE' ? {} : null)) });
+    const r = await new FftAutoFetch(svc as any, ok, mail).run(OCT_8);
+    expect(svc.importParsed).not.toHaveBeenCalled();
+    expect(r.results[0]).toMatchObject({ sex: 'MALE', ok: false, reason: 'EXPORT_DATE_MISMATCH' });
+  });
+  it("alerte UNE fois quand rien n'est chargé 7 jours après", async () => {
+    const down = jest.fn().mockResolvedValue({ ok: false, reason: 'HTTP_404' });
+    const svc = makeSvc();
+    await new FftAutoFetch(svc as any, down, mail).run(OCT_14);
+    expect(mail).toHaveBeenCalledTimes(1);
+    expect(mail.mock.calls[0][0].text).toContain('HTTP_404');
+    expect(svc.markAlertSent).toHaveBeenCalledWith('2026-10');
+    const svc2 = makeSvc({ alertAlreadySent: jest.fn().mockResolvedValue(true) });
+    await new FftAutoFetch(svc2 as any, down, mail).run(OCT_14);
+    expect(mail).toHaveBeenCalledTimes(1);
+  });
+  it("n'alerte pas avant 7 jours", async () => {
+    const down = jest.fn().mockResolvedValue({ ok: false, reason: 'HTTP_404' });
+    await new FftAutoFetch(makeSvc() as any, down, mail).run(OCT_8);
+    expect(mail).not.toHaveBeenCalled();
+  });
+});

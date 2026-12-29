@@ -1,0 +1,2974 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ClubRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum ClubStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+
+enum WaitlistStatus {
+  WAITING
+  OFFERED
+  AVAILABLE
+  CONFIRMED
+  EXPIRED
+  CANCELLED
+}
+
+model WaitlistRequest {
+  id                String         @id @default(cuid())
+  clubId            String         @map("club_id")
+  userId            String         @map("user_id")
+  matchId           String?        @map("match_id")
+  sportKey          String         @map("sport_key")
+  resourceIds       String[]       @default([]) @map("resource_ids")
+  startTime         DateTime       @map("start_time")
+  endTime           DateTime       @map("end_time")
+  status            WaitlistStatus @default(WAITING)
+  activeKey         String?        @unique @map("active_key")
+  automaticUntil    DateTime?      @map("automatic_until")
+  consentAt         DateTime?      @map("consent_at")
+  maxPriceCents      Int?           @map("max_price_cents")
+  offerExpiresAt    DateTime?      @map("offer_expires_at")
+  offeredResourceId String?        @map("offered_resource_id")
+  opportunityKey    String?        @map("opportunity_key")
+  lastError         String?        @map("last_error")
+  notifiedAt        DateTime?      @map("notified_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+  club              Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user              User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  match             Reservation?   @relation("WaitlistTargetMatch", fields: [matchId], references: [id], onDelete: Cascade)
+  heldReservation   Reservation?   @relation("WaitlistHold")
+  @@index([clubId, status, startTime])
+  @@index([userId, clubId, createdAt])
+  @@index([matchId, status, offerExpiresAt])
+  @@map("waitlist_requests")
+}
+
+model WaitlistOpportunity {
+  key           String   @id
+  clubId        String   @map("club_id")
+  priorityUntil DateTime @map("priority_until")
+  createdAt     DateTime @default(now()) @map("created_at")
+  club          Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  @@index([clubId, priorityUntil])
+  @@map("waitlist_opportunities")
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+/// Nature de la réservation : créneau terrain, cours/coaching, tournoi, événement.
+enum ReservationType {
+  COURT
+  COACHING
+  TOURNAMENT
+  EVENT
+}
+
+/// Visibilité d'une réservation : privée (organisateur + partenaires invités) ou
+/// publique (« partie ouverte » : visible et rejoignable par les autres membres du club).
+enum ReservationVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  TRANSFER
+  ONLINE
+  OTHER
+  VOUCHER // ticket CE / chèque vacances / coupon sport ANCV (émetteur en réf.)
+  CHEQUE // chèque papier
+  CLUB // « Au club » : encaissement en un clic sans détail du moyen (option club payAtClubOnly)
+  PACK_CREDIT // consommation d'1 entrée d'un carnet
+  WALLET // débit du porte-monnaie €
+  MEMBER // couvert par l'abonnement du membre (pas de flux d'argent)
+  SUBSCRIPTION // couverture automatique par un abonnement actif (pas de flux d'argent)
+}
+
+/// Cycle de vie d'un paiement. Les encaissements caisse naissent CAPTURED ;
+/// PENDING/AUTHORIZED/FAILED serviront au paiement en ligne (phase ultérieure).
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+/// Type d'offre prépayée : carnet d'entrées ou porte-monnaie €.
+enum PackageKind {
+  ENTRIES
+  WALLET
+}
+
+/// Avantage d'un abonnement sur les créneaux couverts.
+enum SubscriptionBenefit {
+  INCLUDED // créneau gratuit
+  DISCOUNT // remise en pourcentage
+}
+
+/// Pré-inscription à une offre : une DEMANDE, qui ne couvre jamais rien.
+enum PreRegistrationStatus {
+  PENDING // en attente de la décision du club
+  ACCEPTED // acceptée, à encaisser au comptoir
+  REFUSED // refusée par le club
+  CANCELLED // annulée par le joueur
+  PAID // soldée par une vente au comptoir
+}
+
+/// Mode d'encaissement d'une offre d'abonnement.
+enum BillingMode {
+  ONE_OFF // la période est réglée en une fois (vendable en caisse ET en ligne)
+  RECURRING // prélèvement reconduit par Stripe (en ligne uniquement)
+}
+
+/// Cycle de vie d'un abonnement vendu.
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE // facture impayée, relances Stripe en cours — n'est PAS un verrou d'accès
+  CANCELLED
+}
+
+/// Suivi de remboursement d'un ticket CE / chèque sport.
+enum VoucherStatus {
+  PENDING_REIMBURSEMENT
+  REIMBURSED
+}
+
+enum MembershipStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum Sex {
+  MALE
+  FEMALE
+}
+
+enum PlayingSide {
+  LEFT
+  RIGHT
+  BOTH
+}
+
+enum Handedness {
+  RIGHT
+  LEFT
+}
+
+enum OpenMatchGender {
+  WOMEN
+  MIXED
+}
+
+enum TournamentGender {
+  MEN // Messieurs
+  WOMEN // Dames
+  MIXED // Mixte (1 MALE + 1 FEMALE)
+}
+
+enum TournamentStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum RegistrationStatus {
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+}
+
+/// Statut de paiement d'une inscription ou d'une participation payante (tournoi/event/partie
+/// ouverte). NONE = épreuve gratuite, ou réglée au club pour une partie ouverte.
+enum RegistrationPaymentStatus {
+  NONE
+  DUE
+  PAID
+  REFUNDED
+}
+
+enum ClubEventKind {
+  MELEE // mêlée / americano / mexicano
+  STAGE // stage, clinic, cours ponctuel
+  SOIREE // soirée, after-work, vie du club
+  INITIATION // découverte / portes ouvertes
+  AUTRE
+}
+
+// Intentionnellement séparé de TournamentStatus (évolutions indépendantes).
+enum ClubEventStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+/// Mode d'ouverture des nouvelles réservations dans la fenêtre d'un club.
+enum BookingReleaseMode {
+  DAY_AT_HOUR // toute la nouvelle journée s'ouvre à l'heure de release
+  ROLLING_SLOT // chaque créneau s'ouvre exactement W jours avant son horaire (heure ignorée)
+  WINDOW_SHIFT // réservable jusqu'à J+W à l'heure de release pile
+}
+
+/// Statut du compte Stripe Connect d'un club.
+enum StripeAccountStatus {
+  NONE // pas encore connecté
+  PENDING // compte créé, onboarding incomplet
+  ACTIVE // charges_enabled=true
+  RESTRICTED // Stripe a restreint le compte
+}
+
+/// Pages de contenu éditable d'un club (une seule par type, cf. @@unique([clubId, kind])).
+enum ClubPageKind {
+  CGV // conditions générales de vente
+  MENTIONS_LEGALES // mentions légales (auto-générables depuis l'identité légale)
+  CONFIDENTIALITE // politique de confidentialité / RGPD
+  OFFRES // « Nos offres » (page commerciale publique)
+}
+
+/// Provenance du contenu d'une page : encore le modèle Palova, ou édité par le club.
+enum ClubPageSource {
+  TEMPLATE // contenu issu du modèle Palova, non encore personnalisé
+  CUSTOM // contenu édité par le club
+}
+
+enum MatchStatus {
+  PENDING
+  CONFIRMED
+  DISPUTED
+  CANCELLED
+}
+
+enum MatchPlayerConfirmation {
+  PENDING
+  CONFIRMED
+  DISPUTED
+}
+
+/// Type de cours : individuel (capacité 1) ou collectif (capacité N). Utilisé en Lot 2.
+enum LessonKind {
+  INDIVIDUAL
+  COLLECTIVE
+}
+
+/// À quel rythme une série revient. ⚠️ Miroir de `SeriesFreq` (services/recurrence.ts), qui est
+/// le moteur UNIQUE des occurrences — ajouter une valeur ici sans l'y ajouter ne produirait rien.
+enum SeriesFreq {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+}
+
+/// Mode d'inscription d'un cours récurrent : à la série (trimestre) ou séance par séance. Lot 2.
+enum EnrollmentMode {
+  SERIES
+  PER_SESSION
+}
+
+/// Type d'une annonce : info simple, offre commerciale, affiche tournoi, événement.
+enum AnnouncementKind {
+  INFO
+  OFFER
+  TOURNAMENT
+  EVENT
+}
+
+enum PromotionKind {
+  PERCENT
+  FIXED
+}
+
+/// Ce qu'il advient de l'argent d'un joueur qui quitte une partie qu'il avait payée.
+/// ALWAYS : remboursé tout de suite — sa place redevient vendable, la garder ferait
+/// encaisser deux fois la même place. WITHIN_CUTOFF : soumis au délai d'annulation du club.
+enum MatchLeaveRefund {
+  ALWAYS
+  WITHIN_CUTOFF
+}
+
+/// Catalogue de sports géré par la plateforme (non éditable par les clubs).
+model Sport {
+  id                  String   @id @default(cuid())
+  key                 String   @unique // "padel", "tennis", "pickleball"…
+  name                String
+  resourceNoun        String   @default("terrain") @map("resource_noun") // "terrain"|"court"|"table"|"piste"|"baie"|"simulateur"
+  defaultSlotStepMin  Int      @default(30) @map("default_slot_step_min")
+  defaultDurationsMin Int[]    @default([60, 90, 120]) @map("default_durations_min")
+  surfaces            String[] @default([])
+  published           Boolean  @default(false)
+  hasLighting         Boolean  @default(false) @map("has_lighting")
+  /// Loué EN ENTIER : celui qui réserve paie tout, les joueurs qu'il ajoute ne doivent rien
+  /// (simulateur de golf). ⚠️ Lu par la répartition du prix (`matchShares.ts`), jamais recopié.
+  soldWhole           Boolean  @default(false) @map("sold_whole")
+  icon                String?
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  clubSports        ClubSport[]
+  playerRatings     PlayerRating[]
+  matches           Match[]
+  preferredByUsers  User[]                   @relation("UserPreferredSport")
+  ratingAdjustments PlayerRatingAdjustment[]
+
+  @@map("sports")
+}
+
+model Club {
+  tasks ClubTask[]
+  waitlistPolicy Json? @map("waitlist_policy")
+  waitlistRequests WaitlistRequest[]
+  waitlistOpportunities WaitlistOpportunity[]
+  id                         String              @id @default(cuid())
+  slug                       String              @unique
+  name                       String
+  address                    String
+  city                       String?
+  country                    String?             @default("FR")
+  // Géolocalisation (annuaire « près de moi » / par région). Renseignés par géocodage
+  // de l'adresse (Base Adresse Nationale) à la création/màj ; null si géocodage indisponible.
+  latitude                   Float?              @map("latitude")
+  longitude                  Float?              @map("longitude")
+  region                     String?             @map("region")
+  postalCode                 String?             @map("postal_code")
+  // Calendrier national des tournois : opt-in club + département (facette + affichage)
+  department                 String?             @map("department")
+  departmentCode             String?             @map("department_code")
+  listTournamentsNationally  Boolean             @default(false) @map("list_tournaments_nationally")
+  // Parties ouvertes sur la vitrine palova.fr / Où jouer : opt-in club, miroir du calendrier national
+  listOpenMatchesNationally  Boolean             @default(false) @map("list_open_matches_nationally")
+  description                String?
+  presentationText           String?             @map("presentation_text") // présentation longue (page « Le club »)
+  contactPhone               String?             @map("contact_phone")
+  contactEmail               String?             @map("contact_email")
+  openingHoursText           String?             @map("opening_hours_text") // texte libre, ex. « Lun-Ven 8h-22h »
+  // Opt-in : afficher les formules (abonnements + carnets) sur le Club-house public.
+  showOffersPublicly         Boolean             @default(false) @map("show_offers_publicly")
+  // Vitrine club : année de création (kicker « Depuis 2021 ») + équipements cochés
+  // (catalogue fermé AMENITY_KEYS — presentation.service, miroir front lib/clubShowcase).
+  foundedYear                Int?                @map("founded_year")
+  amenities                  String[]            @default([]) @map("amenities")
+  // Services propres au club, hors catalogue : [{ label, icon }] — libellé libre + icône choisie
+  // dans CUSTOM_AMENITY_ICONS (presentation.service, miroir front). Json et pas deux String[]
+  // parallèles : deux tableaux peuvent se désynchroniser en longueur, un objet ne le peut pas.
+  customAmenities            Json                @default("[]") @map("custom_amenities")
+  socialLinks                Json                @default("[]") @map("social_links") // [{kind,url}] — cf. SOCIAL_KINDS (presentation.service)
+  // Garde anti-tourisme : vérification API d'État du SIRET du club + détection des clubs fantômes.
+  // Réutilise le champ `siret` légal existant (identité légale, plus bas dans ce modèle) —
+  // même colonne, même sémantique (SIRET du club) : pas de doublon de champ/colonne.
+  // null = club pré-feature ou créé par le superadmin sans SIRET (jamais purgé par le janitor).
+  siretVerifiedAt            DateTime?           @map("siret_verified_at") // confirmation recherche-entreprises ; null = non vérifié (API indispo)
+  siretLegalName             String?             @map("siret_legal_name") // raison sociale renvoyée par l'API
+  setupReminderSentAt        DateTime?           @map("setup_reminder_sent_at") // relance J+15 « aucun terrain » envoyée (jamais 2 fois)
+  autoSuspendedAt            DateTime?           @map("auto_suspended_at") // suspension auto J+30 faite (jamais 2 fois, même après réactivation)
+  timezone                   String              @default("Europe/Paris")
+  logoUrl                    String?             @map("logo_url")
+  coverImageUrl              String?             @map("cover_image_url") // couverture club (annuaire + page) ; null = illustration auto-générée
+  logoWideUrl                String?             @map("logo_wide_url") // logotype horizontal (fond clair) — bandeau + emails
+  logoWideDarkUrl            String?             @map("logo_wide_dark_url") // logotype pour fond sombre (bandeau en thème floodlit)
+  accentColor                String              @default("#d6ff3f") @map("accent_color")
+  defaultThemeMode           String              @default("floodlit") @map("default_theme_mode")
+  // Personnalisation visuelle (spec 2026-07-29) — catalogues FERMÉS validés côté service.
+  // backgroundTint : jeu de neutres (les deux modes clair/sombre), cf. front lib/theme BACKGROUND_TINTS.
+  // titleFont      : couple de polices des TITRES publics du club, cf. front lib/theme TITLE_FONTS.
+  // ⚠️ Défaut « brume » depuis le 2026-09-23 — le même que DEFAULT_BACKGROUND_TINT du front (garde
+  // dans frontend/__tests__/theme.test.ts, qui LIT cette ligne).
+  backgroundTint             String              @default("brume") @map("background_tint")
+  titleFont                  String              @default("sport") @map("title_font")
+  tagline                    String? // ligne de signature, 60 car. max (validé service)
+  status                     ClubStatus          @default(ACTIVE)
+  // Publication du site par le CLUB (distinct de listedInDirectory, qui ne concerne que
+  // l'annuaire). false = page d'attente pour l'extérieur ET pour les adhérents, vrai site sous
+  // bandeau pour la seule ÉQUIPE du club (`ClubMember`, cf. `isClubStaff`).
+  // ⚠️ Défaut `true` à dessein : c'est la valeur des lignes EXISTANTES à la migration, et tous
+  // les clubs en place sont publics aujourd'hui. Ce sont les deux chemins de création
+  // (club.service, platform.service) qui posent `false` explicitement.
+  sitePublished              Boolean             @default(true) @map("site_published")
+  // Ce qu'annonce la page servie quand le site est fermé. Le motif est la SOURCE des deux
+  // textes : `closed_badge`/`closed_message` à NULL = les textes du motif (registre frontend
+  // `lib/closedSite.ts`). Il n'existe donc aucun état « motif = travaux, texte = ouverture
+  // prochaine » — changer de motif vide les deux champs côté réglage.
+  // ⚠️ Défaut `COMING_SOON` : c'est ce que la page annonçait EN DUR jusqu'ici, donc la valeur
+  // des lignes existantes à la migration — aucun club ne change d'affichage.
+  closedReason               String              @default("COMING_SOON") @map("closed_reason")
+  closedBadge                String?             @map("closed_badge")
+  closedMessage              String?             @map("closed_message")
+  listedInDirectory          Boolean             @default(true) @map("listed_in_directory") // visible dans l'annuaire public (le club reste joignable par son sous-domaine si false)
+  // Le site du club renvoie-t-il vers la plateforme ? `false` = « marque blanche » : le rond
+  // Palova de la barre, l'entrée « Palova » du menu profil, la signature « Propulsé par
+  // Palova » du pied et les autres clubs du joueur disparaissent du site de CE club.
+  // ⚠️ Retrait d'AFFICHAGE, jamais une frontière de sécurité — `palova.fr` reste atteignable
+  // en tapant l'adresse (même nature que `siteLock.ts`). Aucune requête n'est filtrée.
+  // ⚠️ Défaut `true` : c'est la valeur des lignes EXISTANTES à la migration, et le
+  // comportement d'aujourd'hui. Contrairement à `sitePublished`, aucun chemin de création n'a
+  // besoin de poser une valeur explicite — un club neuf renvoie vers Palova.
+  showPlatformLinks          Boolean             @default(true) @map("show_platform_links")
+  // Mur fermé (showPlatformLinks = false), Mon agenda est cloisonné à ce club. Ce réglage dit
+  // si une LIGNE prévient quand même le joueur qu'il a des réservations ailleurs — sans nommer
+  // aucun club et sans lien, sinon le mur aurait sa propre porte de sortie.
+  // ⚠️ N'a d'effet QUE mur fermé : portes ouvertes, le rappel existant (avec son bouton
+  // « Voir tous mes clubs → ») est inchangé. L'interrupteur n'est donc affiché que dans ce cas.
+  // ⚠️ Défaut `true` : rater un créneau chez un autre club est pire que la gêne commerciale
+  // d'une phrase qui évoque « d'autres clubs ». Le club peut la couper, juste à côté.
+  // ⚠️ RIEN À VOIR avec `showOtherClubsReservations` ci-dessous, colonne MORTE au sens inverse
+  // (le club décidait de la portée de l'agenda) — ne pas la recycler, ses valeurs stockées sont
+  // des reliquats arbitraires et son défaut est `false`.
+  warnOtherClubBookings      Boolean             @default(true) @map("warn_other_club_bookings")
+  publicBookingDays          Int                 @default(7) @map("public_booking_days") // fenêtre de résa grand public
+  memberBookingDays          Int                 @default(14) @map("member_booking_days") // fenêtre élargie pour les abonnés
+  // Ouverture des réservations dans la fenêtre. Défaut DAY_AT_HOUR + 0h = ouverture à minuit (comportement historique).
+  bookingReleaseMode         BookingReleaseMode  @default(DAY_AT_HOUR) @map("booking_release_mode")
+  publicReleaseHour          Int                 @default(0) @map("public_release_hour") // heure (0-23) d'ouverture grand public
+  memberReleaseHour          Int                 @default(0) @map("member_release_hour") // heure (0-23) d'ouverture abonnés
+  // Plages d'heures CREUSES par jour de semaine (clé = weekday Luxon 1=lundi..7=dimanche),
+  // plusieurs plages possibles par jour, ex. { "1": [{ "start": 9, "end": 12 }, { "start": 14, "end": 17 }] }.
+  // Hors plage = heures pleines. null ou jour absent = tout en pleines.
+  offPeakHours               Json?               @map("off_peak_hours")
+  // Horaires d'ouverture par jour de semaine (clé = weekday Luxon 1=lundi..7=dimanche),
+  // { "1": { "open": "07:00", "close": "23:00" }, … }. Jour ABSENT = fermé ce jour-là.
+  // Défaut du club : chaque terrain le suit, sauf s'il porte les siens (Resource.weeklyHours).
+  // ⚠️ Remplace openHour/closeHour de Resource, conservés le temps d'une passe ultérieure.
+  weeklyHours                Json?               @map("weekly_hours")
+  // Quotas de réservations COURT par joueur, choisis par le club. null = désactivé.
+  // { "model": "UPCOMING"|"WEEKLY", "subscriber": { "peak": n|null, "offPeak": n|null }, "nonSubscriber": idem }
+  // UPCOMING = résas à venir simultanées ; WEEKLY = semaine calendaire lun-dim (fuseau club).
+  // Limite null = illimité, 0 = bloqué. Une résa compte en creuses ssi 100 % de ses minutes le sont.
+  bookingQuotas              Json?               @map("booking_quotas")
+  // Sections du Club-house : ordre + visibilité choisis par l'admin, appliqués à tous.
+  // Tableau ordonné [{ "key": "matches", "visible": true }, ...] — clés connues :
+  // matches/agenda/posters/top/offers/clubCard/announcements + sponsors (visibilité
+  // seule, position fixe en bas). null = ordre adaptatif par défaut (visiteur/membre).
+  clubHouseSections          Json?               @map("club_house_sections")
+  // Vitesse d'auto-défilement du kiosque « À la une » du Club-house, en secondes.
+  // 0 = manuel (pas de défilement automatique) ; sinon borné 3..20 s. Défaut 6.
+  clubHouseKioskSeconds      Int                 @default(6) @map("club_house_kiosk_seconds")
+  // Délais (heures avant le début d'une réservation) au-delà desquels le joueur ne
+  // peut plus, respectivement, changer les joueurs de la partie / annuler. 0 = jusqu'au début.
+  playerChangeCutoffHours    Int                 @default(0) @map("player_change_cutoff_hours")
+  cancellationCutoffHours    Int                 @default(0) @map("cancellation_cutoff_hours")
+  // « Mes réservations » sur l'app de ce club : false (défaut) = n'affiche que ce club ;
+  // true = affiche aussi les réservations/tournois/events des autres clubs du joueur.
+  showOtherClubsReservations Boolean             @default(false) @map("show_other_clubs_reservations")
+  // Active le système de niveau de joueur (Glicko-2) pour ce club. Opt-out.
+  levelSystemEnabled         Boolean             @default(true) @map("level_system_enabled")
+  // Rembourse automatiquement les paiements d'une réservation annulée dans la fenêtre d'annulation. Opt-in.
+  refundOnCancelWithinCutoff Boolean             @default(false) @map("refund_on_cancel_within_cutoff")
+  matchLeaveRefund           MatchLeaveRefund    @default(ALWAYS) @map("match_leave_refund")
+  // Stripe Connect : compte propre au club (Express, direct charges).
+  stripeAccountId            String?             @map("stripe_account_id")
+  stripeAccountStatus        StripeAccountStatus @default(NONE) @map("stripe_account_status")
+  requireOnlinePayment       Boolean             @default(false) @map("require_online_payment")
+  requireCardFingerprint     Boolean             @default(false) @map("require_card_fingerprint")
+  // Facturation SaaS Palova (offre au membre actif) — Customer Stripe du COMPTE
+  // PLATEFORME (≠ ClubStripeCustomer, qui vit sur les comptes Connect des clubs).
+  platformCustomerId         String?             @map("platform_customer_id")
+  activeMemberCount          Int                 @default(0) @map("active_member_count") // snapshot metering nocturne
+  activeMemberCountAt        DateTime?           @map("active_member_count_at")
+  billingExempt              Boolean             @default(false) @map("billing_exempt") // club partenaire exonéré (superadmin)
+  // Moyens d'encaissement du comptoir (boutons 1 clic), choisis par le club.
+  // Sous-ensemble ordonné de PaymentMethod parmi CASH/CARD/VOUCHER/CHEQUE/TRANSFER/MEMBER.
+  quickPaymentMethods        String[]            @default(["CARD", "VOUCHER", "CASH"]) @map("quick_payment_methods")
+  // Moyens NOMMÉS par le club (« Chèque vacances », « Carte cadeau »…), en plus des moyens
+  // standards ci-dessus. Ils s'encaissent sous le moyen OTHER avec le nom en `Payment.note` :
+  // PaymentMethod est une enum Prisma, on ne peut pas l'étendre à chaud. Le nom fait donc foi
+  // à l'affichage (`paymentMethodLabel`), et la compta les agrège sous « Autre ».
+  customPaymentMethods       String[]            @default([]) @map("custom_payment_methods")
+  // « Paiement au club » : encaissement en un clic — pas de choix de moyen, un seul bouton
+  // « Encaissé » qui enregistre un vrai paiement sous le moyen neutre CLUB (compte dans le CA).
+  payAtClubOnly              Boolean             @default(false) @map("pay_at_club_only")
+  preRegistrationEmail       Boolean             @default(false) @map("pre_registration_email") // email au club à chaque nouvelle pré-inscription (option, éteinte par défaut)
+  // Identité légale du club (marchand Stripe Connect distinct) : alimente les mentions
+  // légales auto-générées et les modèles de CGV/confidentialité. Tous optionnels.
+  legalEntityName            String?             @map("legal_entity_name") // raison sociale
+  legalForm                  String?             @map("legal_form") // SARL, SAS, association loi 1901…
+  siret                      String?             @map("siret")
+  vatNumber                  String?             @map("vat_number") // TVA intracommunautaire
+  /// Le club facture-t-il avec TVA ? ⚠️ Défaut `false` DÉLIBÉRÉ : beaucoup de clubs sont des
+  /// associations non assujetties, et afficher une colonne TVA à l'un d'eux serait faux. La
+  /// migration ne doit rien allumer chez personne — c'est le club qui coche.
+  vatEnabled                 Boolean             @default(false) @map("vat_enabled")
+  legalRepresentative        String?             @map("legal_representative") // directeur de la publication
+  legalEmail                 String?             @map("legal_email")
+  legalPhone                 String?             @map("legal_phone")
+  /// Médiation de la consommation (obligation B2C du club) — injecté dans le modèle CGV.
+  mediatorName               String?             @map("mediator_name")
+  mediatorUrl                String?             @map("mediator_url")
+  createdAt                  DateTime            @default(now()) @map("created_at")
+  updatedAt                  DateTime            @updatedAt @map("updated_at")
+
+  clubSports            ClubSport[]
+  matches               Match[]
+  resources             Resource[]
+  members               ClubMember[]
+  clubMemberships       ClubMembership[]
+  announcements         Announcement[]
+  sponsors              Sponsor[]
+  tournaments           Tournament[]
+  clubEvents            ClubEvent[]
+  clubEventSeries       ClubEventSeries[]
+  packageTemplates      PackageTemplate[]
+  memberPackages        MemberPackage[]
+  slugAliases           ClubSlugAlias[]
+  counters              ClubCounter[]
+  vatRates              ClubVatRate[]
+  cashSessions          CashSession[]
+  stripeCustomers       ClubStripeCustomer[]
+  pages                 ClubPage[]
+  pageRevisions         ClubPageRevision[]
+  faqItems              ClubFaqItem[]
+  coaches               Coach[]
+  reservationSeries     ReservationSeries[]
+  lessons               Lesson[]
+  clubBroadcasts        ClubBroadcast[]
+  emailTemplates        ClubEmailTemplate[]
+  memberNotes           MemberNote[]
+  ratingAdjustments     PlayerRatingAdjustment[]
+  subscriptionPlans     SubscriptionPlan[]
+  subscriptions         Subscription[]
+  preRegistrations      OfferPreRegistration[]
+  photos                ClubPhoto[]
+  platformSubscription  PlatformSubscription?
+  memberSnapshots       ClubMemberSnapshot[]
+  matchAlerts           MatchAlert[]
+  slotAlerts            SlotAlert[]
+  platformInvoices      PlatformInvoice[]
+  promotions            Promotion[]
+  impersonationSessions ImpersonationSession[]
+  demoClub              DemoClub?
+
+  @@map("clubs")
+}
+
+/// Page de contenu éditable par le club (CGV, mentions légales, confidentialité, offres).
+/// Une seule par type ; pré-remplissable depuis un modèle Palova, puis personnalisable.
+model ClubPage {
+  id           String         @id @default(cuid())
+  clubId       String         @map("club_id")
+  kind         ClubPageKind
+  bodyMarkdown String         @map("body_markdown")
+  published    Boolean        @default(false)
+  source       ClubPageSource @default(CUSTOM)
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, kind])
+  @@index([clubId])
+  @@map("club_pages")
+}
+
+/// Révision immuable d'une page légale (CGV/mentions/confidentialité), matérialisée à la
+/// publication ET paresseusement à l'acceptation. Dédupliquée par hash de contenu : republier
+/// le même texte (ex. après un aller-retour de coordonnées) ne crée pas une nouvelle ligne.
+/// Sert de preuve : un `cgvRevisionId` sur une résa/inscription/paiement pointe EXACTEMENT ce
+/// qui a été accepté, indépendamment des modifications ultérieures du club.
+model ClubPageRevision {
+  id           String         @id @default(cuid())
+  clubId       String         @map("club_id")
+  kind         ClubPageKind
+  bodyMarkdown String         @map("body_markdown")
+  source       ClubPageSource
+  contentHash  String         @map("content_hash")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  createdById  String?        @map("created_by_id")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, kind, contentHash])
+  @@index([clubId, kind, createdAt])
+  @@map("club_page_revisions")
+}
+
+/// Question/réponse propre à un club, fusionnée au socle commun Palova côté lecture publique.
+model ClubFaqItem {
+  id             String   @id @default(cuid())
+  clubId         String   @map("club_id")
+  /// Surcharge d'une réponse du socle Palova : masque (published=false) ou remplace
+  /// (answerMarkdown). Null = question propre au club. ⚠️ La valeur est un id de
+  /// PlayerHelpEntry — jamais renommer un id publié côté contenu.
+  socleId        String?  @map("socle_id")
+  question       String
+  answerMarkdown String   @map("answer_markdown")
+  category       String? // libellé de rubrique (regroupement d'affichage)
+  sortOrder      Int      @default(0) @map("sort_order")
+  published      Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, socleId])
+  @@index([clubId])
+  @@map("club_faq_items")
+}
+
+/// Ancien slug d'un club, conservé à vie : <alias>.palova.fr redirige (308) vers le slug actuel.
+/// La PK sur slug garantit l'unicité globale ; un alias ne peut être repris que par son propre club (swap-back).
+model ClubSlugAlias {
+  slug      String   @id
+  clubId    String   @map("club_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@map("club_slug_aliases")
+}
+
+/// Un sport activé par un club, avec surcharges optionnelles des défauts du sport.
+model ClubSport {
+  id           String   @id @default(cuid())
+  clubId       String   @map("club_id")
+  sportId      String   @map("sport_id")
+  slotStepMin  Int?     @map("slot_step_min")
+  durationsMin Int[]    @default([]) @map("durations_min")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  club        Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  sport       Sport        @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  resources   Resource[]
+  tournaments Tournament[]
+  clubEvents  ClubEvent[]
+
+  @@unique([clubId, sportId])
+  @@index([clubId])
+  @@map("club_sports")
+}
+
+/// Ressource réservable (terrain/court/table/piste/baie) — généralise l'ancienne Court.
+model Resource {
+  id           String   @id @default(cuid())
+  clubId       String   @map("club_id")
+  clubSportId  String   @map("club_sport_id")
+  name         String
+  attributes   Json     @default("{}") // ex { "surface": "Résine", "coverage": "indoor", "lighting": false, "format": "double" }
+  isActive     Boolean  @default(true) @map("is_active")
+  price        Decimal  @db.Decimal(10, 2) // prix du CRÉNEAU (la réservation), quelle que soit sa durée — pas un tarif horaire
+  offPeakPrice Decimal? @map("off_peak_price") @db.Decimal(10, 2) // prix d'un créneau ENTIÈREMENT en heures creuses ; null = pas de remise (= price)
+  openHour     Int      @default(8) @map("open_hour")
+  closeHour    Int      @default(22) @map("close_hour")
+  // Horaires propres à CE terrain, même forme que Club.weeklyHours. null = j'hérite du club.
+  // ⚠️ Tout ou rien : un terrain détaché déclare sa semaine entière (cf. effectiveWeeklyHours).
+  weeklyHours  Json?    @map("weekly_hours")
+  slotStepMin  Int?     @map("slot_step_min") // pas des créneaux (multiple de 15) ; null = repli sport/club
+  photoUrl     String?  @map("photo_url") // fiche vitrine : photo unique du terrain, servie depuis uploads/courts/
+  description  String? // fiche vitrine : texte court (400 car. max, validé côté service)
+  sponsorId    String?  @map("sponsor_id") // fiche vitrine : partenaire du terrain (Sponsor existant du club)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  club               Club                @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  clubSport          ClubSport           @relation(fields: [clubSportId], references: [id], onDelete: Cascade)
+  sponsor            Sponsor?            @relation(fields: [sponsorId], references: [id], onDelete: SetNull)
+  reservations       Reservation[]
+  series             ReservationSeries[]
+  promotionResources PromotionResource[]
+  slotAlertHits      SlotAlertHit[]
+
+  @@index([clubId])
+  @@index([clubSportId])
+  @@index([sponsorId])
+  @@map("resources")
+}
+
+/// Promotion datée sur des terrains : remise (% ou prix fixe) sur une période, terrains
+/// (vide = tous), et plage horaire optionnelle. Appliquée au prix du créneau à la réservation.
+model Promotion {
+  id          String        @id @default(cuid())
+  clubId      String        @map("club_id")
+  name        String
+  startDate   DateTime      @map("start_date") @db.Date // bornes incluses, date locale du club
+  endDate     DateTime      @map("end_date") @db.Date
+  windowStart Int?          @map("window_start") // minutes depuis minuit ; null = toute la journée
+  windowEnd   Int?          @map("window_end")
+  kind        PromotionKind
+  percentOff  Int?          @map("percent_off") // 1..100 si kind=PERCENT
+  fixedPrice  Decimal?      @map("fixed_price") @db.Decimal(10, 2) // euros si kind=FIXED
+  enabled     Boolean       @default(true)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  club      Club                @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  resources PromotionResource[]
+
+  @@index([clubId])
+  @@map("promotions")
+}
+
+/// Ciblage d'une promo : liste de terrains. Aucune ligne = tous les terrains du club.
+model PromotionResource {
+  promotionId String @map("promotion_id")
+  resourceId  String @map("resource_id")
+
+  promotion Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  resource  Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@id([promotionId, resourceId])
+  @@index([resourceId])
+  @@map("promotion_resources")
+}
+
+/// Compte global. Le rôle au sein d'un club est porté par ClubMember (multi-club).
+model User {
+  assignedClubTasks ClubTask[] @relation("ClubTaskAssignee")
+  createdClubTasks ClubTask[] @relation("ClubTaskCreator")
+  updatedClubTasks ClubTask[] @relation("ClubTaskUpdater")
+  waitlistRequests WaitlistRequest[]
+  id                    String          @id @default(cuid())
+  email                 String          @unique
+  password              String
+  firstName             String          @map("first_name")
+  lastName              String          @map("last_name")
+  /// Pseudo optionnel, unique sur la plateforme (insensible à la casse, vérifié en
+  /// appli) — affiché à la place du prénom/nom dans les parties ouvertes quand renseigné.
+  pseudo                String?         @unique @db.VarChar(20)
+  phone                 String?
+  sex                   Sex?
+  /// Côté de jeu déclaré (padel) — facultatif, jamais déduit des matchs joués. Sert la phrase
+  /// d'équilibre d'une partie ouverte et l'en-tête de la fiche joueur. Une préférence, jamais
+  /// une contrainte : aucun filtre, aucun blocage de participation ne s'appuie dessus.
+  playingSide           PlayingSide?    @map("playing_side")
+  /// Main déclarée — mêmes règles que playingSide ci-dessus.
+  dominantHand          Handedness?     @map("dominant_hand")
+  birthDate             DateTime?       @map("birth_date") @db.Date
+  avatarUrl             String?         @map("avatar_url")
+  // Adresse postale du joueur (fichier adhérents — saisie par le joueur ou le staff du club).
+  address               String?
+  postalCode            String?         @map("postal_code")
+  city                  String?
+  /// Préférence de langue (fr/en/es) — l'interface reste en français pour l'instant.
+  locale                String?         @default("fr")
+  showInLeaderboard     Boolean         @default(false) @map("show_in_leaderboard")
+  /// Opt-in : « Propose-moi les parties à mon niveau » — notification (jamais d'inscription auto).
+  autoMatchProposals    Boolean         @default(false) @map("auto_match_proposals")
+  /// Opt-in : autoriser les autres membres à m'envoyer une demande d'ami (ne concerne PAS le chat).
+  acceptsFriendRequests Boolean         @default(true) @map("accepts_friend_requests")
+  /// Opt-out : refuser les nouveaux messages privés des non-amis (les amis confirmés passent toujours).
+  acceptsDirectMessages Boolean         @default(true) @map("accepts_direct_messages")
+  /// Qui peut voir mes statistiques et mon historique de matchs (le SOCLE — niveau, côté/main,
+  /// nombre de matchs, « Vous deux » — reste visible quoi qu'il arrive). Défaut PALOVA depuis
+  /// le 2026-08-10 (décision d'Emil : on cherche avec qui jouer, souvent hors de son club).
+  /// ⚠️ La base légale annoncée dans la politique de confidentialité est l'INTÉRÊT LÉGITIME,
+  /// plus le consentement : ouvrir par défaut interdit de parler de consentement (acte positif).
+  /// Le corollaire est que le réglage « personne » doit rester accessible en un clic — c'est le
+  /// droit d'opposition (RGPD art. 21) qui rend ce défaut tenable, pas la seule bonne volonté.
+  /// ⚠️ Les comptes EXISTANTS n'ont été rebasculés que deux fois, tant que la base était quasi
+  /// vide (migrations 20260809110000 puis 20260810…) — ne pas rejouer ce geste plus tard.
+  statsVisibility       StatsVisibility @default(PALOVA) @map("stats_visibility")
+  preferredSportId      String?         @map("preferred_sport_id")
+  preferredSport        Sport?          @relation("UserPreferredSport", fields: [preferredSportId], references: [id], onDelete: SetNull)
+  fftLink               FftPlayerLink?
+  fftRejections         FftCandidateRejection[]
+  emailVerified         Boolean         @default(false) @map("email_verified")
+  isSuperAdmin          Boolean         @default(false) @map("is_super_admin")
+  /// Incrémenté à la suppression de compte ou à la réinitialisation du mot de passe :
+  /// un JWT signé avec une version antérieure est révoqué (cf. authMiddleware).
+  tokenVersion          Int             @default(0) @map("token_version")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+  deletedAt             DateTime?       @map("deleted_at")
+
+  reservations                Reservation[]
+  reservationSeriesHeld       ReservationSeries[]
+  reservationParticipations   ReservationParticipant[]
+  playerRatings               PlayerRating[]
+  ratingAdjustments           PlayerRatingAdjustment[]  @relation("RatingAdjustmentMember")
+  ratingAdjustmentsMade       PlayerRatingAdjustment[]  @relation("RatingAdjustmentStaff")
+  matchPlayers                MatchPlayer[]
+  matchComments               MatchComment[]
+  createdMatches              Match[]                   @relation("MatchCreator")
+  cancelledMatches            Match[]                   @relation("MatchCancelledBy")
+  staffRoles                  ClubMember[]
+  clubMemberships             ClubMembership[]
+  captainRegistrations        TournamentRegistration[]  @relation("CaptainRegistrations")
+  partnerRegistrations        TournamentRegistration[]  @relation("PartnerRegistrations")
+  eventRegistrations          EventRegistration[]
+  refereedTournaments         Tournament[]              @relation("TournamentReferee")
+  organizedEvents             ClubEvent[]               @relation("ClubEventOrganizer")
+  organizedEventSeries        ClubEventSeries[]         @relation("ClubEventSeriesOrganizer")
+  tournamentBenchEntries      TournamentBenchEntry[]    @relation("TournamentBenchUser")
+  tournamentBenchEntriesAdded TournamentBenchEntry[]    @relation("TournamentBenchAddedBy")
+  tournamentLogEntries        TournamentLogEntry[]      @relation("TournamentLogActor")
+  emailVerification           EmailVerification?
+  passwordReset               PasswordReset?
+  memberPackages              MemberPackage[]
+  paymentsCreated             Payment[]                 @relation("PaymentsCreated")
+  stripeCustomers             ClubStripeCustomer[]
+  lessonEnrollments           LessonEnrollment[]
+  coachProfiles               Coach[]
+  notifications               Notification[]
+  notificationPreferences     NotificationPreference[]
+  pushSubscriptions           PushSubscription[]
+  memberNotes                 MemberNote[]              @relation("MemberNoteSubject")
+  authoredMemberNotes         MemberNote[]              @relation("MemberNoteAuthor")
+  subscriptions               Subscription[]
+  preRegistrations            OfferPreRegistration[]  @relation("PreRegistrationUser")
+  openMatchMessages           OpenMatchMessage[]
+  openMatchChatReads          OpenMatchChatRead[]
+  matchAlerts                 MatchAlert[]
+  slotAlerts                  SlotAlert[]
+  followsGiven                Follow[]                  @relation("FollowsGiven")
+  followsReceived             Follow[]                  @relation("FollowsReceived")
+  friendshipsA                Friendship[]              @relation("FriendshipA")
+  friendshipsB                Friendship[]              @relation("FriendshipB")
+  conversationsA              Conversation[]            @relation("ConversationsAsA")
+  conversationsB              Conversation[]            @relation("ConversationsAsB")
+  conversationParticipations  ConversationParticipant[]
+  directMessages              DirectMessage[]
+  messageReactions            MessageReaction[]
+  blocksGiven                 UserBlock[]               @relation("BlocksGiven")
+  blocksReceived              UserBlock[]               @relation("BlocksReceived")
+  messageReportsFiled         MessageReport[]           @relation("MessageReportsFiled")
+  messageReportsResolved      MessageReport[]           @relation("MessageReportsResolved")
+  legalAcceptances            LegalAcceptance[]
+  broadcastReceipts           ClubBroadcastRecipient[]
+  groupChatsClosed            GroupChat[]               @relation("GroupChatClosedBy")
+  groupChatMemberships        GroupChatMember[]         @relation("GroupChatMemberships")
+  groupChatMessages           GroupChatMessage[]        @relation("GroupChatMessageAuthor")
+  impersonationsAsSuperAdmin  ImpersonationSession[]    @relation("ImpersonationBySuperAdmin")
+  impersonationsAsTarget      ImpersonationSession[]    @relation("ImpersonationOfTarget")
+
+  @@map("users")
+}
+
+/// Niveau d'un joueur pour un sport, GLOBAL (partagé entre tous ses clubs).
+/// Calculé par Glicko-2 ; `displayLevel` (0–8) est dénormalisé pour tri/filtre rapides.
+model PlayerRating {
+  id               String    @id @default(cuid())
+  userId           String    @map("user_id")
+  sportId          String    @map("sport_id")
+  rating           Float     @default(1500)
+  rd               Float     @default(350)
+  volatility       Float     @default(0.06)
+  displayLevel     Float     @default(3) @map("display_level")
+  matchesPlayed    Int       @default(0) @map("matches_played")
+  lastMatchAt      DateTime? @map("last_match_at")
+  isProvisional    Boolean   @default(true) @map("is_provisional")
+  initialSelfLevel Float?    @map("initial_self_level")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sport Sport @relation(fields: [sportId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sportId])
+  @@index([sportId, displayLevel])
+  @@map("player_ratings")
+}
+
+/// Trace d'audit d'une correction manuelle de niveau par un admin de club.
+/// Le niveau (PlayerRating) est GLOBAL : la correction s'applique partout, le club n'est qu'un contexte d'audit.
+model PlayerRatingAdjustment {
+  id            String   @id @default(cuid())
+  userId        String   @map("user_id")
+  sportId       String   @map("sport_id")
+  clubId        String?  @map("club_id")
+  staffUserId   String   @map("staff_user_id")
+  previousLevel Float?   @map("previous_level")
+  newLevel      Float    @map("new_level")
+  reason        String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user      User  @relation("RatingAdjustmentMember", fields: [userId], references: [id], onDelete: Cascade)
+  staffUser User  @relation("RatingAdjustmentStaff", fields: [staffUserId], references: [id], onDelete: Cascade)
+  sport     Sport @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  club      Club? @relation(fields: [clubId], references: [id], onDelete: SetNull)
+
+  @@index([userId, sportId])
+  @@map("player_rating_adjustments")
+}
+
+/// Résultat d'un match 2v2 enregistré (depuis une réservation COURT à 4 joueurs).
+/// Sa confirmation déclenche la mise à jour Glicko des 4 PlayerRating (une seule fois).
+model Match {
+  id                String      @id @default(cuid())
+  clubId            String      @map("club_id")
+  sportId           String      @map("sport_id")
+  reservationId     String?     @map("reservation_id")
+  playedAt          DateTime    @map("played_at") @db.Timestamptz
+  status            MatchStatus @default(PENDING)
+  createdByUserId   String      @map("created_by_user_id")
+  sets              Json
+  winningTeam       Int?        @map("winning_team")
+  competitive       Boolean     @default(true) @map("competitive") // snapshot du type de la résa à la saisie
+  confirmDeadline   DateTime    @map("confirm_deadline")
+  // Posé à la PREMIÈRE contestation, jamais effacé — pas même par une correction qui repasse
+  // le match en PENDING. Porte deux règles : `autoValidateDue` ignore les matchs qui le
+  // portent (sinon contester puis corriger forcerait une auto-validation sur un litige, qui
+  // n'a volontairement pas d'échéance), et `addComment` s'ouvre dessus (sinon corriger
+  // couperait la parole à celui qui vient de contester).
+  disputedAt        DateTime?   @map("disputed_at")
+  ratingsAppliedAt  DateTime?   @map("ratings_applied_at")
+  cancelledAt       DateTime?   @map("cancelled_at")
+  cancelledByUserId String?     @map("cancelled_by_user_id")
+  cancelledReason   String?     @map("cancelled_reason")
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+
+  club        Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  sport       Sport          @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  reservation Reservation?   @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  creator     User           @relation("MatchCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  cancelledBy User?          @relation("MatchCancelledBy", fields: [cancelledByUserId], references: [id], onDelete: SetNull)
+  players     MatchPlayer[]
+  comments    MatchComment[]
+
+  @@index([clubId, status, playedAt])
+  @@index([status, confirmDeadline])
+  @@index([reservationId])
+  /// Rejeu complet d'un sport (`recomputeSportRatings`) : il tourne dans une transaction
+  /// Serializable de 5 s et lit TOUT l'historique du sport, tous clubs confondus — l'index par
+  /// club ne l'aidait pas. C'est le seul chemin de réparation d'un niveau abîmé.
+  @@index([sportId, status, playedAt])
+  @@map("matches")
+}
+
+/// Un des 4 joueurs d'un match, son équipe et sa confirmation. Snapshots de niveau pour audit/courbe.
+model MatchPlayer {
+  id           String                  @id @default(cuid())
+  matchId      String                  @map("match_id")
+  userId       String                  @map("user_id")
+  team         Int
+  confirmation MatchPlayerConfirmation @default(PENDING)
+  ratingBefore Float?                  @map("rating_before")
+  ratingAfter  Float?                  @map("rating_after")
+  createdAt    DateTime                @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, userId])
+  @@index([userId])
+  @@map("match_players")
+}
+
+/// Message d'un fil de discussion attaché à un match (litige). 4 joueurs + staff.
+model MatchComment {
+  id        String   @id @default(cuid())
+  matchId   String   @map("match_id")
+  userId    String   @map("user_id")
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt])
+  @@map("match_comments")
+}
+
+/// Code de validation d'email à usage unique (inscription). Un par utilisateur non vérifié.
+model EmailVerification {
+  id         String   @id @default(cuid())
+  userId     String   @unique @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String   @map("code_hash")
+  expiresAt  DateTime @map("expires_at")
+  attempts   Int      @default(0)
+  lastSentAt DateTime @default(now()) @map("last_sent_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("email_verifications")
+}
+
+/// Code de réinitialisation de mot de passe à usage unique (mot de passe oublié).
+/// Un par utilisateur ; miroir d'EmailVerification, distinct pour ne pas entrer en
+/// collision avec une vérification d'email en cours.
+model PasswordReset {
+  id         String   @id @default(cuid())
+  userId     String   @unique @map("user_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String   @map("code_hash")
+  expiresAt  DateTime @map("expires_at")
+  attempts   Int      @default(0)
+  lastSentAt DateTime @default(now()) @map("last_sent_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("password_resets")
+}
+
+/// Disponibilité au contact du J/A par les inscrits de ses tournois (réglage personnel, par club).
+enum RefereeContactPolicy {
+  ALWAYS
+  AFTER_DEADLINE
+  NEVER
+}
+
+/// Visibilité des stats/historique de matchs d'un joueur pour les AUTRES joueurs.
+/// ⚠️ Le défaut vit sur le CHAMP `User.statsVisibility` (PALOVA depuis le 2026-08-10), pas ici.
+/// Ce commentaire a annoncé CLUB_MEMBERS un jour de trop — sur un réglage de confidentialité,
+/// une doc qui contredit le code est le genre d'erreur qu'une relecture propage.
+enum StatsVisibility {
+  NOBODY
+  FRIENDS
+  CLUB_MEMBERS
+  PALOVA
+}
+
+/// Adhésion d'un joueur à un club : la base du fichier-membres géré par le club.
+/// Être membre (non BLOCKED) conditionne la réservation dans ce club.
+/// NB: table physique historiquement nommée `club_subscribers` (conservée via @@map
+/// pour une migration purement additive — l'ancien « abonné » devient isSubscriber).
+model ClubMembership {
+  id                      String               @id @default(cuid())
+  userId                  String               @map("user_id")
+  clubId                  String               @map("club_id")
+  isSubscriber            Boolean              @default(false) @map("is_subscriber") // fenêtre de résa élargie
+  isFavorite              Boolean              @default(false) @map("is_favorite") // club épinglé par le joueur (privé)
+  membershipNo            String?              @map("membership_no") // n° adhérent / licence
+  status                  MembershipStatus     @default(ACTIVE)
+  note                    String?
+  watch                   Boolean              @default(false) // drapeau « à surveiller » (staff)
+  isReferee               Boolean              @default(false) @map("is_referee") // facette juge-arbitre
+  refereeContactPolicy    RefereeContactPolicy @default(AFTER_DEADLINE) @map("referee_contact_policy") // dispo au contact (facette J/A)
+  // Canaux de contact — INDÉPENDANTS et cumulables. Une coordonnée renseignée EST la case
+  // cochée : « activé mais vide » n'est pas représentable, donc jamais un canal inopérant.
+  // Les coordonnées sont SAISIES, jamais relues depuis le profil au rendu.
+  refereeContactMessaging Boolean              @default(true) @map("referee_contact_messaging") // DM Palova (défaut historique)
+  refereeContactPhone     String?              @map("referee_contact_phone")
+  refereeContactEmail     String?              @map("referee_contact_email")
+  /// Réglages PAR DÉFAUT du J/A pour ses tournois (paires, tableau, format, tirage, couleur,
+  /// classements, groupe). Forme et validation : services/tournamentDraw/refereeDefaults.ts.
+  /// Recopiés sur le tournoi à sa désignation, jamais relus au rendu. null = aucun choix.
+  refereeTournamentDefaults Json?              @map("referee_tournament_defaults")
+  isOrganizer            Boolean              @default(false) @map("is_organizer") // facette organisateur d'events
+  createdAt               DateTime             @default(now()) @map("created_at") // = date d'adhésion
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clubId])
+  @@index([clubId])
+  @@map("club_subscribers")
+}
+
+/// Commentaire libre du staff sur un membre (journal client). Plusieurs par membre,
+/// horodatés, avec auteur. Clé logique (clubId, userId) — survit au churn d'adhésion.
+model MemberNote {
+  id        String   @id @default(cuid())
+  clubId    String   @map("club_id")
+  userId    String   @map("user_id") // membre concerné
+  authorId  String?  @map("author_id") // staff auteur (null si compte supprimé)
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  club   Club  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  member User  @relation("MemberNoteSubject", fields: [userId], references: [id], onDelete: Cascade)
+  author User? @relation("MemberNoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([clubId, userId, createdAt])
+  @@map("member_notes")
+}
+
+enum ClubTaskStatus {
+  TODO
+  DOING
+  DONE
+  DEFERRED
+}
+
+/// Consignes internes : aucune transition ne modifie un paiement ou une réservation.
+model ClubTask {
+  id          String         @id @default(cuid())
+  clubId      String         @map("club_id")
+  title       String         @db.VarChar(160)
+  note        String         @default("") @db.VarChar(4000)
+  status      ClubTaskStatus @default(TODO)
+  assigneeId  String?        @map("assignee_id")
+  dueDate     DateTime?      @db.Date @map("due_date")
+  version     Int           @default(1)
+  createdById String?        @map("created_by_id")
+  updatedById String?        @map("updated_by_id")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  completedAt DateTime?      @map("completed_at")
+
+  club      Club  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  assignee  User? @relation("ClubTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy User? @relation("ClubTaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User? @relation("ClubTaskUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([clubId, status, dueDate, createdAt])
+  @@index([clubId, assigneeId])
+  @@map("club_tasks")
+}
+
+/// Rattachement d'un utilisateur (staff/admin) à un club, avec un rôle.
+model ClubMember {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  clubId    String   @map("club_id")
+  role      ClubRole @default(STAFF)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clubId])
+  @@index([clubId])
+  @@map("club_members")
+}
+
+model Reservation {
+  waitlistRequestId String? @unique @map("waitlist_request_id")
+  waitlistRequest WaitlistRequest? @relation("WaitlistHold", fields: [waitlistRequestId], references: [id], onDelete: SetNull)
+  waitlistCandidates WaitlistRequest[] @relation("WaitlistTargetMatch")
+  id             String                @id @default(cuid())
+  resourceId     String                @map("resource_id")
+  userId         String?               @map("user_id")
+  startTime      DateTime              @map("start_time") @db.Timestamptz
+  endTime        DateTime              @map("end_time") @db.Timestamptz
+  status         ReservationStatus     @default(PENDING)
+  /// Simple ou double, choisi par le joueur en réservant (tennis, badminton, pickleball) :
+  /// 'SINGLE' | 'DOUBLE'. ⚠️ null = règle d'avant le 2026-09-28 (cf. utils/courtType.ts).
+  playFormat     String?               @map("play_format")
+  type           ReservationType       @default(COURT)
+  visibility     ReservationVisibility @default(PRIVATE) // PUBLIC = partie ouverte (rejoignable par les membres du club)
+  competitive    Boolean               @default(true) // Amicale (false) vs Compétitive (true) : gate le niveau du résultat
+  // Fourchette de niveau cible (0–8) d'une partie ouverte (visibility PUBLIC). null = pas de cible.
+  targetLevelMin Float?                @map("target_level_min")
+  targetLevelMax Float?                @map("target_level_max")
+  // Genre d'une partie ouverte (visibility PUBLIC, padel). null = ouverte à tous.
+  matchGender    OpenMatchGender?      @map("match_gender")
+  seriesId       String?               @map("series_id") // occurrence d'une série (récurrence admin)
+  // Épreuve dont cette réservation est un TERRAIN BLOQUÉ (cf. services/courtBlock.service.ts).
+  // Au plus une des deux est posée. ⚠️ SetNull et jamais Cascade : une réservation ne disparaît
+  // pas de l'historique parce qu'on a supprimé un tournoi — ce sont `deleteTournament` /
+  // `deleteEvent` qui LIBÈRENT explicitement avant de supprimer.
+  tournamentId   String?               @map("tournament_id")
+  eventId        String?               @map("event_id")
+  title          String?
+  totalPrice     Decimal               @map("total_price") @db.Decimal(10, 2)
+  /// `true` = le prix a été DÉCIDÉ (0 € compris : « offert »). `false` = personne n'a rempli
+  /// le champ, le tarif du terrain sert de repli à la lecture. Cf. services/reservationPricing.ts.
+  priceSet       Boolean               @default(false) @map("price_set")
+  notes          String?
+  cancelledAt    DateTime?             @map("cancelled_at")
+  cgvAcceptedAt  DateTime?             @map("cgv_accepted_at")
+  cgvRevisionId  String?               @map("cgv_revision_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  resource           Resource                 @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  user               User?                    @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments           Payment[]
+  participants       ReservationParticipant[]
+  matches            Match[]
+  series             ReservationSeries?       @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  tournament         Tournament?              @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  clubEvent          ClubEvent?               @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  lesson             Lesson?
+  openMatchMessages  OpenMatchMessage[]
+  openMatchChatReads OpenMatchChatRead[]
+  matchAlertHits     MatchAlertHit[]
+
+  @@index([resourceId, startTime, endTime])
+  @@index([status, createdAt])
+  @@index([userId, startTime]) // comptage des quotas par joueur
+  @@index([visibility, status, startTime]) // liste des parties ouvertes à venir
+  @@index([seriesId])
+  @@index([tournamentId])
+  @@index([eventId])
+  @@map("reservations")
+}
+
+/// Joueur associé à une réservation : l'organisateur (isOrganizer) + ses partenaires.
+/// Base du multi-joueurs : partage du montant (share) et parties ouvertes (les membres
+/// rejoignent une résa PUBLIC). Une seule ligne par joueur et par résa (@@unique).
+model ReservationParticipant {
+  id              String                    @id @default(cuid())
+  reservationId   String                    @map("reservation_id")
+  userId          String                    @map("user_id")
+  isOrganizer     Boolean                   @default(false) @map("is_organizer")
+  share           Decimal                   @db.Decimal(10, 2) // part du montant total à régler par ce joueur
+  joinedAt        DateTime                  @default(now()) @map("joined_at")
+  team            Int? // 1 = côté gauche (Éq.1), 2 = côté droit (Éq.2) ; null = non assigné (dérivé à la lecture)
+  slot            Int? // 0 = G, 1 = D au sein de l'équipe ; null = non assigné (dérivé à la lecture)
+  // Tenue de place d'un règlement en ligne : DUE + échéance, libérée par le job de nettoyage
+  // si le joueur abandonne son paiement. NONE = réglé au club (comportement historique).
+  // ⚠️ REFUNDED n'est jamais écrit ici : un départ SUPPRIME la ligne, le remboursement se lit
+  // sur le Payment.
+  paymentStatus   RegistrationPaymentStatus @default(NONE) @map("payment_status")
+  paymentDeadline DateTime?                 @map("payment_deadline")
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments    Payment[]
+
+  @@unique([reservationId, userId])
+  @@index([userId])
+  @@index([reservationId])
+  @@index([paymentDeadline])
+  @@map("reservation_participants")
+}
+
+/// Encaissement manuel : sur une réservation (reservationId) OU vente d'un
+/// package (memberPackageId). clubId est toujours renseigné pour les nouveaux
+/// paiements (backfillé pour l'historique) — base du récap de caisse.
+model Payment {
+  id                       String         @id @default(cuid())
+  reservationId            String?        @map("reservation_id")
+  participantId            String?        @map("participant_id") // paiement attribué à un joueur précis ; null = paiement « résa » global
+  clubId                   String?        @map("club_id")
+  tournamentRegistrationId String?        @map("tournament_registration_id")
+  eventRegistrationId      String?        @map("event_registration_id")
+  amount                   Decimal        @db.Decimal(10, 2)
+  method                   PaymentMethod  @default(CASH)
+  payerName                String?        @map("payer_name")
+  note                     String?
+  noShow                   Boolean        @default(false) @map("no_show") // débit d'absence (no-show), distinct d'un paiement normal
+  memberPackageId          String?        @map("member_package_id") // = vente de ce package
+  sourcePackageId          String?        @map("source_package_id") // = consommation de ce package
+  subscriptionId           String?        @map("subscription_id") // = vente de cet abonnement
+  sourceSubscriptionId     String?        @map("source_subscription_id") // = couverture par cet abonnement
+  voucherRef               String?        @map("voucher_ref")
+  voucherIssuer            String?        @map("voucher_issuer")
+  voucherStatus            VoucherStatus? @map("voucher_status")
+  createdAt                DateTime       @default(now()) @map("created_at")
+  status                   PaymentStatus  @default(CAPTURED) @map("status")
+  refundedAmount           Decimal        @default(0) @map("refunded_amount") @db.Decimal(10, 2)
+  createdByUserId          String?        @map("created_by_user_id")
+  receiptNo                Int?           @map("receipt_no") // numéro de reçu séquentiel par club
+  stripePaymentIntentId    String?        @map("stripe_payment_intent_id")
+  stripePaymentMethodId    String?        @map("stripe_payment_method_id")
+  cgvAcceptedAt            DateTime?      @map("cgv_accepted_at")
+  cgvRevisionId            String?        @map("cgv_revision_id")
+  platformFeeCents         Int?           @map("platform_fee_cents") // frais de réservation en ligne Palova (hors `amount`, qui reste le prix du club)
+  platformFeeRefunded      Boolean        @default(false) @map("platform_fee_refunded") // frais rendu au joueur (exclu du relevé club)
+
+  reservation            Reservation?            @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  participant            ReservationParticipant? @relation(fields: [participantId], references: [id], onDelete: SetNull)
+  memberPackage          MemberPackage?          @relation("PackageSale", fields: [memberPackageId], references: [id], onDelete: SetNull)
+  sourcePackage          MemberPackage?          @relation("PackageConsumption", fields: [sourcePackageId], references: [id], onDelete: SetNull)
+  subscriptionSale       Subscription?           @relation("SubscriptionSale", fields: [subscriptionId], references: [id], onDelete: SetNull)
+  sourceSubscription     Subscription?           @relation("SubscriptionCoverage", fields: [sourceSubscriptionId], references: [id], onDelete: SetNull)
+  createdBy              User?                   @relation("PaymentsCreated", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  tournamentRegistration TournamentRegistration? @relation(fields: [tournamentRegistrationId], references: [id], onDelete: SetNull)
+  eventRegistration      EventRegistration?      @relation(fields: [eventRegistrationId], references: [id], onDelete: SetNull)
+  refunds                Refund[]
+
+  @@unique([stripePaymentIntentId])
+  @@unique([clubId, receiptNo])
+  @@index([reservationId])
+  @@index([participantId])
+  @@index([clubId, createdAt])
+  @@index([clubId, status])
+  @@index([tournamentRegistrationId])
+  @@index([eventRegistrationId])
+  @@map("payments")
+}
+
+/// Compteurs séquentiels par club (ex. numéro de reçu). Incrément atomique (upsert) dans
+/// la transaction d'encaissement → numérotation sans trou (les rollbacks n'incrémentent pas).
+/// La journée de caisse : fond du matin, comptage du soir, écart constaté, signature.
+///
+/// ⚠️ `businessDate` est une CHAÎNE `YYYY-MM-DD` au fuseau DU CLUB, jamais un `DateTime` UTC.
+/// La fenêtre de jour de `listClubReservations` a été passée au fuseau du club le 2026-08-10
+/// précisément parce qu'en UTC elle était fausse chaque soirée : une clôture à 23 h 30
+/// appartient à la journée qui s'achève, pas à celle qui commence.
+///
+/// ⚠️ `expectedCash` est FIGÉ à la clôture, jamais recalculé à la lecture — un remboursement
+/// saisi le lendemain sur un paiement de la veille changerait sinon l'attendu d'une journée
+/// déjà signée, et l'écart qui porte la signature de quelqu'un.
+///
+/// ⚠️ Une journée non ouverte ne bloque AUCUN encaissement : la caisse doit fonctionner si
+/// personne n'a pensé au fond de caisse le matin (fail-open, comme `cronLock`).
+model CashSession {
+  id             String    @id @default(cuid())
+  clubId         String    @map("club_id")
+  businessDate   String    @map("business_date")
+  openingFloat   Decimal   @default(0) @map("opening_float") @db.Decimal(10, 2)
+  countedCash    Decimal?  @map("counted_cash") @db.Decimal(10, 2)
+  /// Attendu au moment de la signature — ne bouge plus ensuite.
+  expectedCash   Decimal?  @map("expected_cash") @db.Decimal(10, 2)
+  closedCashIn   Decimal?  @map("closed_cash_in") @db.Decimal(10, 2)
+  closedCashOut  Decimal?  @map("closed_cash_out") @db.Decimal(10, 2)
+  version        Int       @default(0)
+  reopenedByUserId String? @map("reopened_by_user_id")
+  note           String?
+  openedByUserId String?   @map("opened_by_user_id")
+  closedByUserId String?   @map("closed_by_user_id")
+  closedAt       DateTime? @map("closed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  /// ⚠️ `@default(now())` EN PLUS de `@updatedAt` : la migration pose bien
+  /// `DEFAULT CURRENT_TIMESTAMP` en base, et il faut l'y laisser — `@updatedAt` ne survit pas
+  /// au SQL brut (cf. le rejeu groupé des notes de niveau), donc sans ce défaut un INSERT écrit
+  /// à la main sur une colonne NOT NULL échouerait. C'est le schéma qui l'omettait, et
+  /// `migrate diff` le signalait en dérive dès qu'un job de migrations tournait.
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  /// Un état courant par journée ; chaque signature reste dans CashSessionEvent.
+  @@unique([clubId, businessDate])
+  @@index([clubId, closedAt])
+  @@map("cash_sessions")
+}
+
+/// Journal append-only ; aucun lien effaçable vers un utilisateur ou une session.
+model CashSessionEvent {
+  id               BigInt   @id @default(autoincrement())
+  clubId           String   @map("club_id")
+  businessDate     String   @map("business_date")
+  sessionId        String   @map("session_id")
+  kind             String
+  occurredAt       DateTime @default(now()) @map("occurred_at")
+  operatorId       String?  @map("operator_id")
+  operatorName     String?  @map("operator_name")
+  note             String?
+  openingFloat     Decimal  @map("opening_float") @db.Decimal(10, 2)
+  cashIn           Decimal? @map("cash_in") @db.Decimal(10, 2)
+  cashOut          Decimal? @map("cash_out") @db.Decimal(10, 2)
+  expectedCash     Decimal? @map("expected_cash") @db.Decimal(10, 2)
+  countedCash      Decimal? @map("counted_cash") @db.Decimal(10, 2)
+  snapshotComplete Boolean  @default(true) @map("snapshot_complete")
+
+  @@index([clubId, businessDate, id])
+  @@map("cash_session_events")
+}
+
+/// Taux de TVA du club, VERSIONNÉS par date d'effet — une ligne par nature de vente et par
+/// date à partir de laquelle le taux s'applique.
+///
+/// ⚠️ Versionnés, et non figés sur chaque `Payment` : un club qui corrige son taux en 2027 ne
+/// doit pas réécrire la TVA de 2026, sinon un export déjà remis au comptable changerait de
+/// valeur. Corollaire heureux : aucun des quinze chemins de création de paiement n'a eu à être
+/// touché — la TVA se lit à l'export, au taux en vigueur à la DATE de l'opération.
+///
+/// ⚠️ Changer un taux, c'est AJOUTER une ligne, jamais modifier celle en place : modifier
+/// réécrirait le passé, ce que toute la conception cherche à empêcher.
+model ClubVatRate {
+  id        String   @id @default(cuid())
+  clubId    String   @map("club_id")
+  /// Une valeur de `SaleNature` (services/saleNature.ts) : COURT, COACHING, TOURNAMENT…
+  nature    String
+  /// En pourcentage : 20 pour 20 %, 5.5 pour 5,5 %.
+  rate      Decimal  @db.Decimal(5, 2)
+  startsAt  DateTime @map("starts_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, nature, startsAt])
+  @@index([clubId, nature])
+  @@map("club_vat_rates")
+}
+
+model ClubCounter {
+  id        String   @id @default(cuid())
+  clubId    String   @map("club_id")
+  kind      String // ex. "RECEIPT"
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, kind])
+  @@map("club_counters")
+}
+
+/// Identité Stripe d'un joueur sur le compte connecté d'un club.
+/// Le Customer est créé sur le compte connecté (stripeAccount), pas sur le compte plateforme.
+model ClubStripeCustomer {
+  id                     String   @id @default(cuid())
+  clubId                 String   @map("club_id")
+  userId                 String   @map("user_id")
+  stripeCustomerId       String   @map("stripe_customer_id")
+  defaultPaymentMethodId String?  @map("default_payment_method_id")
+  cardBrand              String?  @map("card_brand")
+  cardLast4              String?  @map("card_last4")
+  cardExpMonth           Int?     @map("card_exp_month")
+  cardExpYear            Int?     @map("card_exp_year")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@unique([clubId, stripeCustomerId])
+  @@index([clubId])
+  @@map("club_stripe_customers")
+}
+
+/// Remboursement (total ou partiel) d'un Payment. Montant POSITIF + lien parent —
+/// jamais un Payment négatif, pour que le récap caisse (sum(amount)) reste juste.
+model Refund {
+  id              String        @id @default(cuid())
+  paymentId       String        @map("payment_id")
+  clubId          String        @map("club_id")
+  amount          Decimal       @db.Decimal(10, 2)
+  reason          String?
+  method          PaymentMethod @default(CASH)
+  createdByUserId String?       @map("created_by_user_id")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+  @@index([clubId, createdAt])
+  @@map("refunds")
+}
+
+/// Offre prépayée vendue par un club (carnet d'entrées ou porte-monnaie €).
+model PackageTemplate {
+  id           String      @id @default(cuid())
+  clubId       String      @map("club_id")
+  kind         PackageKind
+  name         String
+  description  String? // texte complet affiché aux joueurs (club-house)
+  imageUrl     String?     @map("image_url") // affiche uploadée, affichée avec la description
+  price        Decimal     @db.Decimal(10, 2) // prix de vente
+  entriesCount Int?        @map("entries_count") // si ENTRIES
+  walletAmount Decimal?    @map("wallet_amount") @db.Decimal(10, 2) // si WALLET : montant crédité
+  sportKeys    String[]    @default([]) @map("sport_keys") // optionnel : [] = tous sports (affichage seulement, pas de gate fonctionnel)
+  validityDays Int?        @map("validity_days") // null = sans expiration
+  isActive     Boolean     @default(true) @map("is_active")
+  preRegistration Boolean     @default(false) @map("pre_registration") // vendu sur demande acceptée par le club (pré-inscription)
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  club           Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  memberPackages MemberPackage[]
+  preRegistrations OfferPreRegistration[]
+
+  @@index([clubId])
+  @@map("package_templates")
+}
+
+/// Achat d'une offre par un joueur : le solde vivant (crédits ou €).
+model MemberPackage {
+  id               String      @id @default(cuid())
+  clubId           String      @map("club_id")
+  userId           String      @map("user_id")
+  templateId       String      @map("template_id")
+  kind             PackageKind
+  creditsTotal     Int?        @map("credits_total")
+  creditsRemaining Int?        @map("credits_remaining")
+  amountTotal      Decimal?    @map("amount_total") @db.Decimal(10, 2)
+  amountRemaining  Decimal?    @map("amount_remaining") @db.Decimal(10, 2)
+  purchasedAt      DateTime    @default(now()) @map("purchased_at")
+  expiresAt        DateTime?   @map("expires_at")
+
+  club                Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template            PackageTemplate @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  salePayments        Payment[]       @relation("PackageSale")
+  consumptionPayments Payment[]       @relation("PackageConsumption")
+
+  @@index([clubId, userId])
+  @@map("member_packages")
+}
+
+/// Template d'abonnement configurable par le club (affiché dans /admin/packages).
+model SubscriptionPlan {
+  id               String              @id @default(cuid())
+  clubId           String              @map("club_id")
+  name             String
+  description      String? // texte complet affiché aux joueurs (club-house)
+  imageUrl         String?             @map("image_url") // affiche uploadée, affichée avec la description
+  sportKeys        String[]            @map("sport_keys") // clés Sport couvertes (['padel'])
+  billingMode      BillingMode         @default(ONE_OFF) @map("billing_mode")
+  periodPrice      Decimal             @map("period_price") @db.Decimal(10, 2)
+  periodMonths     Int                 @map("period_months")
+  commitmentMonths Int                 @default(0) @map("commitment_months") // 0 = sans engagement
+  fixedStartAt     DateTime?           @map("fixed_start_at")
+  fixedEndAt       DateTime?           @map("fixed_end_at")
+  saleOpensAt      DateTime?           @map("sale_opens_at")
+  saleClosesAt     DateTime?           @map("sale_closes_at")
+  /// Saison à dates fixes achetée en cours de route : `true` = au prorata du temps restant,
+  /// `false` = prix plein quelle que soit la date. Sans effet hors saison et en reconduit.
+  prorateSeason    Boolean             @default(true) @map("prorate_season")
+  offPeakOnly     Boolean             @default(true) @map("off_peak_only")
+  benefit          SubscriptionBenefit @default(INCLUDED)
+  discountPercent  Int?                @map("discount_percent") // si DISCOUNT (1..100)
+  dailyCap         Int?                @map("daily_cap") // max résas couvertes / jour (null = illimité)
+  weeklyCap        Int?                @map("weekly_cap") // max / semaine (null = illimité)
+  isActive         Boolean             @default(true) @map("is_active")
+  preRegistration  Boolean             @default(false) @map("pre_registration") // vendu sur demande acceptée par le club (pré-inscription)
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  club          Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  subscriptions Subscription[]
+  preRegistrations OfferPreRegistration[]
+
+  @@index([clubId])
+  @@map("subscription_plans")
+}
+
+/// Droit d'accès d'un membre, vendu une fois. Snapshot de couverture figé à la vente.
+model Subscription {
+  id                   String              @id @default(cuid())
+  clubId               String              @map("club_id")
+  userId               String              @map("user_id")
+  planId               String              @map("plan_id")
+  startedAt            DateTime            @default(now()) @map("started_at")
+  expiresAt            DateTime            @map("expires_at")
+  status               SubscriptionStatus  @default(ACTIVE)
+  billingMode          BillingMode         @default(ONE_OFF) @map("billing_mode")
+  periodPriceSnapshot  Decimal             @map("period_price_snapshot") @db.Decimal(10, 2)
+  periodMonths         Int                 @default(1) @map("period_months")
+  commitmentEndsAt     DateTime?           @map("commitment_ends_at")
+  cancelAt             DateTime?           @map("cancel_at")
+  cancelSetByUserId    String?             @map("cancel_set_by_user_id")
+  cancelIsEarly        Boolean             @default(false) @map("cancel_is_early")
+  stripeSubscriptionId String?             @unique @map("stripe_subscription_id")
+  renewalDeadlineAt    DateTime?           @map("renewal_deadline_at")
+  renewalNoticeSentFor DateTime?           @map("renewal_notice_sent_for")
+  renewalNoticeSentAt  DateTime?           @map("renewal_notice_sent_at")
+  freeExitSince        DateTime?           @map("free_exit_since")
+  sportKeys            String[]            @map("sport_keys") // snapshot
+  offPeakOnly          Boolean             @map("off_peak_only") // snapshot
+  benefit              SubscriptionBenefit // snapshot
+  discountPercent      Int?                @map("discount_percent") // snapshot
+  dailyCap             Int?                @map("daily_cap") // snapshot
+  weeklyCap            Int?                @map("weekly_cap") // snapshot
+  createdAt            DateTime            @default(now()) @map("created_at")
+
+  club             Club             @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan             SubscriptionPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
+  salePayments     Payment[]        @relation("SubscriptionSale")
+  coveragePayments Payment[]        @relation("SubscriptionCoverage")
+
+  @@index([clubId, userId])
+  @@index([renewalDeadlineAt])
+  @@map("subscriptions")
+}
+
+/// Pré-inscription à une offre (adhésion ou carnet). ⚠️ Ne couvre JAMAIS rien : l'adhésion
+/// naît à la vente au comptoir, qui solde la demande (cf. preRegistration.service).
+model OfferPreRegistration {
+  id                String                @id @default(cuid())
+  clubId            String                @map("club_id")
+  userId            String                @map("user_id")
+  planId            String?               @map("plan_id")
+  packageTemplateId String?               @map("package_template_id")
+  comment           String?
+  status            PreRegistrationStatus @default(PENDING)
+  decisionNote      String?               @map("decision_note")
+  decidedByUserId   String?               @map("decided_by_user_id")
+  decidedAt         DateTime?             @map("decided_at")
+  paidAt            DateTime?             @map("paid_at")
+  subscriptionId    String?               @map("subscription_id")
+  memberPackageId   String?               @map("member_package_id")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  updatedAt         DateTime              @updatedAt @map("updated_at")
+
+  club            Club              @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user            User              @relation("PreRegistrationUser", fields: [userId], references: [id], onDelete: Cascade)
+  plan            SubscriptionPlan? @relation(fields: [planId], references: [id], onDelete: Cascade)
+  packageTemplate PackageTemplate?  @relation(fields: [packageTemplateId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, status])
+  @@index([userId, status])
+  @@map("offer_pre_registrations")
+}
+
+/// Annonce publiée par un club sur sa page d'accueil.
+model Announcement {
+  id          String           @id @default(cuid())
+  clubId      String           @map("club_id")
+  title       String
+  body        String
+  linkUrl     String?          @map("link_url")
+  imageUrl    String?          @map("image_url")
+  kind        AnnouncementKind @default(INFO)
+  validUntil  DateTime?        @map("valid_until") /// fin d'affichage (fin de journée UTC) ; null = sans limite
+  eventAt     DateTime?        @map("event_at") /// instant de l'événement annoncé ; distinct de validUntil (fin d'affichage)
+  isPublished Boolean          @default(true) @map("is_published")
+  pinned      Boolean          @default(false)
+  sortOrder   Int              @default(0) @map("sort_order")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@map("announcements")
+}
+
+/// Photo de la galerie de présentation d'un club (page « Le club », max 12 côté service).
+model ClubPhoto {
+  id        String   @id @default(cuid())
+  clubId    String   @map("club_id")
+  url       String
+  caption   String?
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@map("club_photos")
+}
+
+/// Sponsor/partenaire affiché sur la page d'accueil d'un club.
+model Sponsor {
+  id         String    @id @default(cuid())
+  clubId     String    @map("club_id")
+  name       String
+  logoUrl    String    @map("logo_url")
+  linkUrl    String?   @map("link_url")
+  sortOrder  Int       @default(0) @map("sort_order")
+  isActive   Boolean   @default(true) @map("is_active")
+  offerText  String?   @map("offer_text") /// ex. « −10 % sur les raquettes en boutique »
+  offerCode  String?   @map("offer_code") /// code promo affiché copiable côté joueur
+  offerUntil DateTime? @map("offer_until") /// fin de validité de l'offre (fin de journée UTC) ; null = sans limite
+  pinned     Boolean   @default(false) /// partenaire « à la une » : grande carte en tête de section
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  club      Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  resources Resource[]
+
+  @@index([clubId])
+  @@map("sponsors")
+}
+
+/// Formats de match officiels FFT — voir services/tournamentDraw/scoreFormat.ts.
+/// Le chiffre encode le point décisif (no-ad) ; E et F n'ont pas de variante.
+enum ScoreFormat {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+  D1
+  D2
+  E
+  F
+}
+
+/// Statut du tableau (moteur TMC) — orthogonal au status d'inscription du tournoi.
+enum DrawStatus {
+  NONE
+  COMPOSING
+  RUNNING
+  COMPLETED
+}
+
+/// Tournoi de padel d'un club : inscriptions + tableau TMC (moteur Monrad routé).
+model Tournament {
+  id                   String           @id @default(cuid())
+  clubId               String           @map("club_id")
+  clubSportId          String           @map("club_sport_id")
+  name                 String
+  category             String // "P25","P50","P100",…
+  gender               TournamentGender
+  openToWomen          Boolean          @default(true) @map("open_to_women") // n'a de sens que pour MEN : true = tableau "open" (toute composition) ; false = 100% hommes
+  description          String?
+  contactInfo          String?          @map("contact_info") // contact affiché quand les inscriptions sont closes (ex. Juge Arbitre)
+  startTime            DateTime         @map("start_time") @db.Timestamptz
+  endTime              DateTime?        @map("end_time") @db.Timestamptz
+  registrationDeadline DateTime         @map("registration_deadline") @db.Timestamptz
+  maxTeams             Int?             @map("max_teams") // null = illimité
+  entryFee             Decimal?         @map("entry_fee") @db.Decimal(10, 2)
+  requirePrepayment    Boolean          @default(false) @map("require_prepayment")
+  status               TournamentStatus @default(DRAFT)
+  refereeUserId        String?          @map("referee_user_id") // juge-arbitre désigné (facette, pas un rôle)
+  groupChatEnabled     Boolean          @default(true) @map("group_chat_enabled")
+  drawStatus           DrawStatus       @default(NONE) @map("draw_status")
+  drawConfig           Json?            @map("draw_config") // { mode, teamCount, size, byes, seedCount, regIds[], composedAt, startedAt }
+  scoreFormat          ScoreFormat      @default(D2) @map("score_format")
+  /// Couleur de la section pour CE tournoi, choisie par le juge-arbitre (2026-09-22).
+  /// Clés dans services/tournamentDraw/tournamentPalette.ts ; les teintes vivent côté frontend.
+  /// Nullable et SANS défaut de colonne : le défaut est dans le registre, une seule fois.
+  palette              String?          @map("palette")
+  /// Ce que les joueurs voient, choisi par le J/A (2026-09-23) : OPEN | DAY_OF | MANUAL | NEVER.
+  /// Clés dans services/tournamentDraw/detailsVisibility.ts ; null = paires OPEN, tableau DAY_OF.
+  pairsVisibility      String?          @map("pairs_visibility")
+  drawVisibility       String?          @map("draw_visibility")
+  /// Les joueurs voient-ils les classements et les poids de paire ? null = oui (défaut).
+  showRankPoints       Boolean?         @map("show_rank_points")
+  /// Groupe de discussion en fil d'ANNONCES (seul le J/A écrit), même paires visibles. null = non.
+  groupChatAnnounceOnly Boolean?        @map("group_chat_announce_only")
+  /// Demander aux paires de confirmer leur venue (J-6, relance J-3) ; null = oui.
+  askParticipation     Boolean?         @map("ask_participation")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @updatedAt @map("updated_at")
+
+  club          Club                     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  clubSport     ClubSport                @relation(fields: [clubSportId], references: [id], onDelete: Restrict)
+  referee       User?                    @relation("TournamentReferee", fields: [refereeUserId], references: [id], onDelete: SetNull)
+  registrations TournamentRegistration[]
+  benchEntries  TournamentBenchEntry[]
+  logEntries    TournamentLogEntry[]
+  matches       TournamentMatch[]
+  groupChat     GroupChat?
+  courtBlocks   Reservation[]
+
+  @@index([clubId])
+  @@index([clubId, status, startTime])
+  @@index([refereeUserId])
+  @@map("tournaments")
+}
+
+enum TournamentPresence {
+  UNSEEN
+  PRESENT
+  ABSENT
+}
+
+enum BenchSource {
+  FORFEIT
+  WALK_IN
+  WAITLIST_RELEASED
+}
+
+/// Un binôme inscrit à un tournoi (capitaine + coéquipier, tous deux membres du club).
+model TournamentRegistration {
+  id                String                    @id @default(cuid())
+  tournamentId      String                    @map("tournament_id")
+  captainUserId     String                    @map("captain_user_id")
+  partnerUserId     String                    @map("partner_user_id")
+  status            RegistrationStatus        @default(CONFIRMED)
+  paymentStatus     RegistrationPaymentStatus @default(NONE) @map("payment_status")
+  paymentDeadline   DateTime?                 @map("payment_deadline") @db.Timestamptz
+  cgvAcceptedAt     DateTime?                 @map("cgv_accepted_at")
+  cgvRevisionId     String?                   @map("cgv_revision_id")
+  cancelledAt       DateTime?                 @map("cancelled_at")
+  createdAt         DateTime                  @default(now()) @map("created_at") // = ordre liste d'attente
+  updatedAt         DateTime                  @updatedAt @map("updated_at")
+  captainPresence   TournamentPresence        @default(UNSEEN) @map("captain_presence")
+  partnerPresence   TournamentPresence        @default(UNSEEN) @map("partner_presence")
+  seedWeight        Int?                      @map("seed_weight") // poids de la paire (points), saisi par le J/A ou le staff
+  captainRankPoints Int?                      @map("captain_rank_points") // classement du capitaine, en points
+  partnerRankPoints Int?                      @map("partner_rank_points") // classement du coéquipier, en points
+  /// Heure du premier match, posée par le J/A. BROUILLON : jamais rendue aux joueurs.
+  convocationAt      DateTime?                @map("convocation_at") @db.Timestamptz
+  /// Heure annoncée aux joueurs (mail + notification) ; null = pas prévenus. C'est CELLE-CI qu'ils voient.
+  convocationSentFor DateTime?                @map("convocation_sent_for") @db.Timestamptz
+  /// « Vous venez toujours ? » : CONFIRMED | DECLINED, pour la paire ; null = pas de réponse.
+  participationAnswer     String?              @map("participation_answer")
+  participationAnsweredAt DateTime?            @map("participation_answered_at") @db.Timestamptz
+
+  tournament     Tournament        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  captain        User              @relation("CaptainRegistrations", fields: [captainUserId], references: [id], onDelete: Restrict)
+  partner        User              @relation("PartnerRegistrations", fields: [partnerUserId], references: [id], onDelete: Restrict)
+  payments       Payment[]
+  matchesAsTeamA TournamentMatch[] @relation("MatchTeamA")
+  matchesAsTeamB TournamentMatch[] @relation("MatchTeamB")
+
+  @@index([tournamentId, status, createdAt])
+  @@index([captainUserId])
+  @@index([partnerUserId])
+  @@map("tournament_registrations")
+}
+
+/// Le banc : joueurs seuls en attente d'une place (forfait du coéquipier, ou retardataire).
+model TournamentBenchEntry {
+  id           String      @id @default(cuid())
+  tournamentId String      @map("tournament_id")
+  userId       String      @map("user_id")
+  source       BenchSource
+  addedById    String?     @map("added_by_id")
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user       User       @relation("TournamentBenchUser", fields: [userId], references: [id], onDelete: Cascade)
+  addedBy    User?      @relation("TournamentBenchAddedBy", fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@unique([tournamentId, userId])
+  @@map("tournament_bench_entries")
+}
+
+/// Journal des interventions à la table de marque (qui, quoi, quand).
+model TournamentLogEntry {
+  id           String   @id @default(cuid())
+  tournamentId String   @map("tournament_id")
+  actorUserId  String?  @map("actor_user_id")
+  kind         String
+  data         Json
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  actor      User?      @relation("TournamentLogActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId, createdAt])
+  @@map("tournament_log_entries")
+}
+
+/// Un match du tableau TMC (moteur Monrad routé) : chaque match sait où partent
+/// son vainqueur et son perdant (winnerTo/loserTo — pas de FK, résolus par le moteur).
+/// Un slot d'équipe = inscription réelle (regId), exempt (bye) ou vide (attend l'amont).
+model TournamentMatch {
+  id                  String    @id @default(cuid())
+  tournamentId        String    @map("tournament_id")
+  round               Int // 1..log2(size)
+  position            Int // 1..size/2, par tour
+  label               String // "Finale", "Places 5-6", "Tour 1"…
+  bracketFrom         Int       @map("bracket_from") // bande de places disputée par le groupe
+  bracketTo           Int       @map("bracket_to")
+  teamARegistrationId String?   @map("team_a_registration_id")
+  teamBRegistrationId String?   @map("team_b_registration_id")
+  teamABye            Boolean   @default(false) @map("team_a_bye")
+  teamBBye            Boolean   @default(false) @map("team_b_bye")
+  winnerToMatchId     String?   @map("winner_to_match_id")
+  winnerToSlot        Int?      @map("winner_to_slot") // 1 = slot A, 2 = slot B
+  loserToMatchId      String?   @map("loser_to_match_id")
+  loserToSlot         Int?      @map("loser_to_slot")
+  winnerRank          Int?      @map("winner_rank") // match terminal : place du vainqueur
+  loserRank           Int?      @map("loser_rank")
+  sets                Json? // [[6,3],[4,6],[10,7]] — 1 à 3 manches d'entiers 0..99 ; null = walkover si winner != null
+  winner              Int? // 1 | 2
+  forfeitTeam         Int?      @map("forfeit_team") // 1 | 2 — l'équipe forfait (winner = l'autre)
+  playedAt            DateTime? @map("played_at") @db.Timestamptz
+  courtLabel          String?   @map("court_label") // terrain, texte libre (« Court 2 »)
+  startedAt           DateTime? @map("started_at") @db.Timestamptz // match lancé : LIVE tant que winner est null
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  tournament Tournament              @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  teamA      TournamentRegistration? @relation("MatchTeamA", fields: [teamARegistrationId], references: [id], onDelete: Restrict)
+  teamB      TournamentRegistration? @relation("MatchTeamB", fields: [teamBRegistrationId], references: [id], onDelete: Restrict)
+
+  @@unique([tournamentId, round, position])
+  @@index([teamARegistrationId])
+  @@index([teamBRegistrationId])
+  @@map("tournament_matches")
+}
+
+/// Animation du club (mêlée, stage, soirée…) — inscription individuelle.
+/// Les tournois homologués restent sur le modèle Tournament.
+model ClubEvent {
+  id                   String          @id @default(cuid())
+  clubId               String          @map("club_id")
+  name                 String
+  kind                 ClubEventKind
+  description          String?
+  startTime            DateTime        @map("start_time") @db.Timestamptz
+  endTime              DateTime?       @map("end_time") @db.Timestamptz
+  registrationDeadline DateTime        @map("registration_deadline") @db.Timestamptz
+  capacity             Int? // null = illimité
+  price                Decimal?        @db.Decimal(10, 2) // informatif — règlement au club
+  requirePrepayment    Boolean         @default(false) @map("require_prepayment")
+  memberOnly           Boolean         @default(true) @map("member_only")
+  status               ClubEventStatus @default(DRAFT)
+  groupChatEnabled     Boolean         @default(true) @map("group_chat_enabled")
+  createdAt            DateTime        @default(now()) @map("created_at")
+  updatedAt            DateTime        @updatedAt @map("updated_at")
+
+  clubSportId     String? @map("club_sport_id")
+  seriesId        String? @map("series_id") // récurrence hebdo (mêlée récurrente) — null = event ponctuel
+  organizerUserId String? @map("organizer_user_id") // organisateur désigné (facette, pas un rôle)
+
+  club          Club                @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  clubSport     ClubSport?          @relation(fields: [clubSportId], references: [id], onDelete: Restrict)
+  series        ClubEventSeries?    @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  organizer     User?               @relation("ClubEventOrganizer", fields: [organizerUserId], references: [id], onDelete: SetNull)
+  registrations EventRegistration[]
+  groupChat     GroupChat?
+  courtBlocks   Reservation[]
+
+  @@index([clubId, status, startTime])
+  @@index([seriesId])
+  @@index([organizerUserId])
+  @@map("club_events")
+}
+
+/// Série récurrente hebdomadaire bornée d'animations (mêlée hebdo…), mirroir de `ReservationSeries`.
+/// Génère des `ClubEvent` normaux (ClubEvent.seriesId) — la série ne sert qu'à la génération
+/// initiale et aux actions de gestion en bloc (prolonger / annuler).
+model ClubEventSeries {
+  id                  String        @id @default(cuid())
+  clubId              String        @map("club_id")
+  name                String
+  kind                ClubEventKind
+  description         String?
+  capacity            Int?
+  price               Decimal?      @db.Decimal(10, 2)
+  memberOnly          Boolean       @default(true) @map("member_only")
+  requirePrepayment   Boolean       @default(false) @map("require_prepayment")
+  clubSportId         String?       @map("club_sport_id")
+  organizerUserId     String?       @map("organizer_user_id")
+  weekday             Int // 1=lundi … 7=dimanche (Luxon)
+  startLocal          String        @map("start_local") // "HH:mm"
+  durationMin         Int           @map("duration_min")
+  deadlineLeadMinutes Int           @map("deadline_lead_minutes") // clôture = début − ce délai
+  startDate           DateTime      @map("start_date") @db.Date
+  endDate             DateTime      @map("end_date") @db.Date
+  excludedDates       Json          @default("[]") @map("excluded_dates") // ExclusionPeriod[] — reappliqué par adminExtendSeries
+  cancelledAt         DateTime?     @map("cancelled_at")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+
+  club             Club                @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  organizer        User?               @relation("ClubEventSeriesOrganizer", fields: [organizerUserId], references: [id], onDelete: SetNull)
+  events           ClubEvent[]
+  courtBlockSeries ReservationSeries[]
+
+  @@index([clubId])
+  @@map("club_event_series")
+}
+
+/// Inscription individuelle d'un joueur à un ClubEvent. Une seule ligne par joueur
+/// (@@unique) : la réinscription après annulation met à jour la ligne existante.
+model EventRegistration {
+  id              String                    @id @default(cuid())
+  eventId         String                    @map("event_id")
+  userId          String                    @map("user_id")
+  status          RegistrationStatus        @default(CONFIRMED)
+  paymentStatus   RegistrationPaymentStatus @default(NONE) @map("payment_status")
+  paymentDeadline DateTime?                 @map("payment_deadline") @db.Timestamptz
+  cgvAcceptedAt   DateTime?                 @map("cgv_accepted_at")
+  cgvRevisionId   String?                   @map("cgv_revision_id")
+  cancelledAt     DateTime?                 @map("cancelled_at") @db.Timestamptz
+  createdAt       DateTime                  @default(now()) @map("created_at") // = ordre de liste d'attente
+  updatedAt       DateTime                  @updatedAt @map("updated_at")
+
+  event    ClubEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments Payment[]
+
+  @@unique([eventId, userId]) // une seule ligne par joueur et par événement (réinscription = update)
+  @@index([eventId, status, createdAt])
+  @@map("event_registrations")
+}
+
+/// Coach/moniteur géré par le club (peut être lié à un compte membre via `userId` — nom/photo
+/// dérivés du profil dans ce cas). Suppression = soft (isActive=false).
+model Coach {
+  id        String   @id @default(cuid())
+  clubId    String   @map("club_id")
+  userId    String?  @map("user_id")
+  name      String
+  photoUrl  String?  @map("photo_url")
+  bio       String?
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  club    Club                @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user    User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  series  ReservationSeries[]
+  lessons Lesson[]
+
+  @@unique([clubId, userId])
+  @@index([clubId])
+  @@map("coaches")
+}
+
+/// Récurrence hebdomadaire générique (tous types). Génère des Reservation (Reservation.seriesId).
+/// Les colonnes « cours » (coachId/capacity/lessonKind/allowSelfEnroll/enrollmentMode) sont posées
+/// dès maintenant mais exploitées au Lot 2 — null/false en Lot 1.
+model ReservationSeries {
+  id              String          @id @default(cuid())
+  clubId          String          @map("club_id")
+  resourceId      String          @map("resource_id")
+  type            ReservationType @default(COURT)
+  title           String?
+  weekday         Int // 1=lundi … 7=dimanche (Luxon)
+  /// Le rythme de la série.
+  freq            SeriesFreq      @default(WEEKLY)
+  /// Les jours cochés, convention Luxon 1=lundi..7 — « lundi ET mercredi » est UNE série.
+  /// ⚠️ C'est la SEULE colonne LUE. `weekday` ci-dessus survit et reste ÉCRITE, mais DÉRIVÉE
+  /// (`weekdays[0]`, au même endroit) : deux écritures dérivées l'une de l'autre sont tenables,
+  /// deux LECTURES divergeraient — c'est la famille des « DEUX grilles jumelles ».
+  /// ⚠️ `@default([])` : la colonne a été AJOUTÉE à une table qui portait déjà des lignes, donc
+  /// la migration a dû poser `NOT NULL DEFAULT ARRAY[]::INTEGER[]`. Le défaut reste en base ; le
+  /// déclarer ici est ce qui empêche `migrate diff` de voir une dérive.
+  weekdays        Int[]           @default([])
+  /// Fin par NOMBRE de séances : le souvenir de la saisie. ⚠️ `endDate` porte toujours la
+  /// dernière date RÉELLEMENT calculée — c'est elle que lisent l'annulation et les exclusions.
+  endCount        Int?            @map("end_count")
+  /// Titulaire de la série — la location fixe à l'année. Reporté sur CHAQUE réservation créée.
+  userId          String?         @map("user_id")
+  /// Prix d'UNE séance. ⚠️ `priceSet` a exactement le sens qu'il a sur `Reservation` : à `true`,
+  /// `totalPrice` fait foi, 0 compris (cf. reservationPricing.ts). Les séries existantes restent
+  /// à `false`, donc le repli tarif continue de s'y appliquer — rien ne bouge pour elles.
+  totalPrice      Decimal         @default(0) @map("total_price") @db.Decimal(10, 2)
+  priceSet        Boolean         @default(false) @map("price_set")
+  /// Note interne reportée sur chaque séance — l'équipe du club seulement.
+  notes           String?
+  startLocal      String          @map("start_local")
+  durationMin     Int             @map("duration_min")
+  startDate       DateTime        @map("start_date") @db.Date
+  endDate         DateTime        @map("end_date") @db.Date
+  excludedDates   Json            @default("[]") @map("excluded_dates") // ExclusionPeriod[]
+  coachId         String?         @map("coach_id")
+  capacity        Int?
+  lessonKind      LessonKind?     @map("lesson_kind")
+  allowSelfEnroll Boolean         @default(false) @map("allow_self_enroll")
+  enrollmentMode  EnrollmentMode? @map("enrollment_mode")
+  // Épreuve RÉCURRENTE (animation) dont cette série est le blocage de terrain — une série de
+  // blocage par terrain coché, toutes reliées à la MÊME ClubEventSeries. ⚠️ SetNull : une série
+  // de blocage ne disparaît pas de l'historique parce qu'on a annulé l'animation.
+  eventSeriesId   String?         @map("event_series_id")
+  cancelledAt     DateTime?       @map("cancelled_at")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  club         Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  resource     Resource           @relation(fields: [resourceId], references: [id], onDelete: Restrict)
+  coach        Coach?             @relation(fields: [coachId], references: [id], onDelete: SetNull)
+  user         User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  eventSeries  ClubEventSeries?   @relation(fields: [eventSeriesId], references: [id], onDelete: SetNull)
+  reservations Reservation[]
+  lessons      Lesson[]
+  enrollments  LessonEnrollment[]
+
+  @@index([clubId])
+  @@index([resourceId])
+  @@index([coachId])
+  @@index([eventSeriesId])
+  @@index([userId])
+  @@map("reservation_series")
+}
+
+model Lesson {
+  id              String     @id @default(cuid())
+  reservationId   String     @unique @map("reservation_id")
+  clubId          String     @map("club_id")
+  coachId         String     @map("coach_id")
+  capacity        Int
+  lessonKind      LessonKind @map("lesson_kind")
+  allowSelfEnroll Boolean    @default(false) @map("allow_self_enroll")
+  seriesId        String?    @map("series_id")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  club        Club               @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  reservation Reservation        @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  coach       Coach              @relation(fields: [coachId], references: [id], onDelete: Restrict)
+  series      ReservationSeries? @relation(fields: [seriesId], references: [id], onDelete: SetNull)
+  enrollments LessonEnrollment[]
+
+  @@index([clubId])
+  @@index([seriesId])
+  @@map("lessons")
+}
+
+model LessonEnrollment {
+  id          String             @id @default(cuid())
+  lessonId    String?            @map("lesson_id")
+  seriesId    String?            @map("series_id")
+  userId      String             @map("user_id")
+  status      RegistrationStatus @default(CONFIRMED)
+  cancelledAt DateTime?          @map("cancelled_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  lesson Lesson?            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  series ReservationSeries? @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  user   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, userId])
+  @@unique([seriesId, userId])
+  @@index([lessonId, status, createdAt])
+  @@index([seriesId, status, createdAt])
+  @@index([userId])
+  @@map("lesson_enrollments")
+}
+
+enum NotificationCategory {
+  MY_GAMES
+  MY_REGISTRATIONS
+  MY_MATCHES
+  PAYMENTS
+  CLUB_MESSAGES
+  ORGANIZER
+  REMINDERS
+  OPEN_MATCH_CHAT
+  SOCIAL
+  DIRECT_MESSAGES
+  MODERATION
+  CLUB_OFFERS
+  GROUP_CHAT
+}
+
+/// Documents légaux plateforme dont l'acceptation est tracée (versions dans src/content/legalVersions.ts).
+enum LegalDocument {
+  CGU
+  CGV_SAAS
+  PRIVACY
+}
+
+enum NotificationChannel {
+  INAPP
+  PUSH
+  EMAIL
+}
+
+/// Notification in-app (source de vérité de la cloche). Créée par le dispatcher pour
+/// chaque destinataire dont le canal INAPP est actif. clubId = contexte (sans FK, léger).
+model Notification {
+  id        String               @id @default(cuid())
+  userId    String               @map("user_id")
+  clubId    String?              @map("club_id")
+  category  NotificationCategory
+  type      String
+  title     String
+  body      String
+  url       String?
+  data      Json?
+  readAt    DateTime?            @map("read_at")
+  createdAt DateTime             @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+/// Preuve d'acceptation d'un document légal — INSERT-ONLY : on n'update ni ne supprime
+/// jamais une ligne (historique = piste d'audit). clubId renseigné pour CGV_SAAS
+/// acceptées à la création d'un club (le club qui contracte).
+model LegalAcceptance {
+  id         String        @id @default(cuid())
+  userId     String        @map("user_id")
+  clubId     String?       @map("club_id")
+  document   LegalDocument
+  version    String
+  context    String // 'register' | 'club_create' | 'platform_create' | 'update_banner'
+  acceptedAt DateTime      @default(now()) @map("accepted_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, document])
+  @@map("legal_acceptances")
+}
+
+/// Écart au défaut (opt-out) : une ligne = ce canal explicitement (dés)activé pour cette
+/// catégorie. Pas de ligne = canal activé. CLUB_MESSAGES+INAPP n'est jamais stocké (forcé ON).
+model NotificationPreference {
+  id       String               @id @default(cuid())
+  userId   String               @map("user_id")
+  category NotificationCategory
+  channel  NotificationChannel
+  enabled  Boolean
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, category, channel])
+  @@map("notification_preferences")
+}
+
+/// Abonnement push web (un par navigateur/appareil). endpoint = identifiant unique du
+/// navigateur ; p256dh/auth = clés de chiffrement Web Push. Supprimé si le service de push
+/// renvoie 404/410 (abonnement périmé).
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String    @map("user_id")
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  lastSeenAt DateTime? @map("last_seen_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+/// Message diffusé par le staff à tous les membres actifs d'un club (audit/historique).
+/// Le fan-out crée N Notification (catégorie CLUB_MESSAGES) via le dispatcher.
+model ClubBroadcast {
+  id             String   @id @default(cuid())
+  clubId         String   @map("club_id")
+  sentByUserId   String   @map("sent_by_user_id")
+  title          String
+  body           String
+  bodyHtml       String?  @map("body_html")
+  kind           String   @default("INFO") // INFO | COMMERCIAL (catégorie de consentement)
+  url            String?
+  recipientCount Int      @map("recipient_count")
+  delivery       Json?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  club       Club                     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  recipients ClubBroadcastRecipient[]
+
+  @@index([clubId, createdAt])
+  @@map("club_broadcasts")
+}
+
+/// Destinataire d'une diffusion club — trace « à qui le club a adressé le message »
+/// (avant filtrage par préférences). Sert l'historique par membre de la fiche 360.
+model ClubBroadcastRecipient {
+  id          String @id @default(cuid())
+  broadcastId String @map("broadcast_id")
+  userId      String @map("user_id")
+  delivery    Json?
+
+  broadcast ClubBroadcast @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([broadcastId, userId])
+  @@index([userId])
+  @@map("club_broadcast_recipients")
+}
+
+/// Surcharge d'un email automatique pour un club (repli = défaut codé si absent).
+model ClubEmailTemplate {
+  id         String   @id @default(cuid())
+  clubId     String   @map("club_id")
+  type       String
+  subject    String
+  heading    String
+  bodyHtml   String   @map("body_html") @db.Text
+  ctaLabel   String?  @map("cta_label")
+  footerNote String?  @map("footer_note")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, type])
+  @@map("club_email_templates")
+}
+
+enum ReportReason {
+  HARASSMENT
+  ILLEGAL
+  SPAM
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+}
+
+enum ReportResolution {
+  DELETED
+  REJECTED
+}
+
+model GroupChat {
+  id           String    @id @default(cuid())
+  tournamentId String?   @unique @map("tournament_id")
+  eventId      String?   @unique @map("event_id")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  closedAt     DateTime? @map("closed_at")
+  closedById   String?   @map("closed_by_id")
+
+  tournament Tournament?        @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  event      ClubEvent?         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  closedBy   User?              @relation("GroupChatClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  members    GroupChatMember[]
+  messages   GroupChatMessage[]
+
+  @@map("group_chats")
+}
+
+model GroupChatMember {
+  id          String    @id @default(cuid())
+  groupChatId String    @map("group_chat_id")
+  userId      String    @map("user_id")
+  lastReadAt  DateTime? @map("last_read_at")
+  joinedAt    DateTime  @default(now()) @map("joined_at")
+  /// Sourdine : plus d'email ni de push pour ce groupe, la cloche continue (convention
+  /// des messageries). On ne QUITTE pas un groupe d'épreuve — un inscrit doit rester
+  /// joignable par le juge-arbitre ; on se contente de faire taire la sonnerie.
+  mutedAt     DateTime? @map("muted_at")
+
+  groupChat GroupChat @relation(fields: [groupChatId], references: [id], onDelete: Cascade)
+  user      User      @relation("GroupChatMemberships", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupChatId, userId])
+  @@index([userId])
+  @@map("group_chat_members")
+}
+
+/// Soft-delete pierre tombale (pattern OpenMatchMessage/DirectMessage).
+model GroupChatMessage {
+  id          String    @id @default(cuid())
+  groupChatId String    @map("group_chat_id")
+  authorId    String    @map("author_id")
+  body        String
+  imageUrl    String?   @map("image_url")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  editedAt    DateTime? @map("edited_at")
+  deletedAt   DateTime? @map("deleted_at")
+  deletedById String?   @map("deleted_by_id")
+
+  groupChat GroupChat         @relation(fields: [groupChatId], references: [id], onDelete: Cascade)
+  author    User              @relation("GroupChatMessageAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  reports   MessageReport[]
+  reactions MessageReaction[]
+
+  @@index([groupChatId, createdAt])
+  @@map("group_chat_messages")
+}
+
+/// Signalement d'un message (chat de partie OU DM OU groupe de chat — exactement une des trois FK
+/// est renseignée, pattern Payment). clubId = routage : club de la résa (chat de partie) ; clubId de la
+/// conversation pour un DM, informatif seulement (le routage DM est superadmin, jamais le staff club).
+model MessageReport {
+  id                 String            @id @default(cuid())
+  openMatchMessageId String?           @map("open_match_message_id")
+  directMessageId    String?           @map("direct_message_id")
+  groupChatMessageId String?           @map("group_chat_message_id")
+  reporterId         String            @map("reporter_id")
+  clubId             String?           @map("club_id")
+  reason             ReportReason
+  detail             String?
+  status             ReportStatus      @default(OPEN)
+  resolution         ReportResolution?
+  resolvedById       String?           @map("resolved_by_id")
+  resolvedAt         DateTime?         @map("resolved_at")
+  createdAt          DateTime          @default(now()) @map("created_at")
+
+  openMatchMessage OpenMatchMessage? @relation(fields: [openMatchMessageId], references: [id], onDelete: Cascade)
+  directMessage    DirectMessage?    @relation(fields: [directMessageId], references: [id], onDelete: Cascade)
+  groupChatMessage GroupChatMessage? @relation(fields: [groupChatMessageId], references: [id], onDelete: Cascade)
+  reporter         User              @relation("MessageReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  resolvedBy       User?             @relation("MessageReportsResolved", fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@unique([openMatchMessageId, reporterId])
+  @@unique([directMessageId, reporterId])
+  @@unique([groupChatMessageId, reporterId])
+  @@index([clubId, status])
+  @@index([status])
+  @@map("message_reports")
+}
+
+/// Message du fil de discussion d'une partie ouverte. Soft-delete (deletedAt) :
+/// un message supprimé reste en base et s'affiche en pierre tombale « message supprimé ».
+model OpenMatchMessage {
+  id            String    @id @default(cuid())
+  reservationId String    @map("reservation_id")
+  userId        String    @map("user_id") // auteur
+  body          String
+  imageUrl      String?   @map("image_url")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  editedAt      DateTime? @map("edited_at")
+  deletedAt     DateTime? @map("deleted_at")
+  deletedById   String?   @map("deleted_by_id")
+
+  reservation Reservation       @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports     MessageReport[]
+  reactions   MessageReaction[]
+
+  @@index([reservationId, createdAt])
+  @@map("open_match_messages")
+}
+
+/// Curseur de lecture d'un fil de partie ouverte, par personne.
+///
+/// ⚠️ CURSEUR, PAS TITRE D'ACCÈS : la garde de relecture d'un fil archivé reste
+/// `hasWrittenIn` + participation (openMatchChat.assertChatAccess). Aucun droit ne dépend de
+/// cette table, donc son absence n'enferme jamais personne dehors.
+model OpenMatchChatRead {
+  id            String   @id @default(cuid())
+  reservationId String   @map("reservation_id")
+  userId        String   @map("user_id")
+  lastReadAt    DateTime @map("last_read_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reservationId, userId])
+  @@index([userId])
+  @@map("open_match_chat_reads")
+}
+
+/// Alerte de partie ouverte (padel) : un joueur veut être prévenu qu'une partie
+/// à son niveau s'ouvre — ou libère une place —, soit ponctuelle (fenêtre datée),
+/// soit récurrente (jours de semaine + fenêtre horaire hebdomadaire, fin optionnelle).
+/// Active tant que windowEnd > now pour une ponctuelle, ou endsAt (si posé) pour une
+/// récurrente (pas de champ statut) ; purgée par le job minute.
+model MatchAlert {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  clubId String @map("club_id")
+
+  // Ponctuelle (recurring=false) : fenêtre datée, les deux non nuls.
+  windowStart DateTime? @map("window_start") @db.Timestamptz
+  windowEnd   DateTime? @map("window_end") @db.Timestamptz
+
+  // Récurrente (recurring=true) : jours de semaine (1=lundi..7=dimanche, convention Luxon
+  // `DateTime.weekday`) + fenêtre horaire en heure LOCALE du club ("HH:mm", grille 08:00→22:00).
+  recurring  Boolean   @default(false)
+  daysOfWeek Int[]     @default([]) @map("days_of_week")
+  fromHm     String?   @map("from_hm")
+  toHm       String?   @map("to_hm")
+  endsAt     DateTime? @map("ends_at") @db.Timestamptz // fin optionnelle ; null = sans fin
+
+  // Fourchette de niveau optionnelle (1–8) : si posée, l'alerte cible les parties dont
+  // la fourchette chevauche celle-ci ; null = « à mon niveau » (niveau calculé du joueur).
+  targetLevelMin Float?   @map("target_level_min")
+  targetLevelMax Float?   @map("target_level_max")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club Club            @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  hits MatchAlertHit[]
+
+  @@index([clubId, recurring])
+  @@index([clubId, windowEnd])
+  @@index([userId])
+  @@map("match_alerts")
+}
+
+/// Déduplication : mémorise qu'une alerte a déjà sonné pour une partie donnée
+/// (une place libérée deux fois dans la même partie ne re-notifie pas).
+model MatchAlertHit {
+  id            String   @id @default(cuid())
+  alertId       String   @map("alert_id")
+  reservationId String   @map("reservation_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  alert       MatchAlert  @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+
+  @@unique([alertId, reservationId])
+  @@index([reservationId])
+  @@map("match_alert_hits")
+}
+
+/// Alerte « un créneau s'est libéré » : le joueur veut ACHETER un terrain sur une fenêtre
+/// horaire du club — distinct de MatchAlert, qui veut rejoindre des gens (d'où l'absence de
+/// fourchette de niveau ici, et la portée tous-sports).
+/// Deux formes, comme MatchAlert : ponctuelle (fenêtre datée) ou récurrente hebdomadaire.
+model SlotAlert {
+  id     String @id @default(cuid())
+  userId String @map("user_id")
+  clubId String @map("club_id")
+
+  // Ponctuelle (recurring=false) : fenêtre datée, les deux non nuls.
+  windowStart DateTime? @map("window_start") @db.Timestamptz
+  windowEnd   DateTime? @map("window_end") @db.Timestamptz
+
+  // Récurrente (recurring=true) : jours (1=lundi..7=dimanche, convention Luxon) + fenêtre
+  // horaire en heure LOCALE du club ("HH:mm").
+  recurring  Boolean   @default(false)
+  daysOfWeek Int[]     @default([]) @map("days_of_week")
+  fromHm     String?   @map("from_hm")
+  toHm       String?   @map("to_hm")
+  endsAt     DateTime? @map("ends_at") @db.Timestamptz // null = sans fin, jamais purgée
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club Club           @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  hits SlotAlertHit[]
+
+  @@index([clubId, recurring])
+  @@index([clubId, windowEnd])
+  @@index([userId])
+  @@map("slot_alerts")
+}
+
+/// Déduplication : mémorise qu'une alerte a déjà sonné pour un CRÉNEAU (terrain + heure de
+/// début), et non pour une réservation — le même créneau libéré deux fois vient de deux
+/// réservations différentes, et re-sonner harcèlerait sur un cycle réservation/annulation.
+model SlotAlertHit {
+  id         String   @id @default(cuid())
+  alertId    String   @map("alert_id")
+  resourceId String   @map("resource_id")
+  startTime  DateTime @map("start_time") @db.Timestamptz
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  alert    SlotAlert @relation(fields: [alertId], references: [id], onDelete: Cascade)
+  resource Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@unique([alertId, resourceId, startTime])
+  @@index([startTime])
+  @@map("slot_alert_hits")
+}
+
+// Suivi de joueur à sens unique (« ami »). Friendship GLOBALE (pas de clubId) ;
+// l'action de suivi est gardée club-scoped côté route. « Ami » mutuel = dérivé (les 2 lignes existent).
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String   @map("follower_id")
+  followingId String   @map("following_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  follower  User @relation("FollowsGiven", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowsReceived", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+  @@map("follows")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+/// Amitié confirmée (réciproque, consentie). GLOBALE (pas de clubId) : le club de contexte
+/// sert seulement à brander la notif. Paire canonique userAId < userBId (une seule ligne).
+model Friendship {
+  id            String           @id @default(cuid())
+  userAId       String           @map("user_a_id")
+  userBId       String           @map("user_b_id")
+  requestedById String           @map("requested_by_id")
+  status        FriendshipStatus @default(PENDING)
+  createdAt     DateTime         @default(now()) @map("created_at")
+  respondedAt   DateTime?        @map("responded_at")
+
+  userA User @relation("FriendshipA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB User @relation("FriendshipB", fields: [userBId], references: [id], onDelete: Cascade)
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+  @@map("friendships")
+}
+
+/// Conversation privée 1-à-1, GLOBALE (une seule par paire, tous clubs confondus).
+/// clubId = club de contexte à la création (branding notifs/emails), PAS une frontière d'accès.
+model Conversation {
+  id            String    @id @default(cuid())
+  userAId       String    @map("user_a_id") // paire canonique userAId < userBId (comme Friendship)
+  userBId       String    @map("user_b_id")
+  clubId        String?   @map("club_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  lastMessageAt DateTime? @map("last_message_at") // tri de la boîte de réception
+
+  userA        User                      @relation("ConversationsAsA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB        User                      @relation("ConversationsAsB", fields: [userBId], references: [id], onDelete: Cascade)
+  participants ConversationParticipant[]
+  messages     DirectMessage[]
+
+  @@unique([userAId, userBId])
+  @@index([userBId])
+  @@map("conversations")
+}
+
+/// État PAR PERSONNE : lastReadAt = curseur de lecture → ✓✓ et compteurs de non-lus exacts.
+model ConversationParticipant {
+  id             String    @id @default(cuid())
+  conversationId String    @map("conversation_id")
+  userId         String    @map("user_id")
+  lastReadAt     DateTime? @map("last_read_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_participants")
+}
+
+/// Message privé. Soft-delete pierre tombale (pattern OpenMatchMessage). body ≤ 2000 car.
+/// imageUrl = chemin RELATIF dans uploads-private/dm (jamais servi statiquement).
+model DirectMessage {
+  id             String    @id @default(cuid())
+  conversationId String    @map("conversation_id")
+  authorId       String    @map("author_id")
+  body           String
+  imageUrl       String?   @map("image_url")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  editedAt       DateTime? @map("edited_at")
+  deletedAt      DateTime? @map("deleted_at")
+  deletedById    String?   @map("deleted_by_id")
+
+  conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User              @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions    MessageReaction[]
+  reports      MessageReport[]
+
+  @@index([conversationId, createdAt])
+  @@map("direct_messages")
+}
+
+/// Réaction emoji (une par emoji et par utilisateur) sur un message de l'un des TROIS fils —
+/// exactement une des trois FK est renseignée, même motif que MessageReport (et que Payment).
+/// `messageId` (le DM) est historique et devient nullable : les lignes existantes le portent.
+model MessageReaction {
+  id                 String   @id @default(cuid())
+  messageId          String?  @map("message_id")
+  openMatchMessageId String?  @map("open_match_message_id")
+  groupChatMessageId String?  @map("group_chat_message_id")
+  userId             String   @map("user_id")
+  emoji              String
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  message          DirectMessage?    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  openMatchMessage OpenMatchMessage? @relation(fields: [openMatchMessageId], references: [id], onDelete: Cascade)
+  groupChatMessage GroupChatMessage? @relation(fields: [groupChatMessageId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@unique([openMatchMessageId, userId, emoji])
+  @@unique([groupChatMessageId, userId, emoji])
+  @@map("message_reactions")
+}
+
+/// Blocage GLOBAL (comme Follow). Un blocage dans un sens ou l'autre gèle l'envoi des deux côtés.
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String   @map("blocker_id")
+  blockedId String   @map("blocked_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  blocker User @relation("BlocksGiven", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
+}
+
+/// Abonnement SaaS du club à Palova (Stripe Billing, compte plateforme).
+/// Nom distinct de Subscription (= abonnement d'un JOUEUR à un club).
+model PlatformSubscription {
+  id                   String    @id @default(cuid())
+  clubId               String    @unique @map("club_id")
+  stripeSubscriptionId String    @unique @map("stripe_subscription_id")
+  status               String // miroir Stripe : active, past_due, canceled, trialing, unpaid…
+  tier                 Int // palier souscrit (1-4)
+  interval             String // 'month' | 'year'
+  currentPeriodEnd     DateTime? @map("current_period_end")
+  cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@map("platform_subscriptions")
+}
+
+/// Session d'emprunt d'identité par un super-admin (diagnostic support). Le jeton JWT émis
+/// pour cette session porte `impersonation.sessionId` ; authMiddleware la revérifie à
+/// chaque requête. Pas de champ `status` : active ⇔ endedAt null ET expiresAt pas dépassée.
+model ImpersonationSession {
+  id           String    @id @default(cuid())
+  superAdminId String    @map("super_admin_id")
+  targetUserId String    @map("target_user_id")
+  clubId       String    @map("club_id")
+  reason       String?
+  startedAt    DateTime  @default(now()) @map("started_at")
+  expiresAt    DateTime  @map("expires_at")
+  endedAt      DateTime? @map("ended_at")
+
+  superAdmin User                  @relation("ImpersonationBySuperAdmin", fields: [superAdminId], references: [id], onDelete: Restrict)
+  targetUser User                  @relation("ImpersonationOfTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  club       Club                  @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  actions    ImpersonationAction[]
+
+  @@index([superAdminId])
+  @@index([targetUserId])
+  @@index([clubId])
+  @@map("impersonation_sessions")
+}
+
+/// Une ligne par requête HTTP faite pendant une ImpersonationSession (lecture ET écriture).
+model ImpersonationAction {
+  id          String   @id @default(cuid())
+  sessionId   String   @map("session_id")
+  method      String
+  path        String
+  statusCode  Int      @map("status_code")
+  bodySummary Json?    @map("body_summary")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  session ImpersonationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@map("impersonation_actions")
+}
+
+/// Photo mensuelle du nombre de membres actifs d'un club (évaluation de palier).
+/// Base de la règle « montée après 2 mois consécutifs » + graphes de suivi.
+model ClubMemberSnapshot {
+  id            String   @id @default(cuid())
+  clubId        String   @map("club_id")
+  month         String // 'YYYY-MM' (Europe/Paris) — mois écoulé au moment de l'évaluation
+  activeMembers Int      @map("active_members")
+  observedTier  Int      @map("observed_tier")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, month])
+  @@map("club_member_snapshots")
+}
+
+/// Facture SaaS Stripe d'un club — miroir local des invoices du compte plateforme.
+/// Alimentée par le webhook (invoice.paid/payment_failed) + synchro superadmin.
+/// Le webhook ne persistant que le statut de l'abonnement, cette table donne
+/// l'historique fiable du CA encaissé pour les stats plateforme.
+model PlatformInvoice {
+  id               String    @id @default(cuid())
+  clubId           String    @map("club_id")
+  stripeInvoiceId  String    @unique @map("stripe_invoice_id")
+  amountCents      Int       @map("amount_cents")
+  currency         String    @default("eur")
+  status           String // 'paid' | 'open' | 'failed' | 'void' | 'uncollectible'
+  tier             Int?
+  interval         String? // 'month' | 'year'
+  periodStart      DateTime? @map("period_start")
+  periodEnd        DateTime? @map("period_end")
+  paidAt           DateTime? @map("paid_at")
+  hostedInvoiceUrl String?   @map("hosted_invoice_url")
+  createdAt        DateTime  @default(now()) @map("created_at") // = `created` Stripe, posé explicitement
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@map("platform_invoices")
+}
+
+enum ProspectStatus {
+  TO_SEND
+  SENT
+  REPLIED
+  UNSUBSCRIBED
+  BOUNCED
+  EXCLUDED
+  /// Venu de lui-même, par la page vitrine (« Voir la démo »). ⚠️ Jamais démarché, PAR
+  /// CONSTRUCTION : la campagne ne lit que TO_SEND (première lettre) et SENT (relance).
+  INBOUND
+}
+
+/// Un club démarché par la campagne d'ouverture. Hors produit : ces lignes ne sont
+/// jamais lues par un club, seulement par le super-admin.
+model ProspectClub {
+  id                String         @id @default(cuid())
+  name              String
+  email             String         @unique
+  city              String?
+  region            String?
+  source            String? // nom du CSV d'origine, pour retrouver d'où vient une ligne
+  code              String         @unique // 6 caractères, porté par le lien du mail
+  status            ProspectStatus @default(TO_SEND)
+  sentAt            DateTime?      @map("sent_at")
+  /// Relance envoyée. ⚠️ La colonne EST la garde de non-répétition : on ne relance qu'une
+  /// fois, et c'est `followUpAt is null` qui l'assure — pas un statut, qui se perdrait au
+  /// premier changement de main (REPLIED, UNSUBSCRIBED…).
+  followUpAt        DateTime?      @map("follow_up_at")
+  /// Laquelle des deux lettres ce club a reçue — `LONG` (HTML mis en page) ou `SHORT` (texte
+  /// nu). Tirée à pile ou face au PREMIER envoi et jamais rejouée : la relance reprend la même,
+  /// sinon on ne saurait plus ce qu'on compare.
+  /// ⚠️ C'est la SEULE trace du test : sans elle, comparer les deux lettres est impossible
+  /// après coup. `null` = les 503 clubs écrits avant le 2026-09-19, tous en version longue.
+  letterVariant     String?        @map("letter_variant")
+  /// ⚠️ `visitCount` compte les CLICS SUR LE LIEN DU MAIL, jamais les visites : ensuite le
+  /// cookie prend le relais et plus rien n'est compté. Et un antivirus de messagerie
+  /// (Safe Links, Proofpoint, Barracuda) pré-clique tout lien entrant — 6 clics sur 6 en
+  /// moins de 71 s après l'envoi, constaté du 19 au 21/08/2026. Ce compteur ne dit donc PAS
+  /// qu'un humain a ouvert la démonstration : seul `humanVisitCount` le dit.
+  visitCount        Int            @default(0) @map("visit_count")
+  firstVisitAt      DateTime?      @map("first_visit_at")
+  lastVisitAt       DateTime?      @map("last_visit_at")
+  /// User-agent du dernier clic — le diagnostic de premier recours quand un compteur monte
+  /// sans qu'aucun humain ne se manifeste.
+  lastUserAgent     String?        @map("last_user_agent")
+  /// Battements de présence : un navigateur qui a exécuté du JavaScript quelques secondes
+  /// après l'affichage. ⚠️ Un scanner ne les produit pas — c'est TOUTE la valeur du signal.
+  /// Un battement par page affichée, donc le compteur mesure aussi la profondeur de la visite.
+  humanVisitCount   Int            @default(0) @map("human_visit_count")
+  firstHumanVisitAt DateTime?      @map("first_human_visit_at")
+  lastHumanVisitAt  DateTime?      @map("last_human_visit_at")
+  note              String?
+  /// Le carnet : ce qu'on apprend au téléphone, et qui ne se retrouve nulle part ailleurs.
+  /// ⚠️ Un club n'est pas une adresse — 49 lettres pour 0 réponse au 04/09/2026, presque toutes
+  /// tombées dans une boîte partagée. Nommer un interlocuteur est la seule sortie.
+  contactName       String?        @map("contact_name")
+  contactPhone      String?        @map("contact_phone")
+  /// « À rappeler le… » — remonte en tête de l'écran de prospection tant qu'il est dû.
+  callbackAt        DateTime?      @map("callback_at")
+  /// Club de démonstration préparé à l'enseigne de ce prospect (slug préfixé `demo-`).
+  /// ⚠️ Pas de relation Prisma : le club doit pouvoir être purgé indépendamment du prospect.
+  /// Une relation `Restrict` ferait échouer sa purge, un `Cascade` emporterait le prospect.
+  demoClubId        String?        @map("demo_club_id")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime       @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("prospect_clubs")
+}
+
+/// État de la campagne — une seule ligne, id fixe `campaign`.
+model ProspectCampaign {
+  id              String    @id @default("campaign")
+  running         Boolean   @default(false)
+  /// Plafond d'envois par jour, relances comprises. 40 depuis le 2026-09-08 (Emil).
+  /// ⚠️ Doit rester SOUS le nombre d'occasions du cron (`jobs/prospectCampaign.job.ts`) :
+  /// un tick = un mail, donc un quota plus haut n'est jamais atteint. Garde dans
+  /// `campaign.service.test.ts` (« la cadence automatique et son verrou »).
+  dailyQuota      Int       @default(40) @map("daily_quota")
+  bounceTotal     Int       @default(0) @map("bounce_total")
+  startedAt       DateTime? @map("started_at")
+  suspendedAt     DateTime? @map("suspended_at")
+  suspendedReason String?   @map("suspended_reason")
+
+  @@map("prospect_campaign")
+}
+
+/// Ce qu'il faut pour REJOUER le décor d'un club de démonstration, et pour l'annoncer.
+///
+/// ⚠️ Écrite par `populateDemoClub` LUI-MÊME, jamais par ses appelants : ses deux appelants
+/// (le service de démonstrations et `prisma/seed-prod-demo.ts`) la remplissent donc sans y
+/// penser. Les faire écrire chacun de leur côté est le chemin le plus court vers des
+/// démonstrations qui ne se remettent jamais à neuf.
+///
+/// ⚠️ Une table et pas des colonnes sur `Club` : un module de `src/` ne peut pas importer
+/// depuis `prisma/` (rootDir), donc la fiche du club vitrine `demo` — qui vit dans le script
+/// d'écosystème — serait hors de portée de la tâche de nuit.
+///
+/// ⚠️ `options` ne contient JAMAIS de mot de passe : ils viennent de l'environnement.
+///
+/// ⚠️ La ligne EST le marqueur « ce club est une démonstration » côté données. Elle part en
+/// cascade avec le club, et explicitement à la conversion (« il signe ») — un vrai club ne
+/// doit ni porter un bandeau de démonstration, ni voir son contenu effacé la nuit suivante.
+model DemoClub {
+  clubId       String   @id @map("club_id")
+  definition   Json
+  options      Json
+  playerUserId String   @map("player_user_id")
+  /// Dénormalisée : `_resolve` la lit à chaque page d'un club de démonstration.
+  playerEmail  String   @map("player_email")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@map("demo_clubs")
+}
+
+/// Classement FFT de padel — cf. docs/superpowers/specs/2026-09-29-classement-fft-lot1-design.md.
+enum FftLinkSource {
+  PLAYER
+  CLUB
+}
+
+/// Un import = un mois × un sexe. Illisible tant que `completedAt` est nul.
+model FftRankingImport {
+  id                String            @id @default(cuid())
+  month             String            // AAAA-MM
+  sex               Sex
+  rowCount          Int               @map("row_count") // total ANNONCÉ par le fichier
+  publishedAt       DateTime          @map("published_at") @db.Date
+  publishedOfficial Boolean           @map("published_official")
+  fftExportedAt     DateTime?         @map("fft_exported_at") @db.Date
+  sourceLabel       String            @map("source_label")
+  importedAt        DateTime          @default(now()) @map("imported_at")
+  completedAt       DateTime?         @map("completed_at")
+  importedByUserId  String?           @map("imported_by_user_id")
+  entries           FftRankingEntry[]
+
+  @@unique([month, sex])
+  @@map("fft_ranking_imports")
+}
+
+model FftRankingEntry {
+  id          String           @id @default(cuid())
+  importId    String           @map("import_id")
+  rank        Int
+  lastName    String           @map("last_name")
+  firstName   String           @map("first_name")
+  /// '' pour « Joueur anonyme » : jamais proposé à personne.
+  nameKey     String           @map("name_key")
+  nationality String
+  league      String
+  points      Int
+  evolution   String
+  tournaments Int
+  license     String?
+  import      FftRankingImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([importId, nameKey])
+  @@map("fft_ranking_entries")
+}
+
+/// Le lien retient une IDENTITÉ (sexe + nom simplifié + ligue), jamais une ligne :
+/// chaque mois remplace les lignes.
+model FftPlayerLink {
+  userId            String        @id @map("user_id")
+  sex               Sex
+  nameKey           String        @map("name_key")
+  league            String
+  confirmedBy       FftLinkSource @map("confirmed_by")
+  confirmedByUserId String        @map("confirmed_by_user_id")
+  confirmedAt       DateTime      @default(now()) @map("confirmed_at")
+  license           String?
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("fft_player_links")
+}
+
+/// « Ce n'est pas moi » : ce candidat n'est plus jamais reproposé à ce joueur.
+model FftCandidateRejection {
+  userId    String   @map("user_id")
+  nameKey   String   @map("name_key")
+  league    String
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, nameKey, league])
+  @@map("fft_candidate_rejections")
+}
+
+/// Journal des tentatives du chargement automatique (et du bouton « Aller chercher »).
+model FftRankingFetch {
+  id        String   @id @default(cuid())
+  month     String
+  sex       Sex
+  url       String
+  ok        Boolean
+  reason    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("fft_ranking_fetches")
+}
+
+/// Un seul email d'alerte par mois.
+model FftRankingAlert {
+  month  String   @id
+  sentAt DateTime @default(now()) @map("sent_at")
+
+  @@map("fft_ranking_alerts")
+}
+
+/// Exclusivite des taches planifiees, conservee lors d'une panne Redis.
+model CronLock {
+  name      String   @id
+  owner     String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+
+  @@map("cron_locks")
+}
+
+/// Facture mensuelle des frais de réservation en ligne Palova (commission due par le club,
+/// retenue par Stripe). Numérotation continue propre à Palova. Sans clé étrangère : une facture
+/// se conserve 10 ans même si le club disparaît — `clientSnapshot` garde l'identité du client.
+model PlatformFeeInvoice {
+  id             String   @id @default(cuid())
+  number         Int      @unique
+  clubId         String   @map("club_id")
+  month          String // YYYY-MM, heure de Paris
+  totalCents     Int      @map("total_cents")
+  paymentCount   Int      @map("payment_count")
+  clientSnapshot Json     @map("client_snapshot")
+  issuedAt       DateTime @default(now()) @map("issued_at")
+
+  @@unique([clubId, month])
+  @@map("platform_fee_invoices")
+}

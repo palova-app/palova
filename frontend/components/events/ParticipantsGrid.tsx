@@ -1,0 +1,93 @@
+'use client';
+import { EventParticipant } from '@/lib/api';
+import { useTheme } from '@/lib/theme/ThemeProvider';
+import { ACCENTS } from '@/lib/theme/theme';
+import { Avatar } from '@/components/ui/Avatar';
+import { Chip } from '@/components/ui/atoms';
+import { colorForSeed } from '@/lib/theme/playerColors';
+import { LevelChip } from '@/components/player/LevelChip';
+import { PlayerLink } from '@/components/player/PlayerLink';
+
+// Grille publique des inscrits d'un event (inscription individuelle) :
+// section Confirmés puis Liste d'attente (position = ordre d'inscription backend).
+// ⚠️ Posée dans un panneau de la fiche d'activité (`PlayerPage`, events et cours) : marges à la
+// gouttière du panneau, AUCUN liseré de couleur ni titre en capitales (décision du 2026-09-30,
+// règles de la page tournoi).
+export function ParticipantsGrid({ participants, myRegId }: {
+  participants: EventParticipant[] | null; myRegId?: string | null;
+}) {
+  const { th } = useTheme();
+
+  if (participants === null) {
+    return <div style={{ padding: '0 var(--tp-gutter, 20px)', fontFamily: th.fontUI, fontSize: 14, color: th.textFaint }}>Chargement…</div>;
+  }
+  if (participants.length === 0) {
+    return (
+      <div style={{ padding: '0 var(--tp-gutter, 20px)', fontFamily: th.fontUI, fontSize: 14, color: th.textMute, lineHeight: 1.6 }}>
+        Aucun inscrit pour le moment — lancez-vous !
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ padding: '0 var(--tp-gutter, 20px)' }}>
+      {(['CONFIRMED', 'WAITLISTED'] as const).map((st) => {
+        const group = participants.filter((p) => p.status === st);
+        if (group.length === 0) return null;
+        return (
+          <div key={st} style={{ marginBottom: 18 }}>
+            <div style={{ fontFamily: th.fontUI, fontSize: 13.5, fontWeight: 650, color: th.textMute, marginBottom: 10 }}>
+              {st === 'CONFIRMED' ? 'Confirmés' : "Liste d'attente"} ({group.length})
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: 8 }}>
+              {group.map((r, i) => <ParticipantCard key={r.id} reg={r} index={i} mine={r.id === myRegId} />)}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ParticipantCard({ reg, index, mine }: {
+  reg: EventParticipant; index: number; mine: boolean;
+}) {
+  const { th } = useTheme();
+  const c = colorForSeed(reg.id);
+  const badges = (mine ? 1 : 0) + (reg.status === 'WAITLISTED' ? 1 : 0);
+  return (
+    <div data-testid={`participant-${reg.id}`} style={{
+      background: mine ? `${th.accent}12` : th.surface, borderRadius: 16, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12,
+      boxShadow: mine ? `inset 0 0 0 1.5px ${th.accent}` : `inset 0 0 0 1px ${th.line}`,
+    }}>
+      <div style={{ flexShrink: 0, borderRadius: '50%', boxShadow: `0 0 0 2px ${mine ? th.bgElev : th.surface}` }}>
+        <Avatar firstName={reg.user.firstName} lastName={reg.user.lastName} avatarUrl={reg.user.avatarUrl} size={34} color={c} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {/* Le nom n'est JAMAIS tronqué : c'est l'information qu'on vient chercher ici.
+            Rendu inline (pas de conteneur flex) → il passe à la ligne sur une carte
+            étroite au lieu de déborder ou d'être coupé, comme sur TeamsGrid (tournoi). */}
+        <div data-testid={`participant-name-${reg.id}`} style={{ fontFamily: th.fontUI, fontSize: 14, fontWeight: 600, color: th.text, lineHeight: 1.3 }}>
+          {reg.userId
+            ? <PlayerLink userId={reg.userId}>{reg.user.firstName} {reg.user.lastName}</PlayerLink>
+            : <>{reg.user.firstName} {reg.user.lastName}</>}
+          <LevelChip level={reg.level} size="xs" />
+        </div>
+        {badges > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+            {mine && <Chip color={th.accentInk}>Vous</Chip>}
+            {reg.status === 'WAITLISTED' && <Chip color={ACCENTS.apricot}>{`Attente · n°${index + 1}`}</Chip>}
+          </div>
+        )}
+      </div>
+      {reg.status === 'CONFIRMED' && (
+        <span aria-label={`Position ${index + 1}`} style={{
+          flexShrink: 0, width: 28, height: 28, borderRadius: '50%',
+          background: mine ? th.accent : th.surface2, color: mine ? th.onAccent : th.textMute,
+          fontFamily: th.fontMono, fontSize: 12.5, fontWeight: 700,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>{index + 1}</span>
+      )}
+    </div>
+  );
+}

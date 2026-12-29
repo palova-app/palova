@@ -1,0 +1,477 @@
+@import "tailwindcss";
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+/* Anti-débordement horizontal : si un élément dépasse la largeur de l'écran
+   (ex. une carte de réservation un peu trop large selon les données), on CLIP
+   le dépassement au lieu de laisser la page défiler latéralement et pousser tout
+   le contenu de travers → le calendrier « Mes réservations » paraissait décentré
+   (marge normale à gauche, collé au bord droit). `clip` (et non `hidden`) ne crée
+   PAS de conteneur de défilement : nav collante, scroll vertical et rails à
+   défilement horizontal internes restent intacts. */
+html, body { overflow-x: clip; }
+/* Réserve la gouttière de scrollbar sur LES DEUX bords : quand la barre de
+   défilement « classique » prend 15 px à droite (desktop, et certains mobiles
+   type Samsung/WebView qui n'ont pas de scrollbar overlay), on réserve une
+   gouttière équivalente à gauche → le contenu centré (colonne max-width 1080)
+   reste réellement centré au lieu d'être poussé vers la gauche par la barre.
+   Sur scrollbars overlay (0 px) : aucune réserve, aucun effet. */
+html { scrollbar-gutter: stable both-edges; }
+
+:root {
+  --background: #f1ede3;   /* Paper */
+  --foreground: #1b1810;   /* Ink */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  /* Polices Geist posées par next/font dans layout.tsx (--font-ui / --font-mono) */
+  --font-sans:    var(--font-ui), -apple-system, system-ui, sans-serif;
+  --font-mono:    var(--font-mono), ui-monospace, monospace;
+  --font-display: var(--font-ui), -apple-system, system-ui, sans-serif;
+
+  /* ── Palova — bleu / apricot ─────────────────────────────────────── */
+  --color-brand-50:  #eef4fc;
+  --color-brand-100: #dbe9f8;
+  --color-brand-200: #bdd5f1;
+  --color-brand-300: #93b8e8;   /* Sky */
+  --color-brand-400: #6f9fe0;
+  --color-brand-500: #5e93da;   /* Palova Blue — primaire */
+  --color-brand-600: #4a7cc4;
+  --color-brand-700: #3a63a0;
+  --color-navy:      #2c4a78;   /* Court Navy — jour sélectionné */
+
+  --color-accent-50:  #fbeede;
+  --color-accent-100: #f8dec3;
+  --color-accent-200: #f4c79b;
+  --color-accent-300: #f1b07f;
+  --color-accent-400: #ef9f6a;  /* Apricot — accent chaud */
+  --color-accent-500: #df8447;
+  --color-accent-600: #c96d30;
+
+  --color-paper:    #f1ede3;
+  --color-paper-2:  #e9e4d8;
+  --color-card:     #ffffff;
+  --color-ink:      #1b1810;
+  --color-ink-soft: #46402f;
+  --color-mute:     #7d7768;
+  --color-faint:    #a9a394;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui), -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display { font-family: var(--font-display); }
+.font-mono    { font-family: var(--font-mono); }
+
+/* Palova animations (ported from the design prototype) */
+@keyframes sp-ping { 0% { transform: scale(1); opacity: .55; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes sp-toast-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes sp-flip { 0% { transform: scale(1); } 30% { transform: scale(1.07); filter: brightness(1.25); } 100% { transform: scale(1); } }
+@keyframes sp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sp-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sp-sheet-in-top { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+/* Rangée défilante sans barre visible (FriendsQuickRow, feuilles de match) */
+.sp-scroll-x { overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.sp-scroll-x::-webkit-scrollbar { display: none; }
+@keyframes sp-pop { 0% { transform: scale(0); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+/* Tiroir de facettes (Events) : apparition douce au changement de source */
+@keyframes sp-rise { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Vitrine palova.fr : entrée du hero (montée + fondu, plus ample que sp-rise) */
+@keyframes sp-hero-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+/* Vitrine palova.fr : relèvement au survol des cartes-liens (les boutons ont déjà le leur) */
+.pl-lift { transition: transform .16s cubic-bezier(.2, 0, 0, 1), box-shadow .2s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .pl-lift:hover { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-lift { transition: none; }
+  .pl-lift:hover { transform: none; }
+  .sp-hero-rise { animation: none !important; }
+  .pl-cgv-nudge { animation: none !important; }
+}
+.sp-hero-rise { animation: sp-hero-rise .55s cubic-bezier(.2, 0, 0, 1) both; }
+
+/* Carte CGV : secousse + halo quand on tape le CTA sans avoir coché (CgvConsent, rejouée via key) */
+@keyframes pl-cgv-nudge {
+  0% { transform: translateX(0); outline: 2px solid transparent; outline-offset: 2px; }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); outline-color: currentColor; }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+  100% { transform: translateX(0); outline-color: transparent; }
+}
+.pl-cgv-nudge { animation: pl-cgv-nudge .5s ease; }
+
+/* Réserver — pills de créneau : lavis d'accent au repos, remplissage plein au survol
+   (couleur/encre fournies en variables --rv-fill / --rv-ink car l'accent est propre au club) */
+.rv-slot { transition: background .15s ease, color .15s ease, transform .15s ease, box-shadow .15s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .rv-slot:hover { background: var(--rv-fill) !important; color: var(--rv-ink) !important; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(24, 21, 14, 0.14); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-slot { transition: background .15s ease, color .15s ease; }
+  .rv-slot:hover { transform: none; }
+}
+
+/* LiveDot (pastille « en direct » pulsée) : respecte prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .sp-live-dot { animation: none !important; }
+}
+
+/* Retour visuel discret sur les boutons : léger relèvement au survol,
+   enfoncement au clic. Transform/filter uniquement → n'écrase pas les
+   couleurs ni les ombres posées en style inline. Respecte prefers-reduced-motion. */
+button { transition: transform .14s cubic-bezier(.2, 0, 0, 1), filter .15s ease, box-shadow .18s ease; }
+
+@media (hover: hover) and (pointer: fine) {
+  button:not([disabled]):hover { transform: translateY(-1px); filter: brightness(1.04); }
+}
+
+button:not([disabled]):active { transform: translateY(0) scale(.97); filter: brightness(.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:not([disabled]):hover,
+  button:not([disabled]):active { transform: none; }
+}
+
+/* ── Onglets Segmented adaptatifs (page « Mes réservations ») ──────────────
+   Desktop : texte simple (rendu inchangé). Mobile (<480px) : icône empilée
+   + libellé court, le compteur passe en pastille. N'affecte que les onglets
+   qui portent une icône. */
+.sp-seg-tab { position: relative; }
+.sp-seg-icon { display: none; }
+.sp-seg-badge { display: none; }
+
+@media (max-width: 480px) {
+  .sp-seg-tab {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 4px; padding: 7px 2px;
+  }
+  .sp-seg-icon { display: inline-flex; }
+  .sp-seg-label { font-size: 13px; }
+  .sp-seg-count-inline { display: none; }
+  .sp-seg-badge {
+    display: flex; align-items: center; justify-content: center;
+    position: absolute; top: 3px; right: 8px;
+    min-width: 15px; height: 15px; padding: 0 4px;
+    border-radius: 8px; font-size: 9px; font-weight: 800; line-height: 1;
+  }
+}
+
+/* ── Calendrier mensuel : géométrie adaptative des tuiles-jour ──────────────
+   Desktop : tuiles hautes (min 68px). Mobile (≤520px) : les colonnes ne font
+   plus que ~46px de large → la tuile suit sa largeur (proche du carré) et les
+   marqueurs (pavé-compteur, rubans, bouton-icône) se compactent d'un cran.
+   Bascule 100 % CSS via variables consommées en style inline → aucun flash
+   d'hydration (même pattern que .auth-*). */
+.pl-cal-grid {
+  --cal-h-min: 68px; --cal-h-max: none; --cal-ar: auto;
+  --cal-pad: 7px 6px 12px;
+  --cal-chip: 26px; --cal-chip-fs: 14px; --cal-chip-pad: 8px;
+  --cal-ribbon: 7px; --cal-knob: 15px;
+  --cal-rb1: 6px; --cal-rb2: 15px;
+  --cal-cb0: 6px; --cal-cb1: 17px; --cal-cb2: 26px;
+  /* Desktop : numéro top-gauche, pavé-compteur bas-droite (tuiles larges). */
+  --cal-align: left;
+  --cal-chip-left: auto; --cal-chip-right: 4px; --cal-chip-tx: 0px;
+}
+/* Les tuiles-jour ont aspect-ratio + min-height → largeur mini imposée (~45px).
+   Sur écran étroit (téléphone réel plus étroit / grande police), 7 colonnes de 45px
+   dépassent la largeur dispo → la grille déborde et le calendrier paraît décentré
+   (cellules rognées à droite). min-width:0 les laisse rétrécir pour tenir dans leur
+   colonne 1fr ; la hauteur reste gérée par min-height. */
+.pl-cal-grid > button { min-width: 0; }
+@media (max-width: 520px) {
+  .pl-cal-grid {
+    --cal-h-min: 52px; --cal-h-max: 68px; --cal-ar: 1 / 1.15;
+    --cal-pad: 5px 5px 9px;
+    --cal-chip: 17px; --cal-chip-fs: 10.5px; --cal-chip-pad: 5px;
+    --cal-ribbon: 6px; --cal-knob: 13px;
+    --cal-rb1: 5px; --cal-rb2: 12px;
+    --cal-cb0: 5px; --cal-cb1: 13px; --cal-cb2: 20px;
+    /* Mobile : tuile ≈ carrée → numéro centré ; le pavé-compteur reste dans le
+       coin bas-droite (diagonale du numéro) pour ne pas le percuter sur une
+       case courte. */
+    --cal-align: center;
+  }
+}
+
+/* ── Pages d'auth : écran scindé (desktop) / bandeau + colonne (mobile) ──────
+   Bascule 100 % CSS (pas de useIsDesktop) → aucun flash d'hydration.
+   Panneau et bandeau sont tous deux dans le DOM ; le media query affiche l'un. */
+.auth-shell { min-height: 100vh; }
+.auth-panel { display: none; }
+.auth-toggle { display: none; }
+.auth-main { display: flex; flex-direction: column; }
+.auth-title { font-size: 33px; }
+@media (min-width: 800px) {
+  .auth-shell { display: flex; }
+  .auth-panel { display: flex; width: 44%; max-width: 620px; min-height: 100vh; }
+  .auth-banner { display: none; }
+  .auth-toggle { display: flex; }
+  .auth-main { flex: 1; min-height: 100vh; }
+  .auth-title { font-size: 42px; }
+}
+
+/* ── Cartes méta des fiches (tournoi/event/cours) : au-delà de 3 cartes, la
+   rangée passe à 2 par ligne sous 700px (4 cartes → 2×2), une seule ligne
+   au-delà (bascule 100 % CSS, pas de useIsDesktop → aucun flash).
+   À 4 de front, un mobile ne laisse que ~75px par carte : les libellés
+   (« INSCRIPTION », « JUGE-ARBITRE ») débordent de leur carte et la carte
+   voisine, opaque, les repeint — clipping invisible.
+   La classe n'est posée QUE au-delà de 3 cartes ; à 3 (event, cours, tournoi
+   sans juge-arbitre) --meta-basis est absente → repli 0px → la rangée de tiers
+   égaux reste strictement identique. ── */
+.agenda-meta-row { flex-wrap: wrap; --meta-basis: calc(50% - 3px); }
+@media (min-width: 700px) {
+  .agenda-meta-row { flex-wrap: nowrap; --meta-basis: 0px; }
+}
+
+/* ── Modale « Nouvel événement » (planning admin) : 2 colonnes dès 700px,
+   empilées avant (bascule 100 % CSS, pas de useIsDesktop → aucun flash). ── */
+.pl-create-grid { display: block; }
+.pl-create-recap { margin-top: 16px; }
+@media (min-width: 700px) {
+  .pl-create-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; align-items: start; }
+  .pl-create-recap { margin-top: 0; }
+}
+
+/* Nature du créneau : 2 colonnes puis 4, JAMAIS un flex qui enroule — à 4 pastilles dans une
+   rangée souple, « Événement » passait seul à la ligne sur téléphone comme dans la colonne. */
+.pl-create-types { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 620px) {
+  .pl-create-types { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ── Mon Palova (accueil joueur) : grilles denses, bascule 100 % CSS (pas de useIsDesktop). ──
+   .mp-duo     : Mon niveau | Mon portefeuille côte à côte ≥ 640px, auto-fit → si l'un manque, l'autre remplit.
+   .mp-wallet  : lignes du portefeuille sur 2 colonnes ≥ 640px. */
+.mp-duo { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+.mp-wallet { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 640px) {
+  .mp-duo { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .mp-wallet { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Admin : listes de cartes en 2 colonnes ≥ 900px (Tournois, Events, Emails), bascule CSS pure. ── */
+.admin-cards-2col { display: flex; flex-direction: column; gap: 10px; }
+@media (min-width: 900px) {
+  .admin-cards-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+}
+
+/* ── France en pointillés (FranceDotsMap) — heros brume de la vitrine et de /decouvrir ── */
+@keyframes pl-pinpop { from { transform: translate(-50%, -50%) scale(0); } to { transform: translate(-50%, -50%) scale(1); } }
+.pl-pinpop { transform: translate(-50%, -50%) scale(0); animation: pl-pinpop .5s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.pl-france-hero { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); height: 92%; aspect-ratio: 1 / 1; }
+.pl-hero-copy { position: relative; max-width: 56%; }
+.pl-hero-lede { color: rgba(24,21,14,0.65); } /* = HERO_INK_MUTED */
+/* Sur téléphone le texte passe PAR-DESSUS la carte (pleine largeur) : trame très pâle et texte
+   plus foncé, sinon les points se mêlent aux lettres et le paragraphe devient illisible
+   (retour d'Emil, 2026-11-29, sur l'accueil palova.fr). Ordinateur inchangé. */
+@media (max-width: 700px) {
+  .pl-france-hero { right: -30px; opacity: .12; }
+  .pl-hero-copy { max-width: 100%; }
+  .pl-hero-lede { color: rgba(24,21,14,0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-pinpop { animation: none; transform: translate(-50%, -50%) scale(1); }
+}
+
+/* ── Fiche membre 360 (admin) : grille cockpit « carte de joueur » — 1 colonne
+   en mobile, 2 colonnes ≥ 700px, 3 colonnes ≥ 1080px (bascule 100 % CSS, pas de
+   useIsDesktop → aucun flash). `.mb-wide` = carte large (dernières réservations)
+   qui s'étale sur toute la rangée en 2 col et sur 2 colonnes en 3 col. ── */
+.mb-grid { display: grid; grid-template-columns: 1fr; gap: 13px; align-items: start; }
+.mb-col { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+@media (min-width: 700px) {
+  .mb-grid { grid-template-columns: 1fr 1fr; }
+  .mb-wide { grid-column: 1 / -1; }
+}
+@media (min-width: 1080px) {
+  .mb-grid { grid-template-columns: 1.1fr 1fr 1fr; }
+  .mb-wide { grid-column: span 2; }
+}
+/* Rangée des « portes » du détail (Activité / Finances / Niveau / Fidélité). */
+.mb-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+@media (min-width: 900px) { .mb-doors { grid-template-columns: repeat(4, 1fr); } }
+
+/* Deux panneaux côte à côte DANS un onglet de détail (habitudes/partenaires,
+   paiements/dépense). Une seule colonne sous 900px : un graphe à 320px de large
+   est illisible, et deux le sont deux fois. `align-items: start` pour que le plus
+   court ne s'étire pas à la hauteur du plus grand (une carte à moitié vide sous
+   son contenu se lit comme un bloc qui a raté son chargement). */
+.mb-split { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+@media (min-width: 900px) { .mb-split { grid-template-columns: 1fr 1fr; } }
+/* Variante 60/40 : un graphe dense à gauche, une liste à droite. */
+.mb-split-wide { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+@media (min-width: 900px) { .mb-split-wide { grid-template-columns: 1.35fr 1fr; } }
+
+/* ── Lignes « Résultats à confirmer » / « Résultat à saisir » ──────────────
+   Grille à 2 colonnes en mobile : la grappe d'avatars et les boutons se
+   partagent la 1re ligne (les boutons comblent le vide à droite des avatars,
+   au lieu d'une barre pleine largeur qui écrase la carte), le nom et la méta
+   prennent toute la largeur en dessous. Les avatars NE restent PAS à gauche du
+   texte en mobile : ils lui volaient un tiers de la largeur et le nom comme la
+   méta partaient en retours à la ligne bancals.
+   ≥620px : 3 colonnes — avatars | nom+méta | boutons — tout sur une ligne.
+   Le motif de contestation déplié occupe toujours toute la largeur (sans ça il
+   s'écrasait en 3e colonne sur desktop : textarea rikiki et boutons débordant
+   sous la carte).
+   Bascule 100% CSS (pas de useIsDesktop → aucun flash). La mise en page vit
+   ICI et pas en style inline, sinon le style inline gagne sur ces règles. ── */
+.results-row { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; row-gap: 6px; align-items: center; }
+.results-row .results-avatars { grid-column: 1; grid-row: 1; display: flex; flex-shrink: 0; }
+/* ⚠️ `flex-wrap` depuis l'ajout de « Corriger » (2026-08-12) : trois pastilles ne tiennent pas
+   toujours sur une rangée de 354 px utiles, et sans lui la dernière déborderait de la carte. */
+.results-row .results-actions { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+/* ⚠️ Les trois pastilles (Confirmer / Corriger / Contester) forment un GROUPE : il se replie
+   d'un bloc, alors que la chip « Amicale » leur volait sinon la place et renvoyait « Contester »
+   seule sur une 2e ligne (vu sur un téléphone de 360 px, 2026-08-16). Sous 620 px le groupe
+   prend toute la rangée et ses boutons s'y partagent la largeur à parts égales — jamais 2 + 1.
+   ⚠️ Le rembourrage vit ICI et pas en style inline, sinon l'inline gagnerait sur la règle qui
+   les resserre. Le resserrement ne vise que `.results-btns > .results-btn` : `.results-btn`
+   habille aussi des boutons isolés (Relancer, Envoyer la contestation…) qui, eux, gardent leur
+   largeur naturelle. Groupe partagé avec « Mon agenda › Matchs » (MyMatchesList). */
+.results-btns { display: flex; gap: 8px; flex: 0 0 auto; }
+.results-btn { padding: 8px 16px; }
+@media (max-width: 619px) {
+  .results-btns { flex: 1 1 100%; }
+  .results-btns > .results-btn { flex: 1 1 0; min-width: 0; padding: 8px 6px; }
+}
+.results-row .results-text { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.results-row .results-dispute { grid-column: 1 / -1; margin-top: 2px; }
+/* Deux boutons (Confirmer + Contester) ne tiennent PAS à côté des avatars sur un
+   écran de 360px : ils passent alors sur leur propre ligne, calés à droite et à
+   leur largeur naturelle. Modificateur explicite plutôt qu'un :has() — même
+   résultat, zéro dépendance au support navigateur. */
+.results-row-2 .results-actions { grid-column: 1 / -1; grid-row: 3; margin-top: 2px; }
+@media (min-width: 620px) {
+  .results-row { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
+  .results-row .results-text { grid-column: 2; grid-row: 1; }
+  .results-row .results-actions,
+  .results-row-2 .results-actions { grid-column: 3; grid-row: 1; margin-top: 0; }
+  .results-row .results-dispute { margin-top: 8px; }
+}
+
+/* ── Table de marque (J/A + staff) ────────────────────────────────────────────
+   Survol et appui des cibles de pointage. Ils vivent ICI parce qu'un style inline
+   ne peut pas exprimer :hover/:active — la teinte, elle, reste au composant, qui
+   la passe en --mt-row-hover (elle dépend du thème).
+   L'appui est un retour tactile important : le J/A pointe à l'aveugle, le pouce
+   posé sur la ligne, et doit sentir que le tap a été pris. ── */
+.mt-row { transition: background .14s ease, transform .1s ease; }
+@media (hover: hover) {
+  .mt-row:hover { background: var(--mt-row-hover, transparent); }
+  .mt-icon-btn:hover { background: var(--mt-row-hover, transparent); }
+}
+.mt-row:active { transform: scale(.98); }
+.mt-row:focus-visible,
+.mt-icon-btn:focus-visible { outline: 2px solid var(--mt-accent, #5e93da); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .mt-row { transition: none; }
+  .mt-row:active { transform: none; }
+}
+
+/* ── Anneau de focus des onglets : `Pill`/`PillTabs` (back-office, aide, profil) et les
+   onglets de ClubNav, qui sont le même objet. Sous Windows, l'anneau par défaut de Chrome
+   est un trait NOIR épais collé au bord : il se lit comme une bordure et jure avec la
+   palette — visible dès qu'on survole un onglet déjà cliqué, donc focus + hover ensemble.
+   Un style en ligne ne peut pas exprimer :focus-visible ; la couleur, elle, reste au
+   composant, qui la passe en --pl-ring (l'accent du club, ou le fond de l'onglet actif).
+   ⚠️ On REMPLACE l'anneau, on ne le supprime pas : sans lui, la navigation au clavier
+   n'aurait plus aucun repère. ── */
+.pl-pill:focus-visible,
+.cn-tab:focus-visible { outline: 2px solid var(--pl-ring, #096aca); outline-offset: 2px; }
+
+/* En-tête collant de /pour-les-clubs (ClubLandingPage) : ancres masquées sous 700px (même
+   seuil que .pl-hero-copy), puis « Connexion » sous 460px — ne garde que logo + CTA. */
+.pl-landing-nav { display: flex; }
+@media (max-width: 700px) {
+  .pl-landing-nav { display: none; }
+}
+@media (max-width: 460px) {
+  .pl-landing-login { display: none; }
+}
+
+/* Vitrine /pour-les-clubs : une section = un média + un texte, alternés au-dessus de 900 px.
+   En dessous, le média passe au-dessus du texte, toujours (c'est lui qui arrête le pouce). */
+.pl-vitrine-section { padding: 44px 20px; }
+.pl-vitrine-row { display: flex; flex-direction: column; gap: 32px; max-width: 1120px; margin: 0 auto; }
+.pl-vitrine-media, .pl-vitrine-copy { min-width: 0; }
+@media (min-width: 900px) {
+  .pl-vitrine-section { padding: 72px 32px; }
+  .pl-vitrine-row { flex-direction: row; align-items: center; gap: 80px; }
+  .pl-vitrine-row.is-reversed { flex-direction: row-reverse; }
+  .pl-vitrine-media { flex: 1 1 55%; }
+  .pl-vitrine-copy { flex: 1 1 45%; }
+}
+
+/* Parties ouvertes — finition contrastée, opt-in sur le terrain et sa barre d'actions.
+   Les cellules restent fixes pour préserver la géométrie du mini-terrain au survol. */
+.pl-open-match-teams :is(button[data-player-slot], a[data-player-slot], button[data-match-seat]),
+.pl-open-match-actions button {
+  transition: background .16s ease, box-shadow .16s ease, filter .16s ease;
+}
+.pl-open-match-actions button { --match-action-bg: var(--match-action-rest); --match-chat-bg: var(--match-chat-rest); }
+@media (hover: hover) and (pointer: fine) {
+  .pl-open-match-teams :is(button[data-player-slot], a[data-player-slot], button[data-match-seat]):not(:disabled):hover {
+    --match-seat-bg: var(--match-seat-hover);
+    transform: none;
+    filter: none;
+  }
+  .pl-open-match-actions button:not(:disabled):hover {
+    --match-action-bg: var(--match-action-hover);
+    --match-chat-bg: var(--match-chat-hover);
+    transform: none;
+    filter: none;
+  }
+}
+.pl-open-match-teams :is(button[data-player-slot], a[data-player-slot], button[data-match-seat]):active {
+  transform: none;
+}
+.pl-open-match-teams :is(button[data-player-slot], a[data-player-slot], button[data-match-seat]):focus-visible {
+  outline: 2px solid var(--match-focus);
+  outline-offset: -3px;
+}
+.pl-open-match-actions button:focus-visible {
+  outline: 2px solid var(--match-focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-open-match-teams :is(button[data-player-slot], a[data-player-slot], button[data-match-seat]),
+  .pl-open-match-actions button { transition: none; }
+}
+
+/* Choix compacts : style validé sur Réserver, partagé avec l'agenda et le profil. */
+.pl-selection-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 34px; padding: 6px 12px; border: 1px solid var(--sc-line); border-radius: 999px;
+  background: var(--sc-surface); color: var(--sc-muted); font: 600 13px/1.2 var(--sc-font);
+  cursor: pointer; transition: background .15s ease, color .15s ease, border-color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.pl-selection-chip[data-active="true"] { color: var(--sc-text); background: var(--sc-fill); border-color: var(--sc-edge); }
+.pl-selection-chip-check { display: inline-flex; flex-shrink: 0; opacity: 0; }
+.pl-selection-chip[data-active="true"] .pl-selection-chip-check { color: var(--sc-check); opacity: 1; }
+.pl-selection-chip-label { white-space: nowrap; letter-spacing: -.1px; }
+.pl-selection-chip:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 3px; }
+@media (hover: hover) {
+  .pl-selection-chip:not(:disabled):hover { border-color: var(--sc-hover-line); background: var(--sc-soft); transform: none; filter: none; }
+  .pl-selection-chip[data-active="true"]:not(:disabled):hover { background: var(--sc-hover-fill); border-color: var(--sc-hover-edge); }
+}
+@media (max-width: 600px) {
+  .pl-selection-chip { gap: 5px; padding-inline: 9px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-selection-chip { transition: none; }
+}

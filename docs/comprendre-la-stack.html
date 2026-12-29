@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprendre la stack Palova</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --surface:#ffffff; --surface2:#f0f2f8; --line:#dfe3ee;
+    --text:#161b28; --mute:#5b6377; --faint:#8b93a7;
+    --accent:#3f6fd8; --say:#2bb6a3; --sayBg:#e8f7f4; --warn:#e08a2e; --warnBg:#fdf3e4;
+    --shadow:0 1px 2px rgba(20,28,50,.05), 0 8px 24px rgba(20,28,50,.06);
+    --code:#eef1f8; --front:#3f6fd8; --back:#e0803a; --data:#2bb6a3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#12151d; --surface:#1a1f2b; --surface2:#222836; --line:#2e3546;
+      --text:#e9ecf4; --mute:#a3abbd; --faint:#79839a;
+      --accent:#7ba1ef; --say:#4fd0bb; --sayBg:#16292a; --warn:#e6a95a; --warnBg:#2a2318;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+      --code:#131824; --front:#7ba1ef; --back:#e6a95a; --data:#4fd0bb;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#12151d; --surface:#1a1f2b; --surface2:#222836; --line:#2e3546;
+    --text:#e9ecf4; --mute:#a3abbd; --faint:#79839a;
+    --accent:#7ba1ef; --say:#4fd0bb; --sayBg:#16292a; --warn:#e6a95a; --warnBg:#2a2318;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    --code:#131824; --front:#7ba1ef; --back:#e6a95a; --data:#4fd0bb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.65 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:820px; margin:0 auto; padding:44px 20px 80px}
+
+  .eyebrow{font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); margin-bottom:8px}
+  h1{font-size:clamp(30px,5vw,40px); line-height:1.12; letter-spacing:-.025em; margin:0 0 12px; font-weight:700}
+  .lede{color:var(--mute); font-size:16.5px; margin:0 0 30px; max-width:62ch}
+
+  section{background:var(--surface); border-radius:16px; box-shadow:var(--shadow); padding:24px 26px; margin:0 0 18px}
+  h2{font-size:21px; letter-spacing:-.01em; margin:0 0 10px; font-weight:700}
+  h2 .num{color:var(--faint); font-weight:700; margin-right:8px}
+  h3{font-size:15.5px; margin:20px 0 4px; font-weight:700}
+  p{margin:8px 0 12px; color:var(--mute)}
+  strong{color:var(--text); font-weight:650}
+  .big{font-size:19px; font-weight:700; color:var(--text); margin:0 0 8px}
+
+  ul{margin:8px 0 12px; padding-left:0; list-style:none; color:var(--mute)}
+  li{margin:8px 0; padding-left:18px; position:relative}
+  li::before{content:"·"; position:absolute; left:5px; color:var(--faint); font-weight:800}
+
+  ol.steps{counter-reset:s; list-style:none; margin:14px 0 4px; padding:0; color:var(--mute)}
+  ol.steps li{counter-increment:s; margin:0 0 12px; padding:0 0 0 40px; position:relative}
+  ol.steps li::before{
+    content:counter(s); position:absolute; left:0; top:1px;
+    width:26px; height:26px; border-radius:8px; background:var(--surface2); color:var(--accent);
+    font-size:13px; font-weight:800; display:flex; align-items:center; justify-content:center;
+  }
+
+  .todo{
+    background:var(--warnBg); border-left:3px solid var(--warn); border-radius:11px;
+    padding:12px 14px; margin:14px 0; font-size:14px; color:var(--text);
+  }
+  .todo b{display:block; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--warn); margin-bottom:4px}
+  .todo ul{margin:6px 0 0}
+  .todo li{color:var(--mute)}
+
+  .punch{
+    background:var(--surface2); border-radius:12px; padding:13px 16px; margin:14px 0 0;
+    font-size:15px; color:var(--text);
+  }
+
+  pre{
+    background:var(--code); border:1px solid var(--line); border-radius:12px;
+    padding:14px 16px; overflow-x:auto; margin:12px 0;
+    font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--text);
+  }
+  code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:var(--surface2); padding:1px 5px; border-radius:5px}
+  pre code{background:none; padding:0}
+  .cm{color:var(--faint)}
+
+  .scroll{overflow-x:auto; -webkit-overflow-scrolling:touch}
+  table{width:100%; border-collapse:collapse; margin:12px 0; font-size:14px}
+  th{
+    text-align:left; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--faint); font-weight:700; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  td{padding:10px; border-bottom:1px solid var(--line); color:var(--mute); vertical-align:top}
+  td:first-child{color:var(--text); font-weight:650}
+  tr:last-child td{border-bottom:none}
+  table.gloss td:first-child{white-space:nowrap}
+
+  blockquote{
+    margin:14px 0 0; padding:16px 20px; border-left:3px solid var(--say); background:var(--sayBg);
+    border-radius:12px; font-size:16px; line-height:1.6; color:var(--text); font-style:italic;
+  }
+  blockquote p{color:var(--text); margin:0 0 10px}
+  blockquote p:last-child{margin:0}
+
+  .facts{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0 4px}
+  .fact{background:var(--surface2); border-radius:12px; padding:13px 15px}
+  .fact .n{font-size:24px; font-weight:800; letter-spacing:-.02em; color:var(--accent); line-height:1.1}
+  .fact .t{font-size:12.5px; color:var(--mute); margin-top:3px}
+
+  figure{margin:16px 0 6px}
+  figure svg{width:100%; height:auto; display:block}
+  figcaption{font-size:12.5px; color:var(--faint); text-align:center; margin-top:8px}
+
+  footer{color:var(--faint); font-size:12.5px; text-align:center; margin-top:26px}
+
+  @media print{
+    body{background:#fff}
+    section{box-shadow:none; border:1px solid #ddd; break-inside:avoid; page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow">Palova · documentation interne</div>
+  <h1>Comprendre la stack, sans être développeur</h1>
+  <p class="lede">Comment Palova fonctionne réellement, de la seconde où quelqu'un tape l'adresse
+    jusqu'à la ligne écrite en base de données. Aucun prérequis.</p>
+
+  <section>
+    <h2><span class="num">1</span>L'image mentale : un restaurant</h2>
+    <p>Toute l'architecture tient dans cette analogie. Le reste du document ne fait que la détailler.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Dans Palova</th><th>Dans un restaurant</th><th>Son travail</th></tr></thead>
+      <tbody>
+        <tr><td>Caddy</td><td>le portier à l'entrée</td><td>accueille tout le monde, vérifie le badge HTTPS, oriente vers la bonne porte</td></tr>
+        <tr><td>Next.js / React</td><td>la salle et les serveurs</td><td>tout ce que le client voit et touche : pages, boutons, formulaires</td></tr>
+        <tr><td>Express / Node</td><td>la cuisine</td><td>personne ne la voit ; c'est là que tout se décide vraiment</td></tr>
+        <tr><td>PostgreSQL</td><td>les registres, la chambre froide</td><td>la mémoire longue : tout ce qui doit survivre à un redémarrage</td></tr>
+        <tr><td>Redis</td><td>l'ardoise du passe</td><td>la mémoire courte : ce qui doit aller très vite et peut s'effacer</td></tr>
+        <tr><td>Prisma</td><td>le commis qui parle les deux langues</td><td>traduit les demandes de la cuisine en langage « registres »</td></tr>
+        <tr><td>Stripe</td><td>la banque</td><td>encaisse l'argent — Palova ne le touche jamais</td></tr>
+        <tr><td>Les jobs (cron)</td><td>l'équipe de nuit</td><td>rappels, ménage, facturation, pendant que personne ne regarde</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="punch"><strong>Règle d'or : la salle ne décide de rien.</strong> Un bouton grisé à l'écran
+      n'est jamais une sécurité — la cuisine revérifie systématiquement. C'est pour ça que beaucoup
+      de règles existent en deux exemplaires (voir §8).</div>
+  </section>
+
+  <section>
+    <h2><span class="num">2</span>Les deux moitiés : « le front » et « le back »</h2>
+    <p>C'est LA séparation à comprendre. Deux programmes distincts, qui tournent séparément
+      et se parlent par le réseau.</p>
+
+    <figure>
+      <svg viewBox="0 0 760 250" role="img" aria-label="Le navigateur parle à Caddy, qui aiguille vers le frontend Next.js ou le backend Express ; le backend parle à PostgreSQL, Redis et Stripe.">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+          </marker>
+        </defs>
+        <g font-family="Inter,-apple-system,Segoe UI,sans-serif" font-size="13">
+          <!-- navigateur -->
+          <rect x="8" y="95" width="118" height="60" rx="12" fill="var(--surface2)" stroke="var(--line)"/>
+          <text x="67" y="120" text-anchor="middle" fill="var(--text)" font-weight="700">Navigateur</text>
+          <text x="67" y="138" text-anchor="middle" fill="var(--mute)" font-size="11.5">du joueur</text>
+
+          <!-- caddy -->
+          <rect x="166" y="95" width="104" height="60" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+          <text x="218" y="120" text-anchor="middle" fill="var(--text)" font-weight="700">Caddy</text>
+          <text x="218" y="138" text-anchor="middle" fill="var(--mute)" font-size="11.5">HTTPS · portier</text>
+
+          <!-- front -->
+          <rect x="312" y="26" width="152" height="60" rx="12" fill="var(--surface)" stroke="var(--front)" stroke-width="1.5"/>
+          <text x="388" y="51" text-anchor="middle" fill="var(--text)" font-weight="700">Next.js / React</text>
+          <text x="388" y="69" text-anchor="middle" fill="var(--mute)" font-size="11.5">les écrans · 88 pages</text>
+
+          <!-- back -->
+          <rect x="312" y="160" width="152" height="60" rx="12" fill="var(--surface)" stroke="var(--back)" stroke-width="1.5"/>
+          <text x="388" y="185" text-anchor="middle" fill="var(--text)" font-weight="700">Node / Express</text>
+          <text x="388" y="203" text-anchor="middle" fill="var(--mute)" font-size="11.5">les décisions · 97 services</text>
+
+          <!-- data -->
+          <rect x="530" y="10" width="140" height="50" rx="12" fill="var(--surface)" stroke="var(--data)" stroke-width="1.5"/>
+          <text x="600" y="31" text-anchor="middle" fill="var(--text)" font-weight="700">PostgreSQL</text>
+          <text x="600" y="48" text-anchor="middle" fill="var(--mute)" font-size="11.5">la vérité · 76 tables</text>
+
+          <rect x="530" y="76" width="140" height="50" rx="12" fill="var(--surface)" stroke="var(--data)" stroke-width="1.5"/>
+          <text x="600" y="97" text-anchor="middle" fill="var(--text)" font-weight="700">Redis</text>
+          <text x="600" y="114" text-anchor="middle" fill="var(--mute)" font-size="11.5">la vitesse · verrous</text>
+
+          <rect x="530" y="142" width="140" height="50" rx="12" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="600" y="163" text-anchor="middle" fill="var(--text)" font-weight="700">Stripe</text>
+          <text x="600" y="180" text-anchor="middle" fill="var(--mute)" font-size="11.5">la banque du club</text>
+
+          <rect x="530" y="208" width="140" height="34" rx="10" fill="var(--surface)" stroke="var(--line)"/>
+          <text x="600" y="230" text-anchor="middle" fill="var(--mute)" font-size="11.5">emails · push</text>
+
+          <!-- fleches -->
+          <g stroke="currentColor" color="var(--faint)" fill="none" stroke-width="1.4" marker-end="url(#ar)">
+            <path d="M126 125 H160"/>
+            <path d="M270 118 C292 118 292 56 306 56"/>
+            <path d="M270 132 C292 132 292 190 306 190"/>
+            <path d="M464 166 C505 166 500 35 524 35"/>
+            <path d="M464 178 C505 178 500 101 524 101"/>
+            <path d="M464 190 C505 190 505 167 524 167"/>
+            <path d="M464 202 C505 202 505 225 524 225"/>
+            <path d="M388 158 V92"/>
+          </g>
+          <text x="398" y="126" fill="var(--faint)" font-size="11">JSON</text>
+        </g>
+      </svg>
+      <figcaption>Une requête entre à gauche. Rien ne parle directement à la base, sauf le backend.</figcaption>
+    </figure>
+
+    <h3>Le frontend (<code>frontend/</code>) — ce qui se voit</h3>
+    <p>Il fabrique les pages. Il tourne <strong>en partie sur le serveur</strong> (pour envoyer une page
+      déjà écrite, donc rapide et référençable) et <strong>en partie dans le navigateur</strong> du joueur
+      (pour que les boutons réagissent sans recharger la page).</p>
+    <div class="facts">
+      <div class="fact"><div class="n">88</div><div class="t">pages</div></div>
+      <div class="fact"><div class="n">328</div><div class="t">composants réutilisables</div></div>
+      <div class="fact"><div class="n">74 000</div><div class="t">lignes de code</div></div>
+    </div>
+    <p>Technologies : <strong>Next.js 16</strong> (l'organisateur), <strong>React 19</strong> (le dessinateur),
+      <strong>Tailwind</strong> (la mise en forme).</p>
+
+    <h3>Le backend (<code>backend/</code>) — ce qui décide</h3>
+    <p>Il ne dessine rien. Il reçoit des questions, applique les règles, écrit en base, et répond
+      en <strong>JSON</strong> — un format texte que le front sait relire.</p>
+    <div class="facts">
+      <div class="fact"><div class="n">25</div><div class="t">familles de routes</div></div>
+      <div class="fact"><div class="n">97</div><div class="t">services métier</div></div>
+      <div class="fact"><div class="n">96 000</div><div class="t">lignes de code</div></div>
+    </div>
+    <p>Technologies : <strong>Node.js</strong> (le moteur), <strong>Express</strong> (le standard
+      téléphonique), <strong>TypeScript</strong>, <strong>Prisma</strong> (l'accès à la base).</p>
+
+    <div class="todo">
+      <b>TypeScript, en une phrase</b>
+      <p style="margin:0">Du JavaScript où l'on est obligé de dire de quelle nature est chaque donnée.
+        Résultat : une bonne partie des fautes sont refusées <strong>avant même de lancer le programme</strong>.
+        C'est ce que fait la commande <code>tsc</code> dont on reparle plus bas.</p>
+    </div>
+
+    <h3>Pourquoi séparés ?</h3>
+    <p>Parce qu'un jour il y aura une application mobile, ou une caisse tactile, ou un partenaire qui
+      interroge Palova. Tous parleront au <strong>même</strong> backend. Et parce qu'on peut multiplier
+      les cuisines sans toucher à la salle.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">3</span>Le voyage d'un clic : « je réserve mardi 9h »</h2>
+    <p>Le trajet complet, dans l'ordre. Neuf étapes.</p>
+    <ol class="steps">
+      <li><strong>L'adresse.</strong> Le joueur tape <code>padel-arena-paris.palova.fr</code>. Le DNS traduit
+        ce nom en adresse IP : celle d'<strong>une seule machine</strong>, louée chez Hetzner, en Allemagne.</li>
+      <li><strong>Le portier.</strong> <strong>Caddy</strong> décroche. Il fournit le HTTPS (le cadenas du
+        navigateur) et renouvelle les certificats tout seul. Puis il aiguille : <code>api.palova.fr</code>
+        vers la cuisine, <strong>tout le reste</strong> vers la salle. Au passage, il ajoute les en-têtes
+        de sécurité et compresse les réponses.</li>
+      <li><strong>La page.</strong> <strong>Next.js</strong> reconnaît le sous-domaine, demande au backend
+        « c'est quel club, ce slug ? », fabrique le HTML et l'envoie. L'écran s'affiche <strong>déjà
+        rempli</strong> — pas de page blanche qui se remplit ensuite.</li>
+      <li><strong>Le réveil.</strong> Le navigateur charge le JavaScript et <strong>React</strong> rebranche
+        la page : les boutons deviennent vivants. On appelle ça l'hydratation.</li>
+      <li><strong>La question.</strong> Le joueur clique sur 9h00. Le navigateur appelle
+        <code>api.palova.fr/api/…/hold</code>, avec un <strong>jeton JWT</strong> — une carte d'identité
+        signée, obtenue à la connexion, que le serveur vérifie sans rien relire en base.</li>
+      <li><strong>Les contrôles.</strong> La requête traverse les <strong>middlewares</strong> : le jeton
+        est-il valide ? cette IP n'appelle-t-elle pas 300 fois par minute ? Ensuite seulement, la
+        <strong>route</strong> oriente vers le bon <strong>service</strong>.</li>
+      <li><strong>La décision.</strong> Le service applique les règles : le club est-il ouvert à cette
+        heure ? ce terrain vend-il des créneaux de 90 min ? Puis il pose un <strong>verrou dans Redis</strong>
+        (« ce créneau m'appartient pendant 10 minutes ») et écrit dans <strong>PostgreSQL</strong> via Prisma.</li>
+      <li><strong>La réponse.</strong> Un JSON revient, React redessine l'écran. Personne n'a rechargé la page.</li>
+      <li><strong>Les autres.</strong> En parallèle, le serveur <strong>pousse</strong> l'information aux
+        autres navigateurs ouverts sur la même grille — c'est le <strong>SSE</strong>. Le créneau se barre
+        chez eux en direct.</li>
+    </ol>
+    <div class="punch"><strong>Le point important de tout le document.</strong> À l'étape 7, deux joueurs
+      peuvent arriver à la même milliseconde. Palova s'en protège <strong>à deux niveaux</strong> : le verrou
+      Redis dès le début du paiement, et un verrou base de données à la confirmation. Ceinture et bretelles,
+      parce qu'une double réservation est la faute qu'un club ne pardonne pas.</div>
+  </section>
+
+  <section>
+    <h2><span class="num">4</span>Postgres et Redis : pourquoi deux mémoires</h2>
+    <p>C'est la question que tout le monde pose.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th></th><th>PostgreSQL</th><th>Redis</th></tr></thead>
+      <tbody>
+        <tr><td>Rôle</td><td>la vérité</td><td>la vitesse</td></tr>
+        <tr><td>Contient</td><td>comptes, réservations, matchs, paiements…</td><td>verrous, caches, messages entre serveurs</td></tr>
+        <tr><td>Si on l'éteint</td><td>catastrophe, tout est perdu</td><td>rien de grave, ça se reconstruit</td></tr>
+        <tr><td>Vitesse</td><td>rapide</td><td>~100× plus rapide</td></tr>
+        <tr><td>Chez Palova</td><td>76 tables, 152 migrations</td><td>verrous de créneaux, cache 2 s des dispos, bus temps réel</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Redis sert aussi de <strong>téléphone entre serveurs</strong> : le jour où Palova tournera sur
+      plusieurs processus, c'est lui qui fera que l'événement reçu par l'un parvienne aux navigateurs
+      connectés à l'autre.</p>
+    <p>Et <strong>Prisma</strong> dans tout ça ? Le fichier <code>schema.prisma</code> décrit les 76 tables
+      <strong>une seule fois</strong>, en français lisible. À partir de là, Prisma génère le code d'accès et
+      les <strong>migrations</strong> : les 152 petits fichiers SQL qui font passer la base d'une version à
+      la suivante, dans l'ordre, sans jamais perdre de données.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">5</span>Où vit quoi dans le code</h2>
+<pre><code>backend/
+  src/routes/          <span class="cm">« qui répond à quelle adresse »       (25 fichiers)</span>
+  src/services/        <span class="cm">les règles du métier                  (97 fichiers)</span>
+  src/middleware/      <span class="cm">les videurs (identité, quotas, cache)</span>
+  src/jobs/            <span class="cm">les tâches de nuit (rappels, ménage, facturation)</span>
+  src/email/           <span class="cm">les 18 modèles d'emails</span>
+  prisma/schema.prisma <span class="cm">le plan de la base                    (76 tables)</span>
+
+frontend/
+  app/                 <span class="cm">une page par dossier ; le chemin EST l'URL   (88 pages)</span>
+  components/          <span class="cm">les briques réutilisables                   (328)</span>
+  lib/                 <span class="cm">les calculs purs, partagés, testables seuls</span></code></pre>
+    <p>Deux repères qui font gagner du temps :</p>
+    <ul>
+      <li><code>app/reserver/page.tsx</code> ⇒ l'URL <code>/reserver</code>. C'est mécanique, toujours.</li>
+      <li><code>lib/</code> contient les calculs <strong>sans effet de bord</strong> (« ce créneau chevauche-t-il
+        celui-là ? »). C'est le code le plus facile à tester, donc le mieux testé.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="num">6</span>Deux mondes : ta machine, et la production</h2>
+
+    <h3>Sur le poste (développement)</h3>
+    <p>Docker fait tourner <strong>Postgres et Redis</strong>, rien d'autre. Les deux programmes, eux,
+      tournent directement, chacun dans son terminal :</p>
+<pre><code>docker-compose-v1.exe up -d       <span class="cm"># la base + Redis</span>
+cd backend  &amp;&amp; npm run dev        <span class="cm"># la cuisine  → localhost:3001</span>
+cd frontend &amp;&amp; npm run dev        <span class="cm"># la salle    → localhost:3000</span></code></pre>
+    <p>Chaque fichier sauvegardé se recharge tout seul, en une seconde.</p>
+
+    <h3>En production</h3>
+    <p><strong>Une seule machine</strong> chez Hetzner, avec <strong>cinq conteneurs Docker</strong> côte à côte :
+      Caddy, le frontend, le backend, Postgres, Redis. Un conteneur = une petite boîte étanche qui contient
+      le programme <em>et</em> tout ce dont il a besoin. C'est ce qui garantit que « ça marche pareil » partout.</p>
+    <p>Un fichier — <code>docker-compose.prod.yml</code> — décrit les cinq boîtes, ce qui les relie, et les
+      <strong>variables d'environnement</strong> : les réglages et les secrets (clés Stripe, mot de passe de la
+      base…) qui ne sont <strong>jamais</strong> écrits dans le code.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">7</span>Comment une modification arrive en ligne</h2>
+    <p>Quatre barrières, dans cet ordre. Aucune n'est facultative.</p>
+    <ol class="steps">
+      <li><strong>Les tests, sur le poste.</strong> 276 fichiers de tests backend, 461 côté frontend. Ils
+        rejouent les règles : « un créneau chevauchant doit être refusé », « un score forgé ne doit jamais
+        produire un niveau invalide ».</li>
+      <li><strong>La CI</strong>, à chaque <code>push</code> sur GitHub. Trois vérifications en parallèle : le
+        backend (compilation + tests), le frontend (compilation + tests), et les <strong>migrations rejouées
+        sur une base vierge</strong> — pour prouver qu'un serveur neuf peut se construire à partir de zéro.</li>
+      <li><strong>La préproduction.</strong> <code>preprod.palova.fr</code> se redéploie <strong>toute seule</strong>
+        dès que la CI est verte. C'est une copie complète de Palova, où l'on essaie pour de vrai, avec de vrais clics.</li>
+      <li><strong>La production</strong>, et seulement là : <code>deploy/deploy.sh</code>, lancé à la main.</li>
+    </ol>
+    <div class="todo">
+      <b>Le raccourci qui coûte cher</b>
+      <p style="margin:0">Sauter l'étape 3. Un test vérifie qu'une règle est juste ; il ne vérifie jamais
+        qu'un écran est <strong>utilisable</strong>.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">8</span>Pourquoi c'est plus subtil qu'il n'y paraît</h2>
+    <p>Trois pièges structurels reviennent partout dans le projet. Les connaître évite de casser en
+      croyant réparer.</p>
+
+    <p class="big">Les règles jumelles</p>
+    <p>Certaines règles existent <strong>en deux exemplaires</strong>, à deux endroits, et <em>doivent</em>
+      rester d'accord. Exemple : « ce terrain est-il ouvert à 7 h ? » sert à la fois à <strong>afficher</strong>
+      la grille et à <strong>accepter</strong> une réservation. Ne toucher qu'un des deux, et l'on obtient soit
+      un créneau affiché mais impossible à réserver, soit — bien pire — <strong>un créneau invisible qu'une
+      requête bricolée peut réserver quand même</strong>.</p>
+
+    <p class="big">Les caches qu'il faut penser à vider</p>
+    <p>Les disponibilités sont mises en cache 2 secondes pour tenir la ruée de minuit. Toute écriture qui
+      change une disponibilité doit <em>dire</em> au cache de s'oublier. L'oubli ne fait rien planter — il
+      affiche juste quelque chose de faux pendant deux secondes. C'est justement ce qui le rend difficile à voir.</p>
+
+    <p class="big">Le silence</p>
+    <p>La panne la plus dangereuse ici n'est pas l'écran d'erreur, c'est l'alerte qui ne part pas, l'email
+      jamais envoyé, le compteur qui compte à côté. Personne ne s'en plaint — donc personne ne le découvre.
+      D'où les tests, la préprod, et la supervision qui prévient avant les clubs.</p>
+  </section>
+
+  <section>
+    <h2><span class="num">9</span>Le glossaire, en une ligne chacun</h2>
+    <div class="scroll">
+    <table class="gloss">
+      <thead><tr><th>Mot</th><th>Traduction</th></tr></thead>
+      <tbody>
+        <tr><td>API</td><td>la liste des questions qu'on a le droit de poser au backend</td></tr>
+        <tr><td>JSON</td><td>le format texte dans lequel les deux moitiés se parlent</td></tr>
+        <tr><td>Route</td><td>une adresse du backend, et le code qui y répond</td></tr>
+        <tr><td>Middleware</td><td>un contrôle traversé avant d'arriver à la route</td></tr>
+        <tr><td>Service</td><td>une règle métier, isolée du réseau, donc testable</td></tr>
+        <tr><td>Migration</td><td>une étape numérotée qui fait évoluer la base sans rien perdre</td></tr>
+        <tr><td>Seed</td><td>des données de démonstration qu'on injecte pour essayer</td></tr>
+        <tr><td>Cache</td><td>une réponse gardée sous le coude pour ne pas la recalculer</td></tr>
+        <tr><td>Job / cron</td><td>une tâche déclenchée par l'heure, pas par un clic</td></tr>
+        <tr><td>SSE</td><td>le serveur qui pousse une info au navigateur, sans qu'on demande</td></tr>
+        <tr><td>JWT</td><td>la carte d'identité signée d'un utilisateur connecté</td></tr>
+        <tr><td>Webhook</td><td>l'inverse d'une API : c'est Stripe qui appelle Palova</td></tr>
+        <tr><td>Conteneur</td><td>une boîte étanche contenant un programme et tout son nécessaire</td></tr>
+        <tr><td>CI</td><td>le robot qui vérifie chaque modification sur GitHub</td></tr>
+        <tr><td>Slug</td><td>le nom court d'un club dans l'URL (<code>padel-arena-paris</code>)</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">10</span>Quand ça casse : par où regarder</h2>
+    <p>Dans cet ordre, du plus fréquent au plus rare.</p>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>Symptôme</th><th>Le suspect n° 1</th></tr></thead>
+      <tbody>
+        <tr><td>La page s'affiche mais reste vide</td><td>le backend ne répond pas — <code>curl localhost:3001/health</code></td></tr>
+        <tr><td>« Route introuvable » (404) sur une adresse qui existe</td><td>le backend n'a pas redémarré après la modification</td></tr>
+        <tr><td>Ça marche en local, pas en ligne</td><td>une variable d'environnement absente de <code>.env.prod</code></td></tr>
+        <tr><td>La CI tombe en 1 min 30</td><td>ce n'est pas un test : c'est la compilation (<code>tsc</code>)</td></tr>
+        <tr><td>Un prix ou une dispo périmés à l'écran</td><td>un cache qu'on a oublié de vider</td></tr>
+        <tr><td>Un email n'est jamais arrivé</td><td>le filtre de transport, ou le quota de l'expéditeur</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="punch">Le réflexe qui vaut tous les autres : <strong><code>/health</code></strong>. Cette adresse
+      teste réellement Postgres <em>et</em> Redis. Si elle répond, le socle est debout, et le problème est plus haut.</div>
+  </section>
+
+  <section>
+    <h2>En trois phrases</h2>
+    <blockquote>
+      <p>Une salle (Next.js) montre les écrans, une cuisine (Node) prend toutes les décisions, deux mémoires
+        les servent — Postgres pour ce qui doit durer, Redis pour ce qui doit aller vite.</p>
+      <p>Un portier (Caddy) tient l'entrée, cinq boîtes Docker tiennent sur une machine en Allemagne, et rien
+        ne part en ligne sans avoir passé les tests puis la préproduction.</p>
+      <p>Tout le reste n'est que du détail — mais beaucoup de détails.</p>
+    </blockquote>
+  </section>
+
+  <footer>Palova — documentation interne · août 2026</footer>
+</div>
+</body>
+</html>

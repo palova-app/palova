@@ -1,0 +1,40 @@
+<!doctype html>
+<!-- Carte d'aperçu de /pour-les-clubs (LinkedIn, WhatsApp) : 1200×630, rendue par make-og.mjs.
+     Mêmes brume bleue et encre que le hero de la page (HERO_GRADIENT / HERO_INK). -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&display=block" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 630px; }
+  body {
+    font-family: 'Geist', system-ui, sans-serif; color: #181510; overflow: hidden; position: relative;
+    background: linear-gradient(115deg, #e3edf9, #c8daf0);
+  }
+  .halo { position: absolute; right: -160px; top: -200px; width: 620px; height: 620px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(9,106,202,0.22), transparent 62%); }
+  .copy { position: absolute; left: 72px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 26px; letter-spacing: -0.4px; }
+  .ball { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #096aca; position: relative; }
+  .ball::after { content: ''; position: absolute; inset: 5px -3px; border-top: 3px solid #096aca; border-radius: 50%; transform: rotate(-30deg); }
+  h1 { font-weight: 600; font-size: 66px; line-height: 1.0; letter-spacing: -2.2px; margin-top: 34px; }
+  p { font-size: 24px; line-height: 1.45; color: rgba(24,21,14,0.68); margin-top: 24px; max-width: 560px; }
+  .phone { position: absolute; right: 96px; top: 58px; width: 262px; height: 566px; border-radius: 42px; padding: 9px;
+    background: #14161b; box-shadow: 0 40px 80px -30px rgba(20,32,60,0.55); }
+  .screen { width: 100%; height: 100%; border-radius: 33px; overflow: hidden; background: #fff; position: relative; }
+  .screen img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+  .notch { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 76px; height: 22px; border-radius: 12px; background: #14161b; }
+</style>
+</head>
+<body>
+  <div class="halo"></div>
+  <div class="copy">
+    <div class="brand"><span class="ball"></span>palova</div>
+    <h1>Un seul logiciel pour gérer tout votre club.</h1>
+    <p>Réservations, parties, tournois, abonnements, caisse. Pour les clubs de padel et de tennis.</p>
+  </div>
+  <div class="phone"><div class="screen"><img src="../../public/vitrine/parties@2x.webp" alt=""><span class="notch"></span></div></div>
+</body>
+</html>

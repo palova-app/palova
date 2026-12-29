@@ -1,0 +1,22 @@
+# Copie de la répartition de la prod, en HTTP, pour les essais de session sur de VRAIS
+# sous-domaines (Chrome refuse les cookies partagés entre *.localhost).
+# palova.test joue palova.fr, palova2.test joue palova.app. Rien de tout ça n'existe sur
+# internet : seul le Chrome lancé par scripts/palova-test.ps1 résout ces noms.
+# Ports du backend et du frontend réglables (BACKEND_PORT / FRONTEND_PORT) : une copie de
+# travail peut tourner à côté du serveur de dev habituel (3000/3001).
+{
+	auto_https off
+}
+
+http://palova.test:8080, http://*.palova.test:8080, http://palova2.test:8080, http://*.palova2.test:8080 {
+	@backend_api {
+		path /api/*
+		not path /api/vitrine/*
+	}
+	handle @backend_api {
+		reverse_proxy host.docker.internal:{$BACKEND_PORT:3001}
+	}
+	handle {
+		reverse_proxy host.docker.internal:{$FRONTEND_PORT:3000}
+	}
+}

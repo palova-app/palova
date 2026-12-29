@@ -1,0 +1,258 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# ⚠️ `push` limité à `main` : une branche de feature avec une PR ouverte se voit sinon
+# doublement testée (l'event push ET l'event pull_request se déclenchent sur le même commit),
+# ce qui a fait sauter le quota Actions gratuit (2000 min/mois) en ~24h dès que le dépôt est
+# passé privé le 2026-08-05 (minutes illimitées en public, comptées en privé). `concurrency`
+# ci-dessous annule aussi un run devenu obsolète si on pousse plusieurs fois de suite.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# ⚠️ Ce que cette CI garde, et ce qu'elle ne garde PAS.
+#
+# Elle attrape ce qui rend `main` INDÉPLOYABLE : du TypeScript qui ne compile pas (le conteneur
+# backend fait `tsc` au build), et des migrations qui ne s'appliquent pas d'un bloc sur une base
+# vierge. Les deux pannes du 2026-07-30 — TS1109 dans clubs.ts, et P3015 sur un dossier de
+# migration sans `migration.sql` — étaient invisibles en local (la base de dev ne rejoue jamais
+# ses migrations) et n'ont été découvertes qu'au déploiement.
+#
+# Elle N'attrape PAS la dérive de la PRODUCTION. La panne du 2026-08-04 (P3009, 502 pendant
+# le déploiement) venait d'un SQL appliqué À LA MAIN en prod sans être déclaré : sur une base
+# vierge, cette migration s'applique parfaitement. Ce cas-là se garde côté VM, avec un
+# `prisma migrate status` AVANT de toucher aux conteneurs — cf. docs/deploiement-hetzner.md.
+#
+# ⚠️ `runs-on: ubuntu-latest` depuis le 2026-12-14 : la VM CI/préprod (runner self-hosted) a été
+# supprimée pour son coût. Les jobs reprennent les machines de GitHub, sur le quota gratuit
+# (2000 min/mois, dépôt privé) : s'il est épuisé, les runs échouent en 0 étape — un rouge
+# 0-étape ne dit RIEN du code. Plus de déploiement préprod ni de « Parcours navigateur ».
+#
+# ⚠️ Le job Backend a besoin de `--forceExit` sur CETTE VM (Linux) : les 3912 tests passent tous
+# (vérifié en série ET en parallèle), mais le process Node ne sort pas seul après le run — Jest
+# imprime « did not exit one second after the test run has completed » et reste accroché
+# (probablement un handle natif non fermé, sharp/libvips ou Redis — jamais observé côté Windows).
+# `--forceExit` ne cache aucun résultat de test (le rapport final est déjà écrit avant qu'il agisse),
+# il coupe seulement l'attente de sortie propre.
+
+# ⚠️ PORTÉE DU CHANGEMENT (2026-08-22) : un job ne tourne que si le push touche ce qu'il garde.
+# Le runner est UNIQUE, donc les jobs sont en SÉRIE — un correctif frontend payait 6 min de tests
+# backend pour rien, à chaque fois.
+# ⚠️ FAIL-OPEN : base inconnue, ou workflow lui-même touché ⇒ on lance TOUT. Sauter à tort laisse
+# passer une régression en silence ; lancer à tort ne coûte que des minutes.
+# ⚠️ Filtre au niveau du JOB (`if:`), jamais `on.push.paths` : un job sauté publie quand même son
+# check (« skipped »), qu'une protection de branche accepte — un workflow non déclenché, lui, ne
+# publie rien et bloque la PR pour toujours.
+# Une modification de ce workflow déclenche tous les contrôles de la version à publier.
+jobs:
+  changes:
+    name: Portée du changement
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.f.outputs.backend }}
+      frontend: ${{ steps.f.outputs.frontend }}
+      migrations: ${{ steps.f.outputs.migrations }}
+      e2e: ${{ steps.f.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }   # il faut l'historique pour comparer à la base
+      - id: f
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          files=$(git diff --name-only "$BASE" HEAD 2>/dev/null || true)
+          if [ -z "$files" ] || grep -q '^\.github/' <<<"$files"; then files=$(git ls-files); fi
+          touche() { grep -Eq "$1" <<<"$files" && echo true || echo false; }
+          {
+            echo "backend=$(touche '^backend/')"
+            echo "frontend=$(touche '^frontend/')"
+            echo "migrations=$(touche '^backend/(prisma/|prisma\.config\.ts|package)')"
+            echo "e2e=$(touche '^(e2e/|deploy/(check-e2e\.sh|check_e2e_verdict\.py|tests/)|backend/(scripts/e2eReset\.ts|src/utils/e2eGuard\.ts)|docker-compose\.preprod\.yml|\.env\.preprod\.example)')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  backend:
+    name: Backend
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Prisma/Redis sont mockés dans les tests (aucune base ni instance réelle
+      # requise) ; JWT_SECRET est la seule variable que les suites de routes
+      # exigent explicitement (jwt.sign/verify) — valeur factice, sans rapport
+      # avec les secrets réels du club-demo/prod.
+      JWT_SECRET: ci-test-secret
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      # AVANT les tests : une compilation cassée ne doit pas attendre 3700 tests pour se voir.
+      # `npm run build` (= `tsc`) est exactement ce que fait le Dockerfile backend.
+      - name: Build (tsc)
+        run: npm run build
+
+      # Relevé de la VM (2 vCPU, 4 Go, PARTAGÉE avec la préprod) : quand les tests ralentissent
+      # sans que le code ait changé, la réponse est là — et SSH ne passe pas toujours du poste.
+      # `st` (vmstat) = temps volé par l'hébergeur ; `si/so` = échanges avec le swap.
+      - name: État de la machine
+        if: always()
+        working-directory: .
+        run: |
+          uptime; free -m; vmstat 2 3
+          cat /proc/pressure/cpu /proc/pressure/memory 2>/dev/null || true
+          docker stats --no-stream --format '{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' || true
+          ps -eo pcpu,rss,etime,cmd --sort=-pcpu | head -8 | cut -c1-140
+
+      - name: Run tests
+        run: npm test -- --forceExit
+
+  frontend:
+    name: Frontend
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # ⚠️ C'est LA porte de ce projet : le Jest frontend ne type-check pas, une régression de
+      # types passe donc au vert en tests. `next build` n'est volontairement pas lancé ici — il
+      # est lourd et sujet à l'OOM (il a tué systemd sur la VM le 2026-07-28) ; `tsc --noEmit`
+      # couvre la classe d'erreur qui nous intéresse.
+      - name: Type-check (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      # ⚠️ L'existant est FIGÉ dans `eslint-suppressions.json` (2026-10-14, 572 erreurs
+      # héritées dans 213 fichiers) : ESLint le lit tout seul, seules les NOUVELLES erreurs font échouer. Corriger
+      # une erreur figée la rend « inutilisée » : `npx eslint . --prune-suppressions` resserre le
+      # fichier. Ne JAMAIS relancer `--suppress-all` pour faire passer une erreur neuve.
+      # Les avertissements ne bloquent pas.
+      - name: Lint (nouvelles erreurs seulement)
+        run: npx eslint .
+
+      - name: Run tests
+        # --runInBand : un flake connu et pré-existant (fuite de timer réel entre
+        # fichiers de test quand ils partagent un worker jest) fait échouer
+        # BookingModal.test.tsx en exécution parallèle (~6 tests). Exécution
+        # série = déterministe et vert (vérifié 2x). La cause racine (timer non
+        # nettoyé dans un autre fichier) reste à corriger un jour, sans urgence.
+        run: npm test -- --runInBand
+
+  migrations:
+    name: Migrations sur base vierge
+    needs: changes
+    # ⚠️ Aussi sur tout changement backend : ce job porte les tests sur vraie base (étape 3).
+    if: needs.changes.outputs.migrations == 'true' || needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: palova
+          POSTGRES_PASSWORD: palova
+          POSTGRES_DB: palova_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      # Base jetable du service ci-dessus. `prisma.config.ts` lit DATABASE_URL.
+      DATABASE_URL: postgresql://palova:palova@localhost:5432/palova_ci
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # 1) Toutes les migrations s'appliquent-elles d'un bloc, dans l'ordre, sur du vide ?
+      #    C'est ce que fait le conteneur backend au démarrage : une seule qui échoue et la
+      #    prod part en crash-loop. Attrape aussi P3015 (dossier sans migration.sql).
+      - name: prisma migrate deploy
+        run: npx prisma migrate deploy
+
+      # 2) La base ainsi obtenue est-elle CONFORME à schema.prisma ?
+      #    Attrape le cas inverse, celui du 2026-07-30 : des colonnes ajoutées au schéma sans
+      #    migration régulière (background_tint/title_font/tagline n'existaient qu'en SQL
+      #    manuel). La prod aurait démarré, puis planté à la première lecture d'un club.
+      #    --exit-code : 0 = aucune différence, 2 = dérive, 1 = erreur.
+      #
+      # BLOQUANT depuis le 2026-08-05. Il a été introduit en avertissement le temps de résorber
+      # les deux dérives qu'il avait lui-même révélées (match_alerts.days_of_week sans
+      # @default([]) dans le schéma, et les timestamps de promotions en TIMESTAMP(6) avec un
+      # défaut de trop sur updated_at). Les deux sont corrigées, la sortie est
+      # « No difference detected ».
+      - name: Aucune dérive schéma ↔ migrations
+        run: npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      # 3) Les garanties d'argent tiennent-elles sur une VRAIE base, face à des requêtes
+      #    simultanées ? (zéro double-réservation, somme des parts = prix). Les tests unitaires
+      #    mockent Prisma et ne peuvent pas le voir : c'est ainsi que les conflits Serializable
+      #    n'étaient jamais rejoués depuis Prisma 7 (corrigé le 2026-10-14).
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Tests sur vraie base
+        run: npm run test:integration -- --forceExit
+
+
+  e2e-config:
+    name: Configuration des parcours
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Types et découverte des parcours
+        working-directory: e2e
+        run: npm ci && npx tsc --noEmit && npx playwright test --list
+      - name: Contrôle du blocage et des scripts
+        run: |
+          python3 -B -m unittest discover -s deploy/tests -v
+          bash -n deploy/check-e2e.sh
+          bash -n deploy/deploy.sh
+          bash -n e2e/wait-preprod.sh

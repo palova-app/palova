@@ -1,0 +1,15 @@
+# Caddy local du montage palova.test (cf. scripts/palova-test.ps1). À lancer avec
+# docker-compose-v1.exe, jamais `docker compose` (Docker 20.10 sans le plugin).
+version: '3.9'
+services:
+  caddy-local:
+    image: caddy:2
+    ports:
+      - "8080:8080"
+    environment:
+      - BACKEND_PORT=${BACKEND_PORT:-3001}
+      - FRONTEND_PORT=${FRONTEND_PORT:-3000}
+    volumes:
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

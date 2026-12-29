@@ -1,0 +1,77 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+.env.prod
+.env.preprod
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids/
+*.pid
+*.seed
+
+# Coverage
+coverage/
+.nyc_output
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+bash.exe.stackdump
+
+# TypeScript
+*.tsbuildinfo
+.superpowers/
+
+# Artefacts locaux Claude Code (captures d'écran de vérification visuelle, worktrees scratch)
+.claude/shots/
+.worktrees/
+
+# Notes de travail personnelles : contient des mots de passe en clair, ne JAMAIS committer.
+docs/palova.txt
+
+# Fichiers uploadés par les utilisateurs (avatars, photos de chat/support) : données
+# personnelles, jamais dans le dépôt. backend/.gitignore ne suffit pas (chemin relatif
+# ambigu depuis un .gitignore imbriqué) : la règle vit aussi ici, à la racine.
+backend/uploads-private/
+backend/uploads/
+
+# Listes de comptes extraites pour les tirs de charge (jamais dans le dépôt)
+loadtest/comptes.json
+loadtest/resultats-*.json
+/comptes.json
+backend/profil/
+*.cpuprofile
+
+# Generated Python caches and local demo previews
+__pycache__/
+*.py[cod]
+.claude/national-dry-run.json
+
+# Données de prospection (contacts de dirigeants) et pièces tierces : hors dépôt
+docs/prospection/**/*.csv
+docs/*.pdf

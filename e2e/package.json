@@ -1,0 +1,12 @@
+{
+  "name": "palova-e2e",
+  "private": true,
+  "scripts": { "test": "playwright test", "test:session": "playwright test --config=session.config.ts" },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/luxon": "3.7.6",
+    "@types/node": "26.6.3",
+    "luxon": "3.7.2",
+    "typescript": "7.0.2"
+  }
+}
