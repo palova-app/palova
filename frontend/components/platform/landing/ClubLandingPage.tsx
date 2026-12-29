@@ -6,6 +6,7 @@ import { LandingHero } from './LandingHero';
 import { LandingSports } from './LandingSports';
 import { LandingManages } from './LandingManages';
 import { ShowcaseSection } from './ShowcaseSection';
+import { LandingAutonomy } from './LandingAutonomy';
 import { LandingPricingTeaser } from './LandingPricingTeaser';
 import { LandingFaq } from './LandingFaq';
 import { LandingAccess } from './LandingAccess';
@@ -28,6 +29,7 @@ export function ClubLandingPage() {
         <LandingSports />
         <LandingManages />
         {SHOWCASE.map((s, i) => <ShowcaseSection key={s.id} def={s} index={i} />)}
+        <LandingAutonomy />
         <TopicLinks />
         <LandingPricingTeaser />
         <LandingFaq />

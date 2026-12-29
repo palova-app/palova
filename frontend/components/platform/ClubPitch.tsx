@@ -75,7 +75,7 @@ export function ClubPitch() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
-              <a href="/pour-les-clubs" style={{ ...cta(th), background: HERO_INK, color: '#f7f5ee' }}>Découvrir Palova pour les clubs →</a>
+              <PlatformLink path="/pour-les-clubs" style={{ ...cta(th), background: HERO_INK, color: '#f7f5ee' }}>Découvrir Palova pour les clubs →</PlatformLink>
               {/* PlatformLink : cette section vit aussi dans /archive/accueil-visiteur, page
                   publique donc atteignable depuis un hôte club, où un href relatif viserait
                   <slug>.palova.fr/clubs/new. */}

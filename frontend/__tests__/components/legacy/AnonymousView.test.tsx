@@ -45,9 +45,9 @@ describe('AnonymousView', () => {
     wrap();
     expect(screen.getByRole('link', { name: /Connexion/i })).toHaveAttribute('href', '/login');
     expect(screen.getByRole('link', { name: /S['’]inscrire/i })).toHaveAttribute('href', '/register');
-    expect(screen.getByRole('link', { name: /Découvrir/i })).toHaveAttribute('href', '/pour-les-clubs');
-    // ABSOLU : cette vue vit aussi dans /archive/accueil-visiteur, atteignable depuis un hôte
+    // ABSOLUS (Découvrir, Créer mon club) : cette vue vit aussi dans /archive/accueil-visiteur, atteignable depuis un hôte
     // club, où un chemin relatif viserait le sous-domaine. Cf. PlatformLink.test.tsx.
+    expect(screen.getByRole('link', { name: /Découvrir/i })).toHaveAttribute('href', 'http://localhost/pour-les-clubs');
     expect(screen.getByRole('link', { name: /Créer mon club/i })).toHaveAttribute('href', 'http://localhost/clubs/new');
     await waitFor(() => expect(mockMatches).toHaveBeenCalled());
   });

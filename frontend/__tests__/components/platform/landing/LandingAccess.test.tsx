@@ -23,6 +23,7 @@ describe('Ouvrir mon club', () => {
     fireEvent.change(screen.getAllByLabelText('Email')[0], { target: { value: 'claire@tc-exemple.fr' } });
     fireEvent.change(screen.getByLabelText('Club'), { target: { value: 'TC Exemple' } });
     fireEvent.change(screen.getByLabelText('Ville'), { target: { value: 'Albi' } });
+    fireEvent.change(screen.getByLabelText(/votre matériel/), { target: { value: 'Serrure à code' } });
     fireEvent.submit(screen.getByRole('form', { name: /ouvrir mon club/i }));
 
     await waitFor(() => expect(api.sendContactMessage).toHaveBeenCalled());
@@ -30,6 +31,7 @@ describe('Ouvrir mon club', () => {
     expect(sent).toMatchObject({ name: 'Claire Martin', email: 'claire@tc-exemple.fr', club: 'TC Exemple', website: '' });
     expect(sent.message).toMatch(/ouverture de club/i);
     expect(sent.message).toMatch(/Ville : Albi/);
+    expect(sent.message).toMatch(/Matériel d’accès et d’éclairage : Serrure à code/);
     expect(await screen.findByText(/Nous vous répondons/)).toBeInTheDocument();
   });
 

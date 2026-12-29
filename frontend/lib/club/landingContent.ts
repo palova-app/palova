@@ -260,6 +260,27 @@ export const SHOWCASE: ShowcaseDef[] = [
   },
 ];
 
+// ── Club sans accueil ───────────────────────────────────────────────────────
+/**
+ * ⚠️ Palova ne pilote AUJOURD'HUI ni porte ni éclairage (2026-12-29) : la section invite le club à
+ * dire ce qu'il a et propose d'étudier le raccordement, jamais une fonction livrée. Ne pas en
+ * faire une tuile de MANAGES tant que rien n'est branché. Aucune marque de matériel citée.
+ */
+export const AUTONOMY = {
+  kicker: 'Club autonome',
+  title: 'Pas d\'accueil ? Gardez votre matériel, nous nous adaptons.',
+  subtitle:
+    'Serrure à code, badge, éclairage : dites-nous ce que vous utilisez, nous étudions comment ' +
+    'le relier à Palova.',
+  steps: [
+    { title: 'Vous nous dites ce que vous avez', text: 'La marque et le modèle suffisent pour commencer.' },
+    { title: 'Nous vérifions que c\'est possible', text: 'Tous les matériels ne s\'ouvrent pas à un autre logiciel. Nous vous le disons franchement, avant de commencer.' },
+    { title: 'Nous le relions avec vous', text: 'L\'objectif : le joueur réserve, reçoit son code et entre à son heure. Nous testons chez vous avant d\'ouvrir à vos joueurs.' },
+  ],
+  note: 'Ce raccordement n\'est pas encore en service : nous le développerons avec les premiers clubs équipés.',
+  cta: 'Dire ce que j\'utilise',
+};
+
 // ── Tarifs ───────────────────────────────────────────────────────────────────
 // ⚠️ Texte provisoire (2026-11-29, Palova gratuit pour les clubs) — définitif au chantier 3.
 // Jamais « aucune commission » : un frais de réservation en ligne payé par le joueur peut exister.
@@ -342,5 +363,13 @@ export const FAQ_ITEMS: Array<{ id: string; question: string; answer: string }> 
     answer:
       'Palova gère aussi le tennis, le squash, le badminton et le pickleball, avec le même ' +
       'logiciel et les mêmes comptes joueurs.',
+  },
+  {
+    id: 'autonome',
+    question: 'Mon club n\'a personne à l\'accueil, c\'est possible ?',
+    answer:
+      'La réservation et le paiement en ligne fonctionnent déjà sans accueil. Pour les portes et ' +
+      'l\'éclairage, dites-nous quel matériel vous utilisez : nous vérifions s\'il peut être relié à ' +
+      'Palova et nous nous adaptons. Ce raccordement n\'est pas encore en service.',
   },
 ];

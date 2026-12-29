@@ -46,6 +46,13 @@ describe('La page vitrine', () => {
     expect(container.textContent).not.toMatch(/\bemil\b|mot du fondateur/i);
   });
 
+  it('club autonome : invite à dire son matériel, sans promettre une fonction livrée', () => {
+    render(<ClubLandingPage />);
+    expect(screen.getByRole('heading', { name: /nous nous adaptons/ })).toBeInTheDocument();
+    expect(screen.getByText(/pas encore en service/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dire ce que j\'utilise' })).toHaveAttribute('href', '#pilote');
+  });
+
   it('annonce la version bêta dès le haut de page', () => {
     render(<ClubLandingPage />);
     expect(screen.getByText('Version bêta : nous cherchons 2 ou 3 clubs pilotes.')).toBeInTheDocument();

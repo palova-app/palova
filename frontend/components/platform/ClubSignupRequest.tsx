@@ -26,11 +26,12 @@ import { Btn, Field } from '@/components/ui/atoms';
  * passage les 10 caractères minimum qu'exige `assertValidInquiry` même quand le texte libre est
  * vide. Partagé avec la page vitrine (`landing/PilotForm`) : deux copies dériveraient.
  */
-export function composeSignupMessage(lead: string, fields: { city?: string; phone?: string; note?: string }): string {
+export function composeSignupMessage(lead: string, fields: { city?: string; phone?: string; equipment?: string; note?: string }): string {
   return [
     lead,
     fields.city?.trim() ? `Ville : ${fields.city.trim()}` : null,
     fields.phone?.trim() ? `Téléphone : ${fields.phone.trim()}` : null,
+    fields.equipment?.trim() ? `Matériel d’accès et d’éclairage : ${fields.equipment.trim()}` : null,
     fields.note?.trim() ? `\n${fields.note.trim()}` : null,
   ].filter(Boolean).join('\n');
 }

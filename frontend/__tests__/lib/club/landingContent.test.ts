@@ -42,6 +42,13 @@ describe('le texte de la vitrine', () => {
     expect(allText()).not.toMatch(/notifi\w+ (?:de|à) l'ouverture/i);
   });
 
+  // Rien n'est branché : la page propose de s'adapter, elle ne vend pas une fonction livrée.
+  it('club autonome : dit que le raccordement n’est pas encore en service', () => {
+    expect(C.AUTONOMY.note).toMatch(/pas encore en service/);
+    expect(C.FAQ_ITEMS.find((q) => q.id === 'autonome')!.answer).toMatch(/pas encore en service/);
+    expect(JSON.stringify(C.MANAGES)).not.toMatch(/serrure|badge|éclairage/i);
+  });
+
   it('aucun prix écrit en dur : ils viennent de platformTiers', () => {
     expect(allText()).not.toMatch(/\d+\s?€\s?HT/);
   });

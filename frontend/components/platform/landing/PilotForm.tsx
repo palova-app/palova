@@ -11,7 +11,7 @@ import { PILOT } from '@/lib/club/landingContent';
 /** « Ouvrir mon club » : la demande part par `/api/contact`, comme toute demande de club. */
 export function PilotForm() {
   const { th } = useTheme();
-  const [f, setF] = useState({ name: '', email: '', club: '', city: '', phone: '', website: '' });
+  const [f, setF] = useState({ name: '', email: '', club: '', city: '', phone: '', equipment: '', website: '' });
   const elapsed = useFormTimer();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,7 +25,7 @@ export function PilotForm() {
     try {
       await api.sendContactMessage({
         name: f.name, email: f.email, club: f.club || undefined, website: f.website, elapsedMs: elapsed(),
-        message: composeSignupMessage('Demande d\'ouverture de club (page vitrine).', { city: f.city, phone: f.phone }),
+        message: composeSignupMessage('Demande d\'ouverture de club (page vitrine).', { city: f.city, phone: f.phone, equipment: f.equipment }),
       });
       setSent(true);
     } catch {
@@ -49,6 +49,7 @@ export function PilotForm() {
       <Field label="Club" value={f.club} onChange={set('club')} />
       <Field label="Ville" value={f.city} onChange={set('city')} />
       <Field label="Téléphone (facultatif)" type="tel" value={f.phone} onChange={set('phone')} autoComplete="tel" />
+      <Field label="Portes, badges, éclairage : votre matériel (facultatif)" value={f.equipment} onChange={set('equipment')} />
       {/* Pot de miel : hors du parcours clavier et de l'arbre d'accessibilité, jamais display:none. */}
       <input type="text" name="website" value={f.website} onChange={(e) => set('website')(e.target.value)}
         tabIndex={-1} autoComplete="off" aria-hidden="true"
