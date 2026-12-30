@@ -4,6 +4,7 @@ import { NationalOpenMatch, NationalTournament } from '@/lib/api';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS } from '@/lib/theme/theme';
 import { parseLocationQuery, DISCOVER_LOCATION_KEY, DISCOVER_MINE_ONLY_KEY } from '@/lib/club/discover';
+import { activeSection } from '@/lib/platform/activeSection';
 import { Icon } from '@/components/ui/Icon';
 import { DiscoverAnchors } from '@/components/discover/DiscoverAnchors';
 import { DiscoverMatches } from '@/components/discover/DiscoverMatches';
@@ -61,7 +62,7 @@ export function DiscoverSections({ matches, tournaments, now, myClubSlugs, favor
   const onCountTournois = useMemo(() => countFor('tournois'), [countFor]);
   const onCountClubs = useMemo(() => countFor('clubs'), [countFor]);
 
-  // Scroll-spy : section active = la plus visible (IntersectionObserver, stubé en jsdom).
+  // Scroll-spy : section active = celle qui a passé le milieu de l'écran (`activeSection`).
   const [active, setActive] = useState<SectionId>('parties');
   const sectionRefs = useRef<Record<SectionId, HTMLElement | null>>({ parties: null, tournois: null, clubs: null });
 
@@ -139,43 +140,34 @@ export function DiscoverSections({ matches, tournaments, now, myClubSlugs, favor
     try { localStorage.setItem(DISCOVER_MINE_ONLY_KEY, mineOnly ? '1' : '0'); } catch { /* stockage indisponible */ }
   }, [mineOnly]);
 
+  // Onglet choisi au clic : il reste allumé jusqu'au prochain geste du lecteur. Sans ce verrou, le
+  // défilement animé allumerait les onglets traversés, et une section trop près du bas de page
+  // pour remonter en haut de l'écran laisserait le sien à la suivante.
+  const pickedRef = useRef(false);
+
   useEffect(() => {
-    // Un batch de callback ne contient QUE les sections dont le statut d'intersection vient de
-    // changer — pas un instantané de toutes les sections observées. Se fier seulement à `entries`
-    // pour désigner « la plus visible » se grippe dès qu'un batch ne rapporte QUE la sortie de
-    // l'ancienne section active (ex. retour rapide Tournois → Parties, en scrollant vers le
-    // haut) : ce batch-là n'a aucune entrée `isIntersecting`, le filtre est vide, et l'ancienne
-    // section reste épinglée bien qu'elle ait quitté l'écran. On tient donc à jour le ratio connu
-    // de CHAQUE section (mis à jour au fil des batches) et on recalcule la meilleure sur
-    // l'ensemble à chaque callback, jamais sur le seul batch courant.
-    // `threshold` par défaut = [0] : le navigateur ne rapporte QUE le franchissement 0↔non-0, pas
-    // les variations de ratio tant que la section reste intersectante. Sur une section haute
-    // (Parties, ~570px), un simple sliver résiduel dans la marge racine suffit à la garder
-    // « intersectante » indéfiniment avec son ratio d'ENTRÉE, périmé et bien plus élevé que celui,
-    // frais mais faible, d'une section qui vient juste d'apparaître — elle gagnait alors à tort le
-    // recalcul ci-dessus. Un jeu de seuils fin force des rappels à chaque palier de ratio, gardant
-    // la carte à jour (constaté : sans ce jeu de seuils, Tournois restait invisible du recalcul
-    // après un aller-retour Parties → Tournois → Parties).
-    const RATIO_THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
-    const ratios = new Map<SectionId, number>();
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        const id = e.target.getAttribute('data-section') as SectionId | null;
-        if (id) ratios.set(id, e.isIntersecting ? e.intersectionRatio : 0);
-      }
-      let best: SectionId | null = null;
-      let bestRatio = 0;
-      for (const id of SECTION_IDS) {
-        const ratio = ratios.get(id) ?? 0;
-        if (ratio > bestRatio) { bestRatio = ratio; best = id; }
-      }
-      if (best) setActive(best);
-    }, { rootMargin: '-96px 0px -55% 0px', threshold: RATIO_THRESHOLDS });
-    for (const id of SECTION_IDS) { const el = sectionRefs.current[id]; if (el) io.observe(el); }
-    return () => io.disconnect();
+    const update = () => {
+      if (pickedRef.current) return;
+      const tops = SECTION_IDS.map((id) => sectionRefs.current[id]?.getBoundingClientRect().top ?? Infinity);
+      setActive(SECTION_IDS[activeSection(tops, {
+        height: window.innerHeight, scrollY: window.scrollY, pageHeight: document.documentElement.scrollHeight,
+      })]);
+    };
+    const release = () => { pickedRef.current = false; };
+    const GESTURES = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    for (const g of GESTURES) window.addEventListener(g, release, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      for (const g of GESTURES) window.removeEventListener(g, release);
+    };
   }, []);
 
   const jumpTo = useCallback((id: string) => {
+    pickedRef.current = true;
+    setActive(id as SectionId);
     sectionRefs.current[id as SectionId]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
@@ -185,7 +177,7 @@ export function DiscoverSections({ matches, tournaments, now, myClubSlugs, favor
   useEffect(() => {
     if (jumpedRef.current || matches === null || tournaments === null) return;
     const target = window.location.hash.slice(1) as SectionId;
-    if ((SECTION_IDS as readonly string[]).includes(target)) { jumpedRef.current = true; jumpTo(target); }
+    if ((SECTION_IDS as readonly string[]).includes(target)) { jumpedRef.current = true; requestAnimationFrame(() => jumpTo(target)); }
   }, [matches, tournaments, jumpTo]);
 
   // Sections au langage éditorial du site : tiret accent + kicker petites capitales + titre display.

@@ -78,14 +78,20 @@ mem_mo=$(awk '/^(MemTotal|SwapTotal):/ {s+=$2} END {print int(s/1024)}' /proc/me
 disque_go=$(df -Pk . | awk 'NR==2 {print int($4/1048576)}')
 info "Mémoire (échange compris) : ${mem_mo} Mo — disque libre : ${disque_go} Go"
 [ "$disque_go" -ge 12 ] || stop "il faut au moins 12 Go libres (40 Go conseillés)."
-if [ "$mem_mo" -lt 3700 ]; then
-  alerte "moins de 4 Go de mémoire : la construction du site risque d'échouer."
-  if [ ! -e /swapfile ] && oui "Ajouter 4 Go de mémoire d'échange sur le disque (/swapfile) ?"; then
+# Un serveur « 4 Go » en montre environ 3,8 : assez pour construire à vide, trop juste pour une mise
+# à jour, où le site tourne pendant la construction (près de 1 Go de plus). D'où l'échange proposé.
+if [ "$mem_mo" -lt 5800 ]; then
+  alerte "mémoire un peu juste : la construction du site ou une mise à jour pourrait s'arrêter en route."
+  if [ -e /swapfile ]; then
+    alerte "/swapfile existe déjà : laissé tel quel."
+  elif [ "$disque_go" -lt 16 ]; then
+    alerte "pas assez de place sur le disque pour ajouter de la mémoire d'échange : on continue sans."
+  elif oui "Ajouter 4 Go de mémoire d'échange sur le disque (/swapfile) ?"; then
     if fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile; then
       grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
       info "Mémoire d'échange ajoutée."
     else
-      rm -f /swapfile; alerte "impossible ici : on continue sans."
+      swapoff /swapfile 2>/dev/null || true; rm -f /swapfile; alerte "impossible ici : on continue sans."
     fi
   fi
 fi

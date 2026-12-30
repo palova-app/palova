@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ThemeProvider } from '@/lib/theme/ThemeProvider';
 import type { NationalOpenMatch, NationalTournament } from '@/lib/api';
 
@@ -108,6 +108,50 @@ describe('DiscoverSections — habillage', () => {
       const el = container.querySelector(`#${id}`) as HTMLElement;
       expect(el.className).toContain('pl-disc-sec-wide');
     }
+  });
+});
+
+describe('DiscoverSections — onglet allumé', () => {
+  const tab = (name: RegExp) => screen.getByRole('button', { name });
+  const nextFrame = () => act(async () => { await new Promise((ok) => requestAnimationFrame(() => ok(null))); });
+
+  // Hauts de sections d'un bas de page : Clubs est à l'écran, mais sous son milieu.
+  const place = (container: HTMLElement, tops: Record<string, number>) => {
+    for (const [id, top] of Object.entries(tops)) {
+      (container.querySelector(`#${id}`) as HTMLElement).getBoundingClientRect = () => ({ top }) as DOMRect;
+    }
+  };
+  const scrollTo = async (y: number, pageHeight: number) => {
+    Object.defineProperty(document.documentElement, 'scrollHeight', { value: pageHeight, configurable: true });
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+    fireEvent.scroll(window);
+    await nextFrame();
+  };
+  afterEach(() => {
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    delete (document.documentElement as unknown as { scrollHeight?: number }).scrollHeight;
+  });
+
+  it('tout en bas de page, « Clubs » s’allume', async () => {
+    const { container } = wrap();
+    place(container, { parties: -900, tournois: -200, clubs: window.innerHeight * 0.7 });
+    await scrollTo(1000, 1000 + window.innerHeight + 300);
+    expect(tab(/^Tournois/)).toHaveAttribute('aria-current', 'true');
+    await scrollTo(1300, 1300 + window.innerHeight);
+    expect(tab(/^Clubs/)).toHaveAttribute('aria-current', 'true');
+    expect(tab(/^Tournois/)).not.toHaveAttribute('aria-current');
+  });
+
+  it('un onglet cliqué reste allumé jusqu’au prochain geste', async () => {
+    Element.prototype.scrollIntoView = jest.fn();
+    const { container } = wrap();
+    place(container, { parties: -900, tournois: 110, clubs: window.innerHeight * 0.7 });
+    fireEvent.click(tab(/^Tournois/));
+    await scrollTo(1300, 1300 + window.innerHeight);
+    expect(tab(/^Tournois/)).toHaveAttribute('aria-current', 'true');
+    fireEvent.wheel(window);
+    await scrollTo(1300, 1300 + window.innerHeight);
+    expect(tab(/^Clubs/)).toHaveAttribute('aria-current', 'true');
   });
 });
 

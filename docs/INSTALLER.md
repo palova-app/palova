@@ -40,7 +40,8 @@ cd /opt/palova
 sudo bash deploy/installer.sh
 ```
 
-Le script installe Docker s'il manque, pose une dizaine de questions, crée les mots de passe
+Le script installe Docker s'il manque, propose d'ajouter 4 Go de mémoire d'échange sur le disque si
+le serveur en a peu (acceptez), pose une dizaine de questions, crée les mots de passe
 techniques, construit le site (5 à 20 minutes), crée votre compte administrateur et programme la
 sauvegarde de chaque nuit. En cas d'arrêt, relancez-le : vos réponses et vos données sont gardées.
 
@@ -153,7 +154,7 @@ sudo docker compose --env-file .env.prod -f docker-compose.prod.yml logs --tail=
 |---|---|
 | Le navigateur annonce une connexion non sécurisée | L'adresse ne mène pas encore au serveur, ou les ports 80 et 443 sont fermés. Corrigez, attendez quelques minutes, rechargez. |
 | Le site d'un club ne s'ouvre pas, l'accueil si | La ligne `*.<domaine>` manque (partie 2). |
-| La construction s'arrête avec « Killed » ou « out of memory » | Pas assez de mémoire : il en faut 4 Go, échange compris. |
+| La construction s'arrête avec « Killed » ou « out of memory » | Pas assez de mémoire : prévoyez 6 Go, échange compris. Relancez `deploy/installer.sh`, qui propose d'en ajouter. |
 | Aucun mail n'arrive | Les réglages `SMTP_*`, et l'adresse d'expédition, que votre service doit autoriser. |
 | Mot de passe administrateur perdu | « Mot de passe oublié » sur la page de connexion (il faut que les mails marchent). |
 
