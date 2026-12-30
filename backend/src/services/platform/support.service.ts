@@ -6,6 +6,7 @@ import { prisma } from '../../db/prisma';
 import { sendMail } from '../../email/mailer';
 import { PALOVA_BRAND } from '../../email/templates/layout';
 import { buildSupportAckEmail } from '../../email/templates/support';
+import { operatorContactEmail, siteDomain } from '../../utils/operator';
 import { AttachmentRef, attachmentExpiryLabel } from './supportAttachment';
 
 export type SupportCategory = 'BUG' | 'QUESTION' | 'SUGGESTION' | 'BILLING';
@@ -59,7 +60,7 @@ async function createGithubIssue(p: { title: string; body: string; labels: strin
 
 /** Repli : le ticket part par e-mail. Lève `SUPPORT_UNAVAILABLE` si même ça échoue. */
 async function emailFallback(payload: { title: string; body: string }): Promise<null> {
-  const fallbackTo = process.env.SUPPORT_FALLBACK_EMAIL || 'contact@palova.fr';
+  const fallbackTo = process.env.SUPPORT_FALLBACK_EMAIL || operatorContactEmail();
   try {
     await sendMail({ to: fallbackTo, subject: payload.title, text: payload.body });
   } catch (e) {
@@ -122,7 +123,7 @@ export function buildIssuePayload(
     title: `[${meta.label}] ${input.subject} — ${ctx.clubName}`,
     labels: [meta.ghLabel],
     body: [
-      `**Club** : ${ctx.clubName} (${ctx.clubSlug}.palova.fr)`,
+      `**Club** : ${ctx.clubName} (${ctx.clubSlug}.${siteDomain()})`,
       `**Expéditeur** : ${ctx.senderName} (${ctx.senderEmail}) — ${ctx.senderRole}`,
       `**Catégorie** : ${meta.label}`,
       `**Membres actifs** : ${ctx.activeMemberCount ?? '?'}`,

@@ -1,5 +1,7 @@
 # Déploiement de Palova en production
 
+> Ce document décrit **notre** serveur (palova.fr). Pour installer Palova sur le vôtre : [`INSTALLER.md`](INSTALLER.md).
+
 VM Hetzner `203.0.113.20`, dossier `~/palova`. Stack Docker Compose : Caddy (TLS + reverse proxy) + `frontend` (Next.js, port 3000) + `backend` (Express, port 3001) + `postgres` + `redis`. Domaines : `palova.fr` / `*.palova.fr` → frontend, `api.palova.fr` → backend.
 
 ## ⚠️ Règle d'or

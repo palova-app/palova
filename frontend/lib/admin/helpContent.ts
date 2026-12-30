@@ -7,8 +7,9 @@
  *  - `PLATFORM_FAQ` (lib/platform/platformContent.ts) — la vitrine des prospects, sur /faq ;
  *  - la FAQ éditable du club (getClubFaq) — « comment marche NOTRE club », sur /aide.
  *
- * Module PUR : aucun import applicatif, testable seul.
+ * Module PUR : un seul import, celui qui dit à qui appartient cette installation.
  */
+import { SELF_HOSTED, SITE_DOMAIN } from '../platform/operator';
 
 export type HelpRole = 'owner' | 'admin' | 'staff' | 'coach' | 'referee' | 'player';
 
@@ -107,7 +108,7 @@ export function canFollowLink(entry: HelpEntry, viewer: 'OWNER' | 'ADMIN' | 'STA
  * des pages autonomes (Promotions, Annonces, Partenaires, Emails, Messages, Matchs) — les liens
  * `?tab=` restent valides, ils atterrissent simplement sur la page sans onglet.
  */
-export const HELP_ENTRIES: HelpEntry[] = [
+const ALL_ENTRIES: HelpEntry[] = [
   // ── Démarrer & rôles ───────────────────────────────────────────────────────
   {
     id: 'palova-cest-quoi',
@@ -124,7 +125,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     category: 'Démarrer & rôles',
     question: 'Gérant, admin, staff : qui voit quoi ?',
     answer:
-      'Le **gérant** est créé avec le club et ne peut être ni supprimé ni rétrogradé : il a tous les droits, dont le compte bancaire (**Paiement en ligne**) et le relevé **Frais Palova**.\n\n'
+      'Le **gérant** est créé avec le club et ne peut être ni supprimé ni rétrogradé : il a tous les droits, dont le compte bancaire (**Paiement en ligne**)' + (SELF_HOSTED ? '' : ' et le relevé **Frais Palova**') + '.\n\n'
       + 'L’**admin** gère la structure du club : réglages, ressources, offres, comptabilité, contenu légal, signalements, et il nomme le staff.\n\n'
       + 'Le **staff** tient le quotidien — planning, caisse, réservations, membres, tournois, events, page club, communication. '
       + 'Les pages réservées aux admins ne lui sont même pas affichées dans la barre de gauche.',
@@ -180,7 +181,7 @@ export const HELP_ENTRIES: HelpEntry[] = [
     category: 'Démarrer & rôles',
     question: 'D’où vient l’adresse du site de mon club ?',
     answer:
-      'Chaque club a son sous-domaine — `votreclub.palova.fr` — choisi à la création. C’est l’adresse que voient vos adhérents, et celle du back-office (`votreclub.palova.fr/admin`).\n\n'
+      `Chaque club a son sous-domaine — \`votreclub.${SITE_DOMAIN}\` — choisi à la création. C’est l’adresse que voient vos adhérents, et celle du back-office (\`votreclub.${SITE_DOMAIN}/admin\`).\n\n`
       + 'En changer se demande à Palova : l’ancienne adresse reste **définitivement valide** et redirige vers la nouvelle, pour ne casser aucun lien déjà partagé.',
     roles: ['admin'],
   },
@@ -1123,3 +1124,8 @@ export const HELP_ENTRIES: HelpEntry[] = [
     link: { href: '/admin/support?tab=ecrire', label: 'Nous écrire' },
   },
 ];
+
+/** « Combien coûte Palova ? » décrit NOTRE offre : retirée d'une installation tierce. */
+export const HELP_ENTRIES: HelpEntry[] = SELF_HOSTED
+  ? ALL_ENTRIES.filter((e) => e.id !== 'paliers-palova')
+  : ALL_ENTRIES;

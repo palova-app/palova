@@ -24,12 +24,14 @@ async function main() {
   if (process.env.NODE_ENV === 'production' && !process.env.SUPERADMIN_PASSWORD) {
     throw new Error('SUPERADMIN_PASSWORD doit être défini pour seeder en production (compte super-admin).');
   }
+  // Adresse du super-admin : SUPERADMIN_EMAIL sur une installation tierce, la nôtre sinon.
+  const superEmail = (process.env.SUPERADMIN_EMAIL || 'super@palova.fr').trim().toLowerCase();
   const superPassword = await bcrypt.hash(process.env.SUPERADMIN_PASSWORD ?? 'password123', 10);
   await prisma.user.upsert({
-    where: { email: 'super@palova.fr' },
+    where: { email: superEmail },
     update: { isSuperAdmin: true, password: superPassword, emailVerified: true, preferredSportId: padel.id },
     create: {
-      email: 'super@palova.fr',
+      email: superEmail,
       password: superPassword,
       firstName: 'Super',
       lastName: 'Admin',

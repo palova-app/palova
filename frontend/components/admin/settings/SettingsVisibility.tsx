@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SITE_DOMAIN } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS, inkOn } from '@/lib/theme/theme';
 import { missingLegalFields, LEGAL_SOCLE_LABELS } from '@/lib/club/legalSocle';
@@ -162,7 +163,7 @@ export function SettingsVisibility({ club, set, onTogglePublish }: SettingsTabPr
             title="Publier mes tournois dans le calendrier national Palova"
             description="Vos tournois publiés s’ouvrent aux joueurs des autres clubs, qui pourront s’y inscrire." />
           <SwitchRow checked={club.listOpenMatchesNationally ?? false} onChange={(v) => set('listOpenMatchesNationally', v)}
-            title="Publier mes parties ouvertes sur palova.fr"
+            title={`Publier mes parties ouvertes sur ${SITE_DOMAIN}`}
             description="Vos parties qui cherchent des joueurs sont proposées au-delà de vos adhérents." />
         </div>
       </div>
@@ -173,7 +174,7 @@ export function SettingsVisibility({ club, set, onTogglePublish }: SettingsTabPr
           du site » : ce n'est pas un état du site, c'est une préférence d'affichage. */}
       <div style={card}>
         <h2 style={h2}>Palova sur votre site</h2>
-        <p style={hint}>Affiche le rond Palova dans votre barre, l&apos;entrée « Palova » du menu, la signature « Propulsé par Palova » et les autres clubs de vos joueurs. Décoché, votre site ne parle que de vous — vos joueurs peuvent toujours ouvrir palova.fr par eux-mêmes.</p>
+        <p style={hint}>Affiche le rond Palova dans votre barre, l&apos;entrée « Palova » du menu, la signature « Propulsé par Palova » et les autres clubs de vos joueurs. Décoché, votre site ne parle que de vous — vos joueurs peuvent toujours ouvrir {SITE_DOMAIN} par eux-mêmes.</p>
         <SwitchRow checked={club.showPlatformLinks} onChange={(v) => set('showPlatformLinks', v)} title="Renvoyer mes visiteurs vers Palova" />
         {/* Sous-réglage : n'a de sens QUE mur fermé — portes ouvertes, Mon agenda montre déjà
             tous les clubs et porte son propre rappel avec un bouton. L'afficher tout le temps

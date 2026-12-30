@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { useAuth, logout } from '@/lib/hooks/useAuth';
 import { useClub } from '@/lib/club/ClubProvider';
 import { api, assetUrl } from '@/lib/api';
+import { SELF_HOSTED } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS, NAV_TINTS, inkOn, tintInk } from '@/lib/theme/theme';
 import { ThemeToggle } from '@/components/ui/atoms';
@@ -248,7 +249,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         : []),
       // Réservé aux admins : « Frais Palova » (/admin/billing, relevé des frais de réservation en
       // ligne) répond 403 au staff (requireClubMember('ADMIN')).
-      ...(isClubAdmin(role)
+      // Absente d'une installation tierce : ces frais n'y existent pas (backend `platformFee.ts`).
+      ...(isClubAdmin(role) && !SELF_HOSTED
         ? [{ href: '/admin/billing', label: 'Frais Palova', icon: 'wallet' } as NavItem]
         : []),
     ] },

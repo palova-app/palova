@@ -1,6 +1,8 @@
 # Stack de production Palova — tout sur une seule VM.
 # Lancement : docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
 # Variables secrètes attendues dans .env.prod (cf. .env.prod.example).
+# Installation sur un autre serveur et un autre domaine : docs/INSTALLER.md. Tout se règle dans
+# .env.prod (PALOVA_DOMAIN en tête) ; SANS ces réglages, ce fichier décrit palova.fr.
 
 # Rotation des logs : borne l'espace disque consommé par les logs de chaque conteneur.
 x-logging: &default-logging
@@ -59,8 +61,15 @@ services:
       # ouvre aussi le compte gérant — cf. .env.preprod.example.
       DEMO_PLAYER_PASSWORD: ${DEMO_PLAYER_PASSWORD:-}
       # Multi-domaines : la 1re entrée est la racine CANONIQUE (emails, fallback).
-      FRONTEND_ROOT_DOMAINS: palova.fr,palova.app
-      FRONTEND_URL: https://palova.fr
+      FRONTEND_ROOT_DOMAINS: ${PALOVA_DOMAIN:-palova.fr,palova.app}
+      FRONTEND_URL: https://${PALOVA_DOMAIN:-palova.fr}
+      # Installation tierce : qui l'exploite (cf. backend/src/utils/operator.ts).
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      OPERATOR_CONTACT_EMAIL: ${OPERATOR_CONTACT_EMAIL:-}
+      OPERATOR_HOSTING: ${OPERATOR_HOSTING:-}
+      # Compte super-admin, lus par `npm run db:seed` seulement.
+      SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
       NODE_ENV: production
       PORT: "3001"
       SMTP_HOST: ${SMTP_HOST}
@@ -126,10 +135,10 @@ services:
       context: ./frontend
       args:
         # API partagée sur .fr (auth Bearer → cross-origin OK depuis .app).
-        NEXT_PUBLIC_API_URL: https://api.palova.fr
+        NEXT_PUBLIC_API_URL: https://api.${PALOVA_DOMAIN:-palova.fr}
         # Multi-domaines : 1re entrée = racine canonique. Le domaine de cookie est
         # désormais calculé au runtime selon l'hôte visité (plus de COOKIE_DOMAIN).
-        NEXT_PUBLIC_ROOT_DOMAINS: palova.fr,palova.app
+        NEXT_PUBLIC_ROOT_DOMAINS: ${PALOVA_DOMAIN:-palova.fr,palova.app}
         # Clé publique Stripe — GELÉE au build (NEXT_PUBLIC_*) → rebuild front obligatoire si elle change.
         NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
         # DSN GlitchTip front — gelé au build (comme la clé Stripe). Rebuild si changé.
@@ -137,6 +146,11 @@ services:
         # Google Analytics 4 — ID de mesure (G-XXXX), gelé au build (NEXT_PUBLIC_*).
         # Absent → aucune mesure d'audience, aucune bannière cookie.
         NEXT_PUBLIC_GA_ID: ${NEXT_PUBLIC_GA_ID}
+        # Installation tierce : nom, contact et lien « Code source » affichés par le site.
+        # Gelés au build, comme les autres (cf. frontend/lib/platform/operator.ts).
+        NEXT_PUBLIC_OPERATOR_NAME: ${OPERATOR_NAME:-}
+        NEXT_PUBLIC_OPERATOR_CONTACT_EMAIL: ${OPERATOR_CONTACT_EMAIL:-}
+        NEXT_PUBLIC_SOURCE_CODE_URL: ${SOURCE_CODE_URL:-}
     restart: unless-stopped
     logging: *default-logging
     environment:
@@ -156,6 +170,9 @@ services:
       # requête dans proxy.ts, donc pas de rebuild pour l'activer. Absent = verrou d'avant à
       # l'identique (Basic Auth), comme SITE_USER/SITE_PASS.
       INVITE_COOKIE_SECRET: ${INVITE_COOKIE_SECRET:-}
+    volumes:
+      # Textes légaux de l'exploitant (mentions, CGU…), relus à chaque visite. Ignorés sur palova.fr.
+      - ./exploitant:/app/exploitant:ro
     depends_on:
       backend:
         condition: service_healthy
@@ -164,6 +181,13 @@ services:
     image: caddy:2
     restart: unless-stopped
     logging: *default-logging
+    # Lues par le Caddyfile. ⚠️ Les replis redonnent mot pour mot les adresses de palova.fr.
+    environment:
+      PALOVA_ACME_EMAIL: ${ACME_EMAIL:-admin@palova.fr}
+      PALOVA_SITE: ${PALOVA_DOMAIN:-palova.fr, palova.app}
+      PALOVA_API: api.${PALOVA_DOMAIN:-palova.fr}
+      PALOVA_CLUBS: "*.${PALOVA_DOMAIN:-palova.fr, *.palova.app}"
+      PALOVA_CADDY_OPTIONS: ${CADDY_OPTIONS:-}
     ports:
       - "80:80"
       - "443:443"

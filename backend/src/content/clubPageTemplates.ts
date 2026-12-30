@@ -1,4 +1,5 @@
 import { ClubPageKind } from '@prisma/client';
+import { isSelfHosted, operatorContactEmail, operatorHosting, operatorName, siteDomain } from '../utils/operator';
 
 /**
  * Modèles Palova pré-remplis pour les pages légales/commerciales d'un club.
@@ -33,11 +34,13 @@ export const TEMPLATE_CLUB_SELECT = {
   mediatorName: true, mediatorUrl: true,
 } satisfies Record<keyof TemplateClubContext, true>;
 
-/** Hébergeur du site (commun à tous les clubs) — injecté dans les mentions légales. */
+/** Hébergeur du site (commun à tous les clubs) — injecté dans les mentions légales. Sur une
+ *  installation tierce, c'est l'exploitant du serveur, jamais nous (cf. `utils/operator.ts`).
+ *  Getters : lu à chaque rendu, pas figé à l'import. */
 export const HOSTING_PROVIDER = {
-  name: 'Palova',
-  detail: 'Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Allemagne',
-  site: 'https://palova.fr',
+  get name() { return operatorName(); },
+  get detail() { return operatorHosting(); },
+  get site() { return `https://${siteDomain()}`; },
 };
 
 const TODO = '**[à compléter]**';
@@ -77,6 +80,8 @@ function renderCgv(club: TemplateClubContext): string {
   const mediator = club.mediatorName?.trim()
     ? `**${club.mediatorName.trim()}**${club.mediatorUrl?.trim() ? ` — ${club.mediatorUrl.trim()}` : ''}`
     : TODO;
+  // Les frais de réservation en ligne n'existent que sur palova.fr (cf. `platformFee.ts`).
+  const fees = !isSelfHosted();
   return `# Conditions générales de vente
 
 Les présentes conditions générales de vente (CGV) régissent les réservations et achats effectués auprès de **${merchant}**, exploitant le club **${club.name}**.
@@ -89,13 +94,13 @@ Les prix sont indiqués en euros, toutes taxes comprises. Le club peut faire év
 
 ## 3. Réservation et paiement
 La réservation est confirmée après validation et, le cas échéant, paiement en ligne sécurisé via Stripe. Le paiement sur place reste possible selon les modalités du club.
-
+${fees ? `
 En cas de paiement en ligne, des **frais de réservation en ligne** peuvent s'ajouter au prix du club. Ils font partie du prix payé au club, qui en reverse le montant à la plateforme Palova au titre du service de réservation en ligne. Leur montant et le prix total sont affichés avant le paiement. Aucun frais ne s'applique au paiement sur place.
-
+` : ''}
 ## 4. Annulation et remboursement
 Les conditions et délais d'annulation, ainsi que les modalités de remboursement, sont précisés dans la fiche de réservation et dans la FAQ du club. Les conditions d'annulation applicables sont celles affichées au moment de la réservation.
 
-Les frais de réservation en ligne ne sont pas remboursés lorsque le client annule lui-même une réservation ou une inscription ; ils sont remboursés s'il quitte une partie ouverte qu'il avait rejointe et que sa place lui est remboursée, ou si le club annule ou rembourse intégralement la prestation. Tout remboursement est effectué sur le moyen de paiement utilisé pour le paiement initial.
+${fees ? `Les frais de réservation en ligne ne sont pas remboursés lorsque le client annule lui-même une réservation ou une inscription ; ils sont remboursés s'il quitte une partie ouverte qu'il avait rejointe et que sa place lui est remboursée, ou si le club annule ou rembourse intégralement la prestation. ` : ''}Tout remboursement est effectué sur le moyen de paiement utilisé pour le paiement initial.
 
 ## 5. Droit de rétractation
 Pour une réservation de terrain, une inscription à un tournoi ou un événement (prestation de
@@ -121,11 +126,11 @@ relève le club : ${mediator}.
 Le site du club est fourni par la plateforme **Palova**, qui agit comme prestataire technique.
 Le contrat de vente est conclu entre le client et **${merchant}**, seul vendeur des prestations
 décrites aux présentes : Palova n'est pas partie au contrat et n'encaisse pas les paiements, qui
-sont versés directement au club via son compte Stripe ; seuls les éventuels frais de réservation
-en ligne sont retenus par Stripe pour le compte de Palova. Les réclamations relatives à une
+sont versés directement au club via son compte Stripe${fees ? ` ; seuls les éventuels frais de réservation
+en ligne sont retenus par Stripe pour le compte de Palova` : ''}. Les réclamations relatives à une
 prestation, à son annulation ou à son remboursement sont à adresser au club. L'utilisation du
 site (compte joueur, messagerie, réservation en ligne) est par ailleurs régie par les
-[conditions générales d'utilisation de la plateforme Palova](https://palova.fr/cgu).
+[conditions générales d'utilisation de la plateforme Palova](https://${siteDomain()}/cgu).
 
 ## Annexe — Formulaire type de rétractation
 *(Formulaire de l'annexe à l'article R221-1 du Code de la consommation. À compléter et à renvoyer
@@ -169,7 +174,7 @@ Votre fiche de joueur est lisible par les autres joueurs connectés à Palova : 
 Vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation et d'opposition. Pour les exercer, contactez-nous à ${contact}.
 
 ## Sous-traitants
-La plateforme technique est fournie par Palova ; les paiements en ligne sont traités par Stripe. Ces prestataires agissent comme sous-traitants au sens du RGPD. L'utilisation de la plateforme elle-même (compte joueur) est décrite dans la [politique de confidentialité de Palova](https://palova.fr/confidentialite).
+La plateforme technique est fournie par ${operatorName()} ; les paiements en ligne sont traités par Stripe. Ces prestataires agissent comme sous-traitants au sens du RGPD. L'utilisation de la plateforme elle-même (compte joueur) est décrite dans la [politique de confidentialité de ${isSelfHosted() ? 'la plateforme' : 'Palova'}](https://${siteDomain()}/confidentialite).
 
 ## Cookies
 Le site utilise des cookies strictement nécessaires à son fonctionnement.
@@ -206,9 +211,9 @@ loi n° 2004-575 du 21 juin 2004 (LCEN), voici les informations de l'hébergeur 
 
 ## Hébergeur
 Le présent site est hébergé par **${HOSTING_PROVIDER.name}** — ${HOSTING_PROVIDER.detail} (${HOSTING_PROVIDER.site}).
-Contact : contact@palova.fr.
+Contact : ${operatorContactEmail()}.
 
-Palova détient les données d'identification de l'exploitant de ce club et les
+${operatorName()} détient les données d'identification de l'exploitant de ce club et les
 communique sur réquisition des autorités compétentes, conformément à la loi.
 `;
 }

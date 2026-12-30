@@ -1,4 +1,5 @@
 import { PlayerHelpEntry } from './types';
+import { siteDomain } from '../../utils/operator';
 import { releasePhrase, quotaPhrase, offPeakPhrase, sportsPhrase } from './format';
 
 export const RESERVER: PlayerHelpEntry[] = [
@@ -7,7 +8,7 @@ export const RESERVER: PlayerHelpEntry[] = [
     category: 'Réserver un terrain',
     question: (ctx) => `Comment réserver un terrain à ${ctx.name} ?`,
     answer: (ctx) =>
-      `Pour réserver à ${ctx.name}, connectez-vous sur ${ctx.slug}.palova.fr (ou depuis l'app Palova), choisissez votre sport, la date et le créneau, puis confirmez. La réservation apparaît aussitôt dans « Mes réservations ».`,
+      `Pour réserver à ${ctx.name}, connectez-vous sur ${ctx.slug}.${siteDomain()} (ou depuis l'app Palova), choisissez votre sport, la date et le créneau, puis confirmez. La réservation apparaît aussitôt dans « Mes réservations ».`,
   },
   {
     id: 'fenetre',

@@ -2,6 +2,7 @@
 import { useState, FormEvent } from 'react';
 import { api } from '@/lib/api';
 import { useFormTimer } from '@/lib/contact/useFormTimer';
+import { CONTACT_EMAIL } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { dangerBanner } from '@/lib/theme/theme';
 import { ContentShell } from '@/components/content/ContentShell';
@@ -36,7 +37,7 @@ export default function ContactPage() {
     } catch {
       // On nomme l'adresse de repli : un envoi qui échoue ne doit pas laisser le prospect sans
       // aucun moyen de nous joindre — c'est exactement le trou que cette page vient boucher.
-      setError('L’envoi a échoué. Réessayez, ou écrivez directement à contact@palova.fr.');
+      setError(`L’envoi a échoué. Réessayez, ou écrivez directement à ${CONTACT_EMAIL}.`);
     } finally {
       setBusy(false);
     }

@@ -3,6 +3,7 @@ import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useClub } from '@/lib/club/ClubProvider';
+import { SELF_HOSTED } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { api, PlatformFeeStatement } from '@/lib/api';
 import { formatCentsEur } from '@/lib/booking/platformFee';
@@ -79,9 +80,11 @@ export default function AdminPlatformFeesPage() {
         Frais Palova
       </h1></AdminPageHeader>
       <p style={{ ...text, margin: '0 0 20px' }}>
+        {SELF_HOSTED ? 'Aucun frais de réservation en ligne ne s’ajoute sur cette installation.' : <>
         Palova est gratuit pour votre club. Quand un joueur paie en ligne, il règle votre prix
         plus 0,10 € de frais de réservation en ligne par place : vous recevez toujours 100 % de
         votre prix. Les paiements au comptoir n&apos;ont aucun frais.
+        </>}
       </p>
 
       <section style={card}>

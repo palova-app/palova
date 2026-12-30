@@ -1,10 +1,13 @@
 # Reverse-proxy + HTTPS automatique (Let's Encrypt) pour Palova.
 # Caddy résout les noms `frontend` / `backend` via le réseau interne Docker.
+# Adresses réglables par l'environnement (docker-compose.prod.yml, depuis PALOVA_DOMAIN dans
+# .env.prod) ; sans réglage, celles de palova.fr :
 # Multi-domaines : palova.fr ET palova.app servent l'app. L'API reste partagée
 # sur api.palova.fr (auth par token Bearer → cross-origin OK), donc PAS de
 # bloc api.palova.app.
 {
-	email admin@palova.fr
+	email {$PALOVA_ACME_EMAIL:admin@palova.fr}
+	{$PALOVA_CADDY_OPTIONS:}
 	# Certificats « à la demande » pour les sous-domaines clubs : Caddy demande au backend
 	# si le domaine est autorisé avant d'émettre un certificat.
 	on_demand_tls {
@@ -37,7 +40,7 @@
 # `app.glitchtip.com` : sans lui, les erreurs survenues dans le NAVIGATEUR ne remontent jamais
 # (seules celles du serveur arrivent). Google : mesure d'audience, chargée après consentement.
 (csp_frontend) {
-	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://api.palova.fr https://api.stripe.com https://google-analytics.com https://*.google-analytics.com https://app.glitchtip.com; frame-src https://js.stripe.com https://hooks.stripe.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self' data:; connect-src 'self' https://{$PALOVA_API:api.palova.fr} https://api.stripe.com https://google-analytics.com https://*.google-analytics.com https://app.glitchtip.com; frame-src https://js.stripe.com https://hooks.stripe.com; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
 }
 
 # Journal d'accès. Motivé par un incident du 2026-08-05 : impossible de répondre à « quelqu'un
@@ -59,7 +62,6 @@
 			roll_keep 14
 			roll_keep_for 336h
 		}
-		format json
 		# Le corps des requêtes n'est jamais journalisé par Caddy ; on ne retire donc que
 		# les en-têtes porteurs de secrets.
 		format filter {
@@ -92,7 +94,7 @@
 
 # Plateforme (apex des deux domaines) → frontend. Un apex ne matche PAS le wildcard
 # *.<domaine>, donc pas de chevauchement : certificat managé classique.
-palova.fr, palova.app {
+{$PALOVA_SITE:palova.fr, palova.app} {
 	import access_log
 	import security_headers
 	import csp_frontend
@@ -116,7 +118,7 @@ palova.fr, palova.app {
 # api.palova.fr matche aussi *.palova.fr, il faut une politique TLS COHÉRENTE avec
 # le wildcard, sinon Caddy mélange « managé » et « on-demand » sur le même nom et
 # refuse le handshake (alert 80).
-api.palova.fr {
+{$PALOVA_API:api.palova.fr} {
 	tls {
 		on_demand
 	}
@@ -130,7 +132,7 @@ api.palova.fr {
 # certificat à la demande. www est volontairement retiré du bloc apex pour qu'il
 # soit géré ici en on_demand (même résultat : il route vers le frontend) et n'entre
 # plus en conflit.
-*.palova.fr, *.palova.app {
+{$PALOVA_CLUBS:*.palova.fr, *.palova.app} {
 	tls {
 		on_demand
 	}

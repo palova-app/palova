@@ -10,6 +10,7 @@ import { CONSENT_EVENT } from '@/lib/consent';
 import { isChromelessRoute } from '@/lib/tournament/markTable';
 import { isDemoClub } from '@/lib/access/demoClub';
 import { showsPlatformDoors } from '@/lib/access/platformDoors';
+import { OPERATOR_NAME, SELF_HOSTED, SOURCE_CODE_URL } from '@/lib/platform/operator';
 
 // Pages où le footer n'a pas sa place (espaces de travail plein écran, écrans d'auth).
 const HIDDEN_PREFIXES = ['/admin', '/superadmin', '/login', '/register'];
@@ -34,6 +35,10 @@ export function Footer() {
   // n'a pas de vrais joueurs ayant accepté quoi que ce soit.
   const doors = showsPlatformDoors(club);
 
+  // ⚠️ « Code source » reste même mur fermé ou en démonstration : c'est une obligation de la
+  // licence (AGPL-3.0), pas une porte vers la plateforme. Cf. `lib/platform/operator.ts`.
+  const source = SOURCE_CODE_URL ? [{ href: SOURCE_CODE_URL, label: 'Code source' }] : [];
+
   // Liens selon le contexte : un club met en avant ses offres, la plateforme ses tarifs.
   const links = slug
     ? [
@@ -41,18 +46,22 @@ export function Footer() {
         // ⚠️ `=== false` : absent (vieux payload, club pas encore chargé) = on garde le lien.
         ...(club?.hasOffersPage === false ? [] : [{ href: '/offres', label: 'Nos offres' }]),
         { href: '/cgv', label: 'CGV' },
-        ...(demo ? [] : [{ href: `https://${CANONICAL_ROOT}/cgu`, label: 'CGU Palova' }]),
+        ...(demo ? [] : [{ href: `https://${CANONICAL_ROOT}/cgu`, label: SELF_HOSTED ? 'CGU de la plateforme' : 'CGU Palova' }]),
         { href: '/mentions-legales', label: 'Mentions légales' },
         { href: '/confidentialite', label: 'Confidentialité' },
+        ...source,
       ]
     : [
-        { href: '/pour-les-clubs', label: 'Pour les clubs' },
-        { href: '/tarifs', label: 'Tarifs' },
-        { href: '/faq', label: 'FAQ' },
+        ...(SELF_HOSTED ? [] : [
+          { href: '/pour-les-clubs', label: 'Pour les clubs' },
+          { href: '/tarifs', label: 'Tarifs' },
+          { href: '/faq', label: 'FAQ' },
+        ]),
         { href: '/cgu', label: 'CGU' },
         { href: '/cgv', label: 'CGV' },
         { href: '/mentions-legales', label: 'Mentions légales' },
         { href: '/confidentialite', label: 'Confidentialité' },
+        ...source,
       ];
 
   return (
@@ -91,7 +100,7 @@ export function Footer() {
               </>
             )
           ) : (
-            <>© {new Date().getFullYear()} Palova</>
+            <>© {new Date().getFullYear()} {OPERATOR_NAME}</>
           )}
         </div>
       </div>

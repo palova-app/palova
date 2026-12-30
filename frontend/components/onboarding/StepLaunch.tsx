@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api, ClubAdminDetail } from '@/lib/api';
+import { SELF_HOSTED, SITE_DOMAIN } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS, inkOn } from '@/lib/theme/theme';
 import { clubUrl } from '@/lib/access/clubUrl';
@@ -144,7 +145,7 @@ export function StepLaunch({ club, preview, clubId, token, onPatched, onFinished
       </div>
 
       <div style={{ marginTop: 18, display: 'inline-flex', alignItems: 'center', gap: 10, background: WIZ.card, border: `1px solid ${WIZ.line}`, borderRadius: 24, padding: '9px 18px' }}>
-        <span style={{ color: accent, fontFamily: th.fontUI, fontSize: 13.5, fontWeight: 700 }}>{club.slug}.palova.fr</span>
+        <span style={{ color: accent, fontFamily: th.fontUI, fontSize: 13.5, fontWeight: 700 }}>{club.slug}.{SITE_DOMAIN}</span>
         <button type="button" onClick={copy} style={{ background: 'transparent', border: 'none', borderLeft: `1px solid ${WIZ.line}`, paddingLeft: 10, color: WIZ.mute, fontFamily: th.fontUI, fontSize: 12, cursor: 'pointer' }}>
           <span aria-live="polite">{copied ? 'Copié ✓' : '📋 Copier'}</span>
         </button>
@@ -200,7 +201,7 @@ export function StepLaunch({ club, preview, clubId, token, onPatched, onFinished
 
       <p style={{ margin: '18px auto 0', maxWidth: 520, color: WIZ.mute, fontFamily: th.fontUI, fontSize: 12.5, lineHeight: 1.55 }}>
         Invitez votre équipe : nommez des admins ou du staff depuis la page Membres. Le staff gère
-        le quotidien (planning, caisse) mais ne voit ni les frais Palova ni ce guide.
+        le quotidien (planning, caisse) mais ne voit {SELF_HOSTED ? 'pas' : 'ni les frais Palova ni'} ce guide.
       </p>
 
       <div style={{ marginTop: 30, display: 'flex', justifyContent: 'center', opacity: 0.95 }}>

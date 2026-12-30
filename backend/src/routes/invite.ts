@@ -7,6 +7,7 @@ import { managerAccessFor } from '../services/prospect/managerAccess';
 import { inviteLinks } from '../services/prospect/inviteLinks';
 import { signToken } from '../utils/token';
 import { issueSession } from '../utils/sessionCookie';
+import { operatorContactEmail } from '../utils/operator';
 
 // Routes PUBLIQUES de la campagne de prospection : un prospect n'a pas de compte.
 // Montées avant les routeurs authentifiés, comme /api/unsubscribe.
@@ -28,7 +29,7 @@ const page = (title: string, body: string) =>
   `<p style="line-height:1.6;color:#5d6675;margin:12px 0 0;">${body}</p>` +
   `<p style="line-height:1.6;color:#9aa2b0;font-size:13px;margin:28px 0 0;border-top:1px solid #edeff3;padding-top:18px;">` +
   `Palova — logiciel de réservation pour les clubs de padel et de sports de raquette.<br>` +
-  `Une question&nbsp;? <a href="mailto:contact@palova.fr" style="color:#4d7fc4;">contact@palova.fr</a></p>` +
+  `Une question&nbsp;? <a href="mailto:${operatorContactEmail()}" style="color:#4d7fc4;">${operatorContactEmail()}</a></p>` +
   `</body></html>`;
 
 // Appelée par `frontend/proxy.ts` à la PREMIÈRE visite d'un navigateur (ensuite le cookie

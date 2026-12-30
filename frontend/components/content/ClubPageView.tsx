@@ -55,7 +55,7 @@ export function ClubPageView({ pageKind, platformBody, emptyFallback }: {
   return (
     <>
       {state.kind === 'club' && state.isFallback && (
-        state.body.includes('Palova détient les données') ? (
+        state.body.includes('détient les données d\'identification') ? (
           <p style={{ background: th.surface2, border: `1px solid ${th.line}`, borderRadius: 10,
             padding: '8px 12px', fontSize: 12.5, color: th.textMute, margin: '0 0 14px' }}>
             Ce club n&apos;a pas encore publié cette page — informations de l&apos;hébergeur ci-dessous.

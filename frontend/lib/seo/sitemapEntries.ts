@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import type { Tournament, ClubEvent } from '../api';
 import { isOpenToEveryone } from '../access/openPaths';
+import { SELF_HOSTED } from '../platform/operator';
 import { TOPIC_PAGES, topicPath } from '../club/topicPages';
 
 /** Pages statiques d'un club (pures — indépendantes des données du club). */
@@ -29,6 +30,10 @@ export function clubDynamicEntries(host: string, tournaments: Tournament[], even
  */
 export function platformEntries(host: string, closed = false): MetadataRoute.Sitemap {
   const base = `https://${host}`;
+  if (SELF_HOSTED) {
+    return ['/', '/cgu', '/cgv', '/mentions-legales', '/confidentialite']
+      .map((path) => ({ url: `${base}${path}`, priority: path === '/' ? 1 : 0.2 }));
+  }
   const entries = [
     // Pas de `/` : sans session il renvoie vers la présentation (cf. `lib/access/platformHome.ts`),
     // qui est donc la page d'entrée du site pour un moteur de recherche.

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useClub } from '@/lib/club/ClubProvider';
 import { api } from '@/lib/api';
+import { SELF_HOSTED } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS } from '@/lib/theme/theme';
 import { Logotype, ThemeToggle } from '@/components/ui/atoms';
@@ -74,7 +75,8 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
     { href: '/superadmin',           label: 'Tableau de bord', icon: 'grid' },
     { href: '/superadmin/clubs',     label: 'Clubs',           icon: 'indoor' },
     { href: '/superadmin/stats',     label: 'Statistiques',    icon: 'chart' },
-    { href: '/superadmin/prospection', label: 'Prospection',   icon: 'send' },
+    // Nos lettres de prospection : sans objet (et sans envoi possible) sur une installation tierce.
+    ...(SELF_HOSTED ? [] : [{ href: '/superadmin/prospection', label: 'Prospection', icon: 'send' } as LinkItem]),
     { href: '/superadmin/moderation', label: 'Modération',     icon: 'flag', badge: openReportCount },
     { href: '/superadmin/sports',    label: 'Sports',          icon: 'trophy' },
     { href: '/superadmin/classement-fft', label: 'Classement FFT', icon: 'cup' },

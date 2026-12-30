@@ -1,5 +1,6 @@
 import type { Sex } from '@prisma/client';
 import { sendMail } from '../../email/mailer';
+import { operatorContactEmail } from '../../utils/operator';
 import { FftRankingService } from './fftRanking.service';
 import { publicationFor, monthOf, daysSince, nextMonth } from './fftCalendar';
 import { parseFftRankingPdf } from './pdfRanking';
@@ -87,7 +88,7 @@ export class FftAutoFetch {
     // UN seul email par mois : la tâche retente chaque jour, elle n'écrit pas chaque jour.
     if (missing.length && age >= FFT_ALERT_AFTER_DAYS && !(await this.svc.alertAlreadySent(month))) {
       await this.mail({
-        to: process.env.PLATFORM_ALERT_EMAIL || 'contact@palova.fr',
+        to: process.env.PLATFORM_ALERT_EMAIL || operatorContactEmail(),
         subject: `Classement FFT de ${month} : pas encore chargé`,
         text: [
           `Le classement FFT de ${month} devait sortir le ${pub.date}${pub.official ? '' : ' (date estimée)'} et n'est toujours pas chargé.`,

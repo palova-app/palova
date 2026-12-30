@@ -54,6 +54,11 @@ License: **[AGPL-3.0](LICENSE)** · Contributions: see [CONTRIBUTING.md](CONTRIB
 - **Tests:** Jest on both sides (~960 test files), Playwright end-to-end journeys — `e2e/`
 - **Deployment:** Docker Compose + Caddy on a single small VM — `docker-compose.prod.yml`, `deploy/`
 
+## Install it for your club
+
+One Ubuntu server, one domain, one command: **[installation guide](docs/INSTALLER.md)** (in French).
+It covers DNS, the guided installer, the first club, e-mail, optional Stripe, backups and updates.
+
 ## Quick start (development)
 
 Requirements: Docker, Node.js 22+.
@@ -64,10 +69,10 @@ docker compose up -d
 
 # 2. Backend (http://localhost:3001)
 cd backend
-cp ../.env.prod.example .env      # then adapt: DATABASE_URL, REDIS_URL, JWT secret…
+cp .env.example .env              # ready to use with the containers above
 npm install
 npx prisma migrate deploy && npx prisma generate
-npm run db:seed                   # optional demo data
+npm run db:seed                   # demo club; sign in with test@palova.fr / password123
 npm run dev
 
 # 3. Frontend (http://localhost:3000), in another terminal
@@ -111,7 +116,8 @@ club, back-office complet, super-admin et démos personnalisées.
 À voir en ligne : [la démo](https://demo.palova.fr), ouverte à tous sans inscription (espace gérant en lecture seule), et [la présentation de Palova](https://palova.fr/pour-les-clubs).
 
 - Licence : **[AGPL-3.0](LICENSE)**. Une licence commerciale est possible pour qui ne peut pas publier ses modifications.
-- Démarrage : voir *Quick start* ci-dessus.
+- **Installer Palova sur votre serveur : [le guide](docs/INSTALLER.md)** (un serveur, un domaine, une commande).
+- Développer : voir *Quick start* ci-dessus.
 - Avant de coder : lire [`CLAUDE.md`](CLAUDE.md) et le fichier du domaine dans [`docs/fonctionnalites/`](docs/fonctionnalites/).
 - **Version bêta** : une démo est en ligne, mais aucun club ne l’utilise encore au quotidien, et le paiement en ligne n’a été essayé qu’avec les clés de test de Stripe.
 - **Nous cherchons 2 ou 3 clubs pilotes** : c’est gratuit, et nous montons votre club avec vous. [Présentez-nous votre club](https://palova.fr/pour-les-clubs#pilote).

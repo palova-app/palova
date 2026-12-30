@@ -16,6 +16,10 @@ out/
 .env.prod
 .env.preprod
 
+# Textes légaux de l'exploitant d'une installation : à lui, jamais dans le dépôt
+/exploitant/*
+!/exploitant/LISEZMOI.md
+
 # Logs
 logs/
 *.log

@@ -12,12 +12,16 @@
  *
  * ⚠️ Miroir client : `frontend/lib/booking/platformFee.ts`, gardé aligné par un test qui LIT
  * ce fichier. Toucher l'un = toucher l'autre dans le même commit.
+ *
+ * ⚠️ Sans effet sur une installation tierce : le relevé et les factures sont émis à NOTRE nom
+ * (`platformFeeInvoice.service.ts`), et les textes légaux de ces frais sont les nôtres.
  */
+import { isSelfHosted } from '../../utils/operator';
 
 export const PLATFORM_FEE_PER_PLACE_CENTS = 10;
 
 export function isPlatformFeeEnabled(): boolean {
-  return process.env.PLATFORM_FEE_ENABLED === '1';
+  return process.env.PLATFORM_FEE_ENABLED === '1' && !isSelfHosted();
 }
 
 /** Frais pour `places` places, interrupteur compris (0 s'il est éteint). */

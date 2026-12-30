@@ -27,7 +27,9 @@ RUN mkdir -p /usr/share/fonts/truetype/geist \
   && fc-cache -f
 
 # Génère le client Prisma puis compile TypeScript → dist/
-RUN npx prisma generate && npm run build
+# Node plafonne sa mémoire à la moitié de celle de la machine ; la construction en demande près de
+# 2 Go et s'arrêterait sur un petit serveur, même avec de la mémoire d'échange. Construction seulement.
+RUN npx prisma generate && NODE_OPTIONS=--max-old-space-size=3072 npm run build
 
 ENV NODE_ENV=production
 EXPOSE 3001

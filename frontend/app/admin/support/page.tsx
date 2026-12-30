@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, type PublicClubFaq, type SupportTicketCategory } from '@/lib/api';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useClub } from '@/lib/club/ClubProvider';
+import { CONTACT_EMAIL } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { inkOn } from '@/lib/theme/theme';
 import { PillTabs } from '@/components/ui/atoms';
@@ -43,7 +44,7 @@ const CATEGORIES: { key: SupportTicketCategory; label: string }[] = [
 const ERRORS: Record<string, string> = {
   RATE_LIMITED: 'Vous avez envoyé beaucoup de demandes — réessayez dans une heure.',
   VALIDATION_ERROR: 'Vérifiez le sujet (3 caractères min.) et la description (10 caractères min.).',
-  SUPPORT_UNAVAILABLE: "Impossible d'envoyer votre demande. Réessayez, ou écrivez-nous à contact@palova.fr.",
+  SUPPORT_UNAVAILABLE: `Impossible d'envoyer votre demande. Réessayez, ou écrivez-nous à ${CONTACT_EMAIL}.`,
 };
 
 export default function AdminSupportPage() {

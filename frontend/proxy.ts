@@ -8,6 +8,7 @@ import { INVITE_COOKIE, INVITE_MAX_AGE, inviteOpens, scopeForDemo, signInviteCoo
 import { inviteDecision, isAuthDoor, isOpenToAll } from './lib/access/inviteGate';
 import { isLegalPage, isSocialCrawler } from './lib/access/crawlers';
 import { isOpenToEveryone } from './lib/access/openPaths';
+import { isPalovaOfferPage } from './lib/platform/operator';
 import { TOKEN_COOKIE, SESSION_COOKIE, AUTH_HINT_COOKIE } from './lib/access/roots';
 import { legacyUpgrade } from './lib/session/legacySession';
 
@@ -178,6 +179,13 @@ export async function proxy(request: NextRequest) {
         headers: { 'WWW-Authenticate': 'Basic realm="palova", charset="UTF-8"' },
       });
     }
+  }
+
+  // Installation tierce : nos pages de présentation et de tarifs n'y ont pas de sens.
+  if (isPalovaOfferPage(slug, url.pathname)) {
+    const to = url.clone();
+    to.pathname = '/';
+    return NextResponse.redirect(to);
   }
 
   // Session : le cookie HttpOnly `pv_session`, ou un ancien `token` écrit par l'ancien site,

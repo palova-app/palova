@@ -3,6 +3,7 @@ import { useState, useEffect, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, AuthResponse, MyProfile, Sport } from '@/lib/api';
 import { siretIsValidFormat } from '@/lib/platform/siret';
+import { SELF_HOSTED } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { dangerBanner } from '@/lib/theme/theme';
 import { setClubContext } from '@/lib/session/session';
@@ -155,7 +156,7 @@ export function NewClubForm() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <PlanProof />
+          {!SELF_HOSTED && <PlanProof />}
           {error && (
             <div style={dangerBanner(th)}>{error}</div>
           )}

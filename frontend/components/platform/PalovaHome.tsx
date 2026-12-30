@@ -13,6 +13,7 @@ import { ProfileMenu } from '@/components/layout/ProfileMenu';
 import { HERO_GRADIENT, HERO_INK, HERO_INK_MUTED } from '@/components/agenda/AgendaHero';
 import { FranceDotsMap } from '@/components/platform/FranceDotsMap';
 import { ClubPitch } from '@/components/platform/ClubPitch';
+import { SELF_HOSTED } from '@/lib/platform/operator';
 import { DiscoverSections } from '@/components/platform/home/DiscoverSections';
 import { HomeHero } from '@/components/platform/home/HomeHero';
 import { HomeAgenda } from '@/components/platform/home/HomeAgenda';
@@ -157,7 +158,7 @@ export function PalovaHome() {
           </div>
         ) : (
           <>
-            <ClubPitch />
+            {!SELF_HOSTED && <ClubPitch />}
             {/* Outro de marque (les liens légaux vivent dans le Footer global du layout) */}
             <div style={{ marginTop: 52, padding: '0 20px', textAlign: 'center' }}>
               <div style={{ display: 'flex', justifyContent: 'center' }}><Logotype size={22} /></div>

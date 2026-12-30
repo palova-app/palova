@@ -2,6 +2,7 @@
 import { ReactNode } from 'react';
 import { assetUrl } from '@/lib/api';
 import { HERO_GRADIENT, HERO_INK, HERO_INK_MUTED } from '@/components/agenda/AgendaHero';
+import { SITE_DOMAIN } from '@/lib/platform/operator';
 import { inkOn } from '@/lib/theme/theme';
 import { PreviewState, pluralNoun } from '@/lib/admin/onboarding';
 
@@ -42,7 +43,7 @@ export function LivePhonePreview({ preview }: { preview: PreviewState }) {
             )}
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 13.5, fontWeight: 800, color: HERO_INK, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{preview.name}</div>
-              <div style={{ fontSize: 9.5, color: HERO_INK_MUTED }}>{preview.slug}.palova.fr</div>
+              <div style={{ fontSize: 9.5, color: HERO_INK_MUTED }}>{preview.slug}.{SITE_DOMAIN}</div>
             </div>
           </div>
           <div style={{ marginTop: 11, background: 'rgba(255,255,255,.55)', borderRadius: 9, padding: '7px 9px', fontSize: 10, color: HERO_INK, fontWeight: 700 }}>
