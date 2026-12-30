@@ -335,6 +335,8 @@ model Sport {
 }
 
 model Club {
+  accessConfig ClubAccessConfig?
+  accessGrants AccessGrant[]
   tasks ClubTask[]
   waitlistPolicy Json? @map("waitlist_policy")
   waitlistRequests WaitlistRequest[]
@@ -1133,6 +1135,7 @@ model ClubMember {
 }
 
 model Reservation {
+  accessGrant AccessGrant?
   waitlistRequestId String? @unique @map("waitlist_request_id")
   waitlistRequest WaitlistRequest? @relation("WaitlistHold", fields: [waitlistRequestId], references: [id], onDelete: SetNull)
   waitlistCandidates WaitlistRequest[] @relation("WaitlistTargetMatch")
@@ -2971,4 +2974,53 @@ model PlatformFeeInvoice {
 
   @@unique([clubId, month])
   @@map("platform_fee_invoices")
+}
+
+/// Code de porte : réglage du club. À part de `Club` parce qu'elle porte des secrets, qu'une
+/// lecture large du club ne doit jamais emporter.
+model ClubAccessConfig {
+  clubId             String   @id @map("club_id")
+  /// 'NONE' | 'STATIC' (code fixe du club) | 'NEOP' (un code par réservation)
+  mode               String   @default("NONE")
+  neopLogin          String?  @map("neop_login")
+  neopPasswordSealed String?  @map("neop_password_sealed")
+  staticCodeSealed   String?  @map("static_code_sealed")
+  /// Porte ouverte par défaut ; `courtAreas` = exceptions { [resourceId]: areaId }.
+  defaultAreaId      String?  @map("default_area_id")
+  courtAreas         Json     @default("{}") @map("court_areas")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@map("club_access_configs")
+}
+
+/// Accès posé sur la serrure pour UNE réservation. États : 'PENDING_CODE' | 'ACTIVE' | 'FAILED' |
+/// 'REVOKED' | 'REVOKE_FAILED'. Cf. services/access/accessControl.service.ts.
+model AccessGrant {
+  id            String    @id @default(cuid())
+  reservationId String    @unique @map("reservation_id")
+  clubId        String    @map("club_id")
+  status        String    @default("PENDING_CODE")
+  areaId        String?   @map("area_id")
+  externalId    String?   @map("external_id")
+  codeSealed    String?   @map("code_sealed")
+  validFrom     DateTime? @map("valid_from") @db.Timestamptz
+  validTo       DateTime? @map("valid_to") @db.Timestamptz
+  attempts      Int       @default(0)
+  nextAttemptAt DateTime? @map("next_attempt_at") @db.Timestamptz
+  lastError     String?   @map("last_error")
+  /// Le club a créé la réservation sans prévenir les joueurs : pas d'email de code non plus.
+  silent        Boolean   @default(false)
+  /// Un seul traitement à la fois par réservation (l'appel direct et la reprise se croisent).
+  lockedUntil   DateTime? @map("locked_until") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  club        Club        @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([clubId, status])
+  @@map("access_grants")
 }

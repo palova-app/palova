@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ClubLandingPage } from '@/components/platform/landing/ClubLandingPage';
 import { TOPIC_PAGES, topicPath } from '@/lib/club/topicPages';
+import { TWO_WAYS_PATH } from '@/lib/club/twoWays';
 
 jest.mock('@/lib/theme/ThemeProvider', () => ({
   useTheme: () => ({ th: new Proxy({}, { get: () => '' }), mode: 'daylight', toggle: jest.fn(), setMode: jest.fn() }),
@@ -35,7 +36,7 @@ describe('La page vitrine', () => {
   it('aucun lien vers une page fermée', () => {
     const { container } = render(<ClubLandingPage />);
     const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!);
-    const closed = hrefs.filter((h) => !h.startsWith('#') && !['/tarifs', '/contact', ...TOPIC_PAGES.map((t) => topicPath(t.slug))].includes(h) && !h.startsWith('mailto:'));
+    const closed = hrefs.filter((h) => !h.startsWith('#') && ![`http://localhost${TWO_WAYS_PATH}`, '/tarifs', '/contact', ...TOPIC_PAGES.map((t) => topicPath(t.slug))].includes(h) && !h.startsWith('mailto:'));
     expect(closed).toEqual([]);
   });
 

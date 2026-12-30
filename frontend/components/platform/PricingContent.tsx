@@ -4,6 +4,7 @@ import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS } from '@/lib/theme/theme';
 import { Icon, IconName } from '@/components/ui/Icon';
 import { PlatformLink } from '@/components/ui/PlatformLink';
+import { TwoWaysNote } from '@/components/platform/TwoWaysNote';
 import { useClub } from '@/lib/club/ClubProvider';
 import { showsPlatformDoors } from '@/lib/access/platformDoors';
 import { HERO_GRADIENT, HERO_INK, HERO_INK_MUTED } from '@/components/agenda/AgendaHero';
@@ -128,6 +129,9 @@ export function PricingContent() {
           })}
         </div>
       </Section>
+
+      {/* Une porte vers la plateforme, donc soumise au mur du club comme « Créer mon club ». */}
+      {doors && <TwoWaysNote style={{ marginTop: 18 }} />}
 
       {/* ---- Tout inclus ---- */}
       <Section kicker="Sans restriction" title="Tout est inclus, pour tous les comptes">

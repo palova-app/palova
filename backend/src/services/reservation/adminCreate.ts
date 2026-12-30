@@ -4,6 +4,7 @@
 // de son sujet (un maillon ne peut appeler que lui-même et ceux qui le précèdent).
 import { Prisma } from '@prisma/client';
 import { DateTime } from 'luxon';
+import { accessControl } from '../access/accessControl.service';
 import { prisma } from '../../db/prisma';
 import { defaultPlayFormat, assertPlayFormat } from '../../utils/courtType';
 import { notifyReservationMemberAssigned, notifyReservationRescheduled } from '../../email/notifications';
@@ -261,6 +262,7 @@ export class ReservationAdminCreate extends ReservationOwnPlayers {
       startTime: created.startTime.toISOString(),
       endTime: created.endTime.toISOString(),
     });
+    accessControl.changed(created.id, { confirmed: true, silent: params.notify === false });
 
     // ⚠️ Un avis par joueur, une seule fois chacun — et rien du tout si le club a décoché. La
     // création par le club était MUETTE jusqu'ici, contrairement à une réservation faite par le
@@ -375,6 +377,7 @@ export class ReservationAdminCreate extends ReservationOwnPlayers {
       startTime: updated.startTime.toISOString(),
       endTime: updated.endTime.toISOString(),
     });
+    accessControl.changed(updated.id);
 
     // L'ANCIEN créneau redevient libre : même événement, pour l'alerte, qu'une annulation —
     // donc les MÊMES exclusions. Sans elles, le titulaire qu'on vient de déplacer recevait

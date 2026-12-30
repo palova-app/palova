@@ -1,6 +1,7 @@
 import { assertMatchWaitlistAccess, completeMatchWaitlist } from '../waitlist/waitlistAccess';
 import { Prisma } from '@prisma/client';
 import { reportError } from '../../observability/reportError';
+import { accessControl } from '../access/accessControl.service';
 import { prisma } from '../../db/prisma';
 import { capacityOf } from '../../utils/courtType';
 import { notifyOpenMatchJoin, notifyOpenMatchLeft, notifyOpenMatchRemoved, notifyOpenMatchAdded } from '../../email/notifications';
@@ -445,7 +446,9 @@ export class OpenMatchService {
       nominalShareCents: nominalShareCents(Math.round(Number(m.totalPrice) * 100), capacityOf(m.resource.clubSport.sport.key, m.resource.attributes, m.playFormat)),
     }], club, viewerUserId);
 
-    return this.toDTO(m, levels, unreadCount, viewerUserId, club, covers[m.id] ?? 0);
+    // Hors de `toDTO`, qui sert aussi les listes publiques : le code n'y a pas sa place.
+    const access = await accessControl.viewsFor([m.id], viewerUserId);
+    return { ...this.toDTO(m, levels, unreadCount, viewerUserId, club, covers[m.id] ?? 0), access: access[m.id] ?? null };
   }
 
   /**

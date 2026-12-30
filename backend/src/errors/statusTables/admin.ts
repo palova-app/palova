@@ -179,4 +179,16 @@ export const ADMIN_ERROR_STATUS: Record<string, number> = {
   CONVOCATION_PAST:            409,
   MATCH_ALREADY_STARTED: 409,
   MATCH_ALREADY_SCORED:  409,
+  // Code de porte (services/access). ⚠️ Jamais 401 ici : le client se déconnecterait.
+  ACCESS_DISABLED:             404,
+  ACCESS_CREDENTIALS_REQUIRED: 400,
+  ACCESS_AREA_REQUIRED:        400,
+  ACCESS_STATIC_CODE_INVALID:  400,
+  ACCESS_NOT_FOUND:            404,
+  ACCESS_PROVIDER_AUTH:        409,
+  ACCESS_PROVIDER_REFUSED:     409,
+  ACCESS_CODE_NOT_READY:       409,
+  ACCESS_SECRET_UNREADABLE:    409,
+  ACCESS_PROVIDER_UNREACHABLE: 502,
+  ACCESS_KEY_INVALID:          503,
 };

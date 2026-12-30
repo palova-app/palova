@@ -51,6 +51,10 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       # New cash screens: explicit per-club opt-in, disabled when absent.
       PALOVA_CASH_UI: ${PALOVA_CASH_UI:-}
+      # Code de porte (serrures connectées) : éteint tant que les deux variables ne sont pas posées.
+      # ⚠️ Perdre la clé rend illisibles les identifiants de serrure et les codes enregistrés.
+      ACCESS_CONTROL_ENABLED: ${ACCESS_CONTROL_ENABLED:-}
+      ACCESS_ENCRYPTION_KEY: ${ACCESS_ENCRYPTION_KEY:-}
       # Mot de passe partagé des comptes de démonstration, lu par `prisma/seed-prod-demo.ts`.
       # ⚠️ Le déclarer ICI est indispensable : `--env-file` ne sert qu'à interpoler CE fichier,
       # il n'injecte rien dans les conteneurs. Sans cette ligne, la variable est bien dans

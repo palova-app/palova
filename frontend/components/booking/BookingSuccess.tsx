@@ -10,6 +10,8 @@ import { OpenMatchSettings } from '@/components/reservations/OpenMatchSettings';
 import { PushNudge } from '@/components/notifications/PushNudge';
 import { PlayingSidePicker } from '@/components/ui/PlayingSidePicker';
 import { eurosTrim } from '@/lib/caisse/payments';
+import { useClub } from '@/lib/club/ClubProvider';
+import { DoorCode } from '@/components/reservations/DoorCode';
 
 /**
  * Écran de succès de la modale de réservation : la confirmation devient le moment
@@ -36,6 +38,7 @@ export function BookingSuccess({ reservationId, token, summary, restantEuros, sl
   onDone: () => void;
 }) {
   const { th } = useTheme();
+  const { club } = useClub();
   // Horloge posée au montage : l'écran n'existe que côté client, après confirmation.
   const [now] = useState(() => Date.now());
   const [resa, setResa] = useState<MyReservation | null>(null);
@@ -103,6 +106,10 @@ export function BookingSuccess({ reservationId, token, summary, restantEuros, sl
           </div>
         )}
       </div>
+
+      {club?.accessControl && (
+        <DoorCode reservationId={reservationId} token={token} timezone={timezone} style={{ marginTop: 16 }} />
+      )}
 
       {showPartners && (
         <div style={{ marginTop: 18 }}>

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, OpenMatch, PlayingSide } from '@/lib/api';
 import { useClub } from '@/lib/club/ClubProvider';
+import { DoorCode } from '@/components/reservations/DoorCode';
 import { useLevelSystemEnabled } from '@/lib/hooks/useLevelSystem';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { dangerBanner } from '@/lib/theme/theme';
@@ -165,6 +166,9 @@ export function OpenMatchDetail({ matchId }: { matchId: string }) {
             )}
             {a.error && (
               <div style={{ ...dangerBanner(th), margin: '14px 20px 0' }}>{a.error}</div>
+            )}
+            {token && match.access && (
+              <DoorCode reservationId={match.id} token={token} timezone={club.timezone} initial={match.access} style={{ margin: '14px 20px 0' }} />
             )}
             <div data-match-grid style={{ padding: '14px 20px 0', display: 'grid', gridTemplateColumns: isDesktop ? '1fr 1fr' : '1fr', gap: 12, alignItems: 'start' }}>
               <OpenMatchCard

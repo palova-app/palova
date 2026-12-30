@@ -16,6 +16,7 @@ import { durationLabel } from '@/lib/booking/duration';
 import { MatchShareButton } from '@/components/match/MatchShareButton';
 import { ReservationPlayersInline } from '@/components/reservations/ReservationPlayersInline';
 import { MatchTeams } from '@/components/match/MatchTeams';
+import { DoorCode } from '@/components/reservations/DoorCode';
 
 const MATCH_STATUS_LABEL: Record<string, string> = { PENDING: 'À confirmer', CONFIRMED: 'Résultat enregistré', DISPUTED: 'En litige' };
 
@@ -134,6 +135,9 @@ export function ReservationAgendaCard({
         </>
       }
     >
+      {!past && token && r.access && (
+        <DoorCode reservationId={r.id} token={token} timezone={tz} initial={r.access} style={{ marginTop: 12 }} />
+      )}
       {!past && token && owner ? (
         <ReservationPlayersInline reservation={r} token={token} now={now} onChanged={onPlayersChanged} />
       ) : participants.length > 0 ? (

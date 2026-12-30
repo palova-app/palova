@@ -7,6 +7,7 @@ import { AGENDA_UPDATED_EVENT } from '@/lib/agenda/agendaRequests';
 import { subscribeNotifications } from '@/lib/notifications/notificationsStream';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { Theme } from '@/lib/theme/theme';
+import { clubBand } from '@/lib/theme/clubBand';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { platformUrl } from '@/lib/access/clubUrl';
 import { clubHref } from '@/lib/session/postAuth';
@@ -20,29 +21,6 @@ import { showsPlatformDoors } from '@/lib/access/platformDoors';
 import { buildAgendaList } from '@/lib/agenda/calendar';
 import { effectiveScope, readScope } from '@/lib/agenda/agendaScope';
 import { wideLogo } from '@/lib/club/clubLogos';
-
-// Mélange deux couleurs #rrggbb (t = part de la seconde).
-function mixHex(a: string, b: string, t: number): string {
-  const p = (h: string) => { const x = h.replace('#', '').slice(0, 6); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) || 0); };
-  const [ca, cb] = [p(a), p(b)];
-  return '#' + ca.map((v, i) => Math.round(v * (1 - t) + cb[i] * t).toString(16).padStart(2, '0')).join('');
-}
-
-// Couleur du bandeau : l'accent du club à peine assombri (part `min` de nuit), et davantage
-// seulement si le texte blanc n'y serait plus lisible (contraste < 4,5:1 — un accent citron
-// ou cyan descend donc plus bas qu'un bleu).
-function bandColor(accent: string, min: number): string {
-  const lum = (h: string) => {
-    const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-      .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-  };
-  for (let t = min; t < 0.9; t += 0.04) {
-    const c = mixHex(accent, '#0c1824', t);
-    if (1.05 / (lum(c) + 0.05) >= 4.5) return c;
-  }
-  return mixHex(accent, '#0c1824', 0.9);
-}
 
 type Tab = { label: string; short?: string; href: string; icon: IconName; match: (p: string) => boolean; show: boolean };
 
@@ -228,17 +206,14 @@ export function ClubNav({ club }: { club: ClubDetail }) {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Bandeau ordinateur : la couleur du club, assourdie (le jour : 45 % de gris-bleu, sans assombrir — un bleu
-  // vif criait trop et assombri il pesait, 2026-12-04) — présente sans
-  // crier. Le même mélange fonctionne pour un accent citron ou cyan : il en sort un vert ou un
-  // pétrole profonds qui portent un texte blanc. Sur téléphone, la carte garde le fond clair
-  // (feuille mobile plus bas) : ce bandeau n'existe qu'au-delà de 600 px.
+  // Bandeau ordinateur : le jour, un pâle teinté de la couleur du club ; la nuit, cette couleur
+  // en profond. Calcul partagé avec le bandeau d'accueil de palova.fr (`HomeHero`). Sur téléphone,
+  // la carte garde le fond clair (feuille mobile plus bas) : ce bandeau n'existe qu'au-delà de 600 px.
   const night = th.mode === 'floodlit';
-  const band = night ? bandColor(th.accent, 0.3) : bandColor(mixHex(th.accent, '#6b7f95', 0.45), 0);
-  const bandTop = mixHex(band, '#ffffff', 0.07);
+  const { band, bandTop, ink: onBand, inkMuted: onBandMute, veil } = clubBand(th);
+  // L'onglet choisi : voile clair la nuit, pastille presque blanche le jour.
+  const [puckTop, puckBottom, puckRing] = night ? [0.24, 0.16, veil(0.26)] : [0.9, 0.7, veil(0.12)];
   const glassSolid = `${th.surface}fa`;
-  const onBand = '#ffffff';
-  const onBandMute = 'rgba(255,255,255,0.86)';
   const navShadow = night
     ? '0 1px 2px rgba(0,0,0,0.25), 0 10px 28px rgba(0,0,0,0.25)'
     : '0 1px 2px rgba(12,24,36,0.10), 0 10px 28px rgba(12,24,36,0.10)';
@@ -277,34 +252,34 @@ export function ClubNav({ club }: { club: ClubDetail }) {
           .cn-row1 .pl-logotype-word { color: ${onBand} !important; }
           .cn-tabs {
             position: relative; gap: 2px; margin-top: 8px; padding-top: 6px;
-            border-top: 1px solid rgba(255,255,255,0.10);
+            border-top: 1px solid ${veil(0.10)};
           }
           .cn-tab {
             min-height: 36px; padding: 0 12px; border-radius: 9px; color: ${onBandMute};
             transition: color .25s ease, background .2s ease;
           }
           .cn-tab.is-active { color: ${onBand}; }
-          .cn-tabs:not(.has-puck) .cn-tab.is-active { background: rgba(255,255,255,0.20); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.24); }
+          .cn-tabs:not(.has-puck) .cn-tab.is-active { background: rgba(255,255,255,${puckBottom}); box-shadow: inset 0 0 0 1px ${puckRing}; }
           .cn-puck {
             display: block; position: absolute; z-index: 0; top: 6px; bottom: 0; left: 0;
-            border-radius: 10px; background: linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.16)); pointer-events: none;
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.26), 0 2px 8px rgba(12,24,36,0.18);
+            border-radius: 10px; background: linear-gradient(180deg, rgba(255,255,255,${puckTop}), rgba(255,255,255,${puckBottom})); pointer-events: none;
+            box-shadow: inset 0 0 0 1px ${puckRing}, 0 2px 8px rgba(12,24,36,${night ? 0.18 : 0.08});
           }
           .cn-puck.is-animated { transition: transform .38s cubic-bezier(.3,1.2,.4,1), width .38s cubic-bezier(.3,1.2,.4,1); }
-          .cn-tab .cn-badge-info { background: rgba(255,255,255,0.16) !important; color: ${onBand} !important; }
-          /* Boutons d'action : icônes claires sur le bandeau, fond qui ne paraît qu'au survol. */
+          .cn-tab .cn-badge-info { background: ${veil(0.16)} !important; color: ${onBand} !important; }
+          /* Boutons d'action : icônes à l'encre du bandeau, fond qui ne paraît qu'au survol. */
           .cn-actions { gap: 2px !important; }
           .cn-actions .pl-header-action {
             box-sizing: border-box; border: none !important; border-radius: 10px !important;
             background: transparent !important; transition: background .18s ease;
           }
-          .cn-actions .pl-header-action:not(.cn-palova) svg [stroke] { stroke: rgba(255,255,255,0.9); }
+          .cn-actions .pl-header-action:not(.cn-palova) svg [stroke] { stroke: ${onBandMute}; }
           /* La balle Palova sur un disque blanc : bleue sur bleu, elle disparaissait. */
           .cn-actions .cn-palova { background: radial-gradient(circle, #fff 0 13px, transparent 13.5px) !important; }
-          .cn-actions .pl-header-action[aria-expanded="true"] { background: rgba(255,255,255,0.14) !important; }
+          .cn-actions .pl-header-action[aria-expanded="true"] { background: ${veil(0.14)} !important; }
           .cn-actions .pl-profile-trigger {
             margin-left: 10px;
-            box-shadow: 0 0 0 2px ${band}, 0 0 0 3.5px rgba(255,255,255,0.35) !important;
+            box-shadow: 0 0 0 2px ${band}, 0 0 0 3.5px ${veil(0.35)} !important;
           }
           .cn-actions .pl-profile-trigger[aria-expanded="true"] {
             box-shadow: 0 0 0 2px ${band}, 0 0 0 3.5px ${onBand} !important;
@@ -331,8 +306,8 @@ export function ClubNav({ club }: { club: ClubDetail }) {
           .cn-actions { order: 3; }
         }
         @media (hover:hover) and (min-width:601px) {
-          .cn-tab:not(.is-active):hover { color: ${onBand}; background: rgba(255,255,255,0.10); }
-          .cn-actions .pl-header-action:not(.cn-palova):hover { background: rgba(255,255,255,0.10) !important; }
+          .cn-tab:not(.is-active):hover { color: ${onBand}; background: ${veil(0.10)}; }
+          .cn-actions .pl-header-action:not(.cn-palova):hover { background: ${veil(0.10)} !important; }
         }
         @media (prefers-reduced-motion:reduce) {
           .cn-tab, .cn-actions .pl-header-action, .cn-puck, .cn-card { transition: none !important; }

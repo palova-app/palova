@@ -65,6 +65,12 @@ describe('modèle gratuit pour les clubs', () => {
     expect(PLATFORM_CGV).not.toMatch(/paliers?|membres actifs/);
   });
 
+  // Les frais en ligne sont une commission due par le club, facturée chaque mois (article 4).
+  it('l’article 3 ne dit pas que Palova ne facture rien, et annonce la facture mensuelle', () => {
+    expect(PLATFORM_CGV).not.toMatch(/ne\s+facture\s+rien\s+au\s+Club/);
+    expect(PLATFORM_CGV).toContain('facture mensuelle');
+  });
+
   it('les CGU informent le joueur des frais et de leur remboursement', () => {
     expect(PLATFORM_CGU).toContain('frais de réservation en ligne');
     expect(PLATFORM_CGU).toContain('pas\nremboursés si l\'utilisateur annule lui-même');

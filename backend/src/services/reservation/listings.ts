@@ -19,6 +19,7 @@ import { shareDivisor } from '../match/matchShares';
 import { noShowChargeable } from './noShow';
 import { AGENDA_WINDOW_DAYS, soldWholeOf } from './reservationShared';
 import { ReservationSeries } from './series';
+import { accessControl } from '../access/accessControl.service';
 
 export class ReservationListings extends ReservationSeries {
   /**
@@ -60,6 +61,8 @@ export class ReservationListings extends ReservationSeries {
     const pairs = rows.flatMap((r) => r.participants.map((p) => ({ userId: p.userId, sportKey: r.resource.clubSport.sport.key })));
     const levels = await this.ratingService.getLevelsBySport(pairs);
 
+    const access = await accessControl.viewsFor(rows.map((r) => r.id), userId);
+
     return rows.map((row) => {
       const { participants, resource } = row;
       const { attributes, clubSport, ...resourcePublic } = resource;
@@ -86,6 +89,7 @@ export class ReservationListings extends ReservationSeries {
         gender: row.matchGender ?? null,
         viewerIsOrganizer: row.userId === userId,
         myShare: mine?.share != null ? Number(mine.share) : null,
+        access: access[row.id] ?? null,
         resource: { ...resourcePublic, sport: { key: clubSport.sport.key, name: clubSport.sport.name } },
         capacity,
         participants: teamed.map((p) => ({

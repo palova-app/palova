@@ -11,6 +11,7 @@ import events from './events';
 import offers from './offers';
 import caisse from './caisse';
 import stripe from './stripe';
+import access from './access';
 import levels from './levels';
 import communication from './communication';
 import presentation from './presentation';
@@ -42,5 +43,6 @@ router.use(communication);
 router.use(presentation);
 router.use(support);
 router.use(operations);
+router.use(access);
 
 export default router;

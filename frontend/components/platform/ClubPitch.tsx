@@ -4,6 +4,7 @@ import { ACCENTS } from '@/lib/theme/theme';
 import { HERO_GRADIENT, HERO_INK, HERO_INK_MUTED } from '@/components/agenda/AgendaHero';
 import { Icon, IconName } from '@/components/ui/Icon';
 import { PlatformLink } from '@/components/ui/PlatformLink';
+import { TwoWaysNote } from '@/components/platform/TwoWaysNote';
 import { formatCentsEur, PLATFORM_FEE_PER_PLACE_CENTS } from '@/lib/booking/platformFee';
 
 type Th = ReturnType<typeof useTheme>['th'];
@@ -59,6 +60,7 @@ export function ClubPitch() {
               <strong style={{ fontFamily: th.fontDisplay, fontSize: 17, letterSpacing: -0.3 }}>0 € par mois pour votre club.</strong>{' '}
               Au comptoir, rien de plus. En ligne, vous touchez 100 % de votre prix ; le joueur ajoute {formatCentsEur(PLATFORM_FEE_PER_PLACE_CENTS)} par place.
             </p>
+            <TwoWaysNote color={HERO_INK} muted={HERO_INK_MUTED} style={{ marginTop: 12, maxWidth: 440 }} />
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(196px, 1fr))', gap: '10px 14px', marginTop: 20 }}>
               {FEATURES.map((f) => (

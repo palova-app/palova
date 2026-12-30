@@ -8,6 +8,7 @@ import { notifyReservationRefunded, notifyReservationCancelled, notifyActivityCa
 import { invalidateClubAvailability } from './availabilityCache';
 import { releaseHoldLock } from './holdLock';
 import { ReservationCore } from './core';
+import { accessControl } from '../access/accessControl.service';
 
 export class ReservationCancel extends ReservationCore {
   /**
@@ -67,6 +68,7 @@ export class ReservationCancel extends ReservationCore {
     });
 
     if (reservation.status === 'CONFIRMED') {
+      accessControl.changed(reservation.id); // le code de porte cesse d'ouvrir
       this.safeNotify(async () => {
         await this.slotAlerts.notifyFreedSlots(
           reservation.resource.clubId,

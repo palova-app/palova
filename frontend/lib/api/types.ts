@@ -73,7 +73,30 @@ export interface ManagedClub {
   accentColor: string;
 }
 
+/** Code de la porte, servi aux SEULS joueurs de la réservation. `code` null tant qu'il n'est pas prêt ;
+ *  heures null = code fixe du club. */
+export interface DoorAccess { status: 'READY' | 'PREPARING' | 'UNAVAILABLE'; code: string | null; from: string | null; to: string | null }
+
+export type AccessMode = 'NONE' | 'STATIC' | 'NEOP';
+export interface AccessArea { id: string; name: string }
+/** Réglages du code de porte. Ni mot de passe ni code fixe : on sait seulement s'ils existent. */
+export interface AccessSettings {
+  mode: AccessMode;
+  neopLogin: string;
+  hasNeopPassword: boolean;
+  hasStaticCode: boolean;
+  defaultAreaId: string | null;
+  courtAreas: Record<string, string>;
+  courts: { id: string; name: string }[];
+  failures: { reservationId: string; status: string; attempts: number; lastError: string | null; nextAttemptAt: string | null; startTime: string; cancelled: boolean; courtName: string }[];
+}
+export interface SaveAccessSettingsBody {
+  mode?: AccessMode; neopLogin?: string; neopPassword?: string; staticCode?: string;
+  defaultAreaId?: string | null; courtAreas?: Record<string, string>;
+}
+
 export interface MyReservation {
+  access?: DoorAccess | null;
   id: string;
   startTime: string;
   endTime: string;
@@ -439,6 +462,8 @@ export interface ClubBrand {
 
 export interface ClubDetail {
   cashUi?: { common: boolean; sales: boolean; day: boolean };
+  /** Code de porte ouvert sur ce serveur (éteint par défaut). */
+  accessControl?: boolean;
   id: string;
   slug: string;
   name: string;
@@ -775,6 +800,8 @@ export interface OpenMatchPlayer {
 export type OpenMatchGender = 'WOMEN' | 'MIXED';
 
 export interface OpenMatch {
+  /** Fiche d'UNE partie seulement, et pour ses joueurs : absent des listes. */
+  access?: DoorAccess | null;
   id: string;
   resourceName: string;
   startTime: string;

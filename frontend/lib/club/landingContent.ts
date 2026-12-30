@@ -19,7 +19,7 @@ export const HERO = {
     'tout au même endroit, et vos joueurs réservent et s\'inscrivent depuis leur téléphone.',
   // Annonce honnête tant qu'aucun club n'utilise Palova au quotidien : à retirer ce jour-là.
   beta: 'Version bêta : nous cherchons 2 ou 3 clubs pilotes.',
-  claims: ['0 € par mois, tout inclus', 'Sans engagement', 'Hébergé en Europe'],
+  claims: ['0 € par mois, tout inclus', 'Sans engagement', 'Hébergé en Europe', 'Code ouvert'],
 };
 
 // ── Bandeau des sports ───────────────────────────────────────────────────────
@@ -356,6 +356,14 @@ export const FAQ_ITEMS: Array<{ id: string; question: string; answer: string }> 
     id: 'resiliation',
     question: 'Je peux arrêter quand je veux ?',
     answer: 'Oui. Palova est gratuit et sans engagement : vous arrêtez quand vous voulez, et vous récupérez vos données.',
+  },
+  {
+    id: 'code-ouvert',
+    question: 'Peut-on installer Palova sur notre propre serveur ?',
+    answer:
+      'Oui. Le code est ouvert et gratuit, avec un guide d\'installation. Dans ce cas, c\'est vous qui ' +
+      'gérez le serveur, les mises à jour et les sauvegardes. Cette possibilité est nouvelle : aucun club ' +
+      'ne l\'a encore installée. Sinon, nous hébergeons Palova et nous nous occupons de tout.',
   },
   {
     id: 'multisport',

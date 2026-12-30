@@ -3,6 +3,7 @@ import { ReservationService } from '../services/reservation/reservation.service'
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { openSiteOnly } from '../middleware/closedSite';
 import { MatchService } from '../services/match/match.service';
+import { accessControl } from '../services/access/accessControl.service';
 import { matchError } from './matches';
 import { RESERVATIONS_ERROR_STATUS } from '../errors/statusTables/reservations';
 import { routeErrorHandler } from '../errors/routeErrorHandler';
@@ -174,6 +175,15 @@ router.delete('/:id', authMiddleware, async (req: AuthRequest, res: Response, ne
   try {
     const cancelled = await reservationService.cancelReservation(asString(req.params.id), req.user!.id);
     res.json(cancelled);
+  } catch (err) { handleError(err, res, next); }
+});
+
+// Code de la porte. Le droit est jugé par `viewsFor` : pour qui n'est pas de la réservation,
+// la réponse est la même que « pas de code », sans dire si elle existe.
+router.get('/:id/access', authMiddleware, async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const id = asString(req.params.id);
+    res.json({ access: (await accessControl.viewsFor([id], req.user!.id))[id] ?? null });
   } catch (err) { handleError(err, res, next); }
 });
 

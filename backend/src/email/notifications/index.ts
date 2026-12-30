@@ -1,6 +1,7 @@
 // Notifications (email, cloche, push), découpées par domaine le 2026-10-13. Cet index
 // ré-exporte exactement l'API de l'ancien `email/notifications.ts` : les appelants n'ont
 // pas changé. Une notification nouvelle se range dans le fichier de son domaine.
+export { notifyAccessCode } from './access';
 export { notifyDirectMessage, notifyGroupChatMessage, notifyOpenMatchChatMessage } from './chat';
 export { notifyLessonCancellation, notifyLessonEnrollment, notifyLessonPromotion } from './lesson';
 export { notifyLevelChanged, notifyMatchCorrected, notifyMatchNoAgreement, notifyMatchPendingConfirmation, notifyMatchReminder, notifyMatchResultPrompt, notifyNewMatchComment } from './match';

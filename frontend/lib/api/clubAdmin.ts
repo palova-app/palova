@@ -3,7 +3,7 @@
 import type { MemberImportRow } from '../admin/membersImport';
 import type { OccupancyPayload, MembersPayload, RevenuePayload } from '../admin/insights';
 import { BASE_URL, authHeader, request } from './client';
-import { ClubBroadcastItem, AdminEmailSummary, EmailDraft, AdminEmailDetail, FftRankingState, ReservationPlayers, Member, MemberNote, MemberHistory, CreateMemberBody, UpdateMemberBody, Reservation, OpenMatchGender, ClubAdminDetail, OnboardingStatus, ClubPageKind, PublicClubPage, PublicClubFaq, AdminClubPage, AdminFaqItem, PutPageBody, FaqItemBody, AdminSocleFaqEntry, UpdateClubBody, AdminClubSport, SportsBatchItem, AdminResource, CreateResourceBody, UpdateResourceBody, AdminReservationFilters, CreateReservationBody, CreateReservationResult, RescheduleReservationBody, VoucherStatus, Payment, Refund, AddPaymentBody, SubscriptionStatus, SubscriptionPlan, Subscription, CreateSubscriptionPlanBody, UpdateSubscriptionPlanBody, SellSubscriptionBody, SubscriptionOverview, RenewSubscriptionBody, ChangeSubscriptionBody, PackageTemplate, Promotion, CreatePromotionBody, UpdatePromotionBody, MemberPackage, ActiveMemberPackage, CaissePayment, CaisseSummary, MonthlySummary, CashSessionDay, CashSessionEvent, AccountingCommitments, SellPackageBody, RechargePackageBody, AdjustPackageBody, CreatePackageTemplateBody, UpdatePackageTemplateBody, PreRegistration, AdminPreRegistration, ReservationType, ClubReservation, ClubReservationsResponse, MyRating, AdminMemberLevel, ReportStatus, SupportTicketCategory, MessageReportRow, ExclusionPeriod, PlatformFeeStatement, LessonStudent, Coach, CreateSeriesBody, SeriesPreviewPlan, SeriesPreview, CreateSeriesResult, ClubReferee } from './types';
+import { ClubBroadcastItem, AdminEmailSummary, EmailDraft, AdminEmailDetail, FftRankingState, ReservationPlayers, Member, MemberNote, MemberHistory, CreateMemberBody, UpdateMemberBody, Reservation, OpenMatchGender, ClubAdminDetail, OnboardingStatus, ClubPageKind, PublicClubPage, PublicClubFaq, AdminClubPage, AdminFaqItem, PutPageBody, FaqItemBody, AdminSocleFaqEntry, UpdateClubBody, AdminClubSport, SportsBatchItem, AdminResource, CreateResourceBody, UpdateResourceBody, AdminReservationFilters, CreateReservationBody, CreateReservationResult, RescheduleReservationBody, VoucherStatus, Payment, Refund, AddPaymentBody, SubscriptionStatus, SubscriptionPlan, Subscription, CreateSubscriptionPlanBody, UpdateSubscriptionPlanBody, SellSubscriptionBody, SubscriptionOverview, RenewSubscriptionBody, ChangeSubscriptionBody, PackageTemplate, Promotion, CreatePromotionBody, UpdatePromotionBody, MemberPackage, ActiveMemberPackage, CaissePayment, CaisseSummary, MonthlySummary, CashSessionDay, CashSessionEvent, AccountingCommitments, SellPackageBody, RechargePackageBody, AdjustPackageBody, CreatePackageTemplateBody, UpdatePackageTemplateBody, PreRegistration, AdminPreRegistration, ReservationType, ClubReservation, ClubReservationsResponse, MyRating, AdminMemberLevel, ReportStatus, SupportTicketCategory, MessageReportRow, ExclusionPeriod, PlatformFeeStatement, LessonStudent, Coach, CreateSeriesBody, SeriesPreviewPlan, SeriesPreview, CreateSeriesResult, ClubReferee, AccessArea, AccessSettings, SaveAccessSettingsBody } from './types';
 
 export const clubAdminApi = {
   // --- Stripe Connect (admin) ---
@@ -21,6 +21,18 @@ export const clubAdminApi = {
 
   disconnectStripe: (clubId: string, token: string) =>
     request<{ ok: true }>(`/api/clubs/${clubId}/admin/stripe/disconnect`, { method: 'POST' }, token),
+
+  // --- Code de porte (gérant) ---
+  adminGetAccess: (clubId: string, token: string) =>
+    request<AccessSettings>(`/api/clubs/${clubId}/admin/access`, {}, token),
+  adminSaveAccess: (clubId: string, body: SaveAccessSettingsBody, token: string) =>
+    request<AccessSettings>(`/api/clubs/${clubId}/admin/access`, { method: 'PUT', body: JSON.stringify(body) }, token),
+  adminAccessAreas: (clubId: string, body: { neopLogin?: string; neopPassword?: string }, token: string) =>
+    request<{ areas: AccessArea[] }>(`/api/clubs/${clubId}/admin/access/areas`, { method: 'POST', body: JSON.stringify(body) }, token),
+  adminTestDoor: (clubId: string, areaId: string, token: string) =>
+    request<{ code: string; until: string }>(`/api/clubs/${clubId}/admin/access/test`, { method: 'POST', body: JSON.stringify({ areaId }) }, token),
+  adminRetryAccess: (clubId: string, reservationId: string, token: string) =>
+    request<AccessSettings>(`/api/clubs/${clubId}/admin/access/retry`, { method: 'POST', body: JSON.stringify({ reservationId }) }, token),
 
   // --- No-show (admin) ---
   /** Absences facturables des N derniers jours (détection) : combien, et à partir de quand. */

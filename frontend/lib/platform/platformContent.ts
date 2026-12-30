@@ -134,7 +134,7 @@ le consommateur peut saisir celui de son lieu de résidence.
 
 export const PLATFORM_CGV = `# Conditions générales — Palova pour les clubs
 
-*Version du 29 novembre 2026*
+*Version du 29 décembre 2026*
 
 Les présentes conditions générales régissent la fourniture de la plateforme **Palova** par
 **Exemple Studio** (entreprise individuelle d'Emil Norvilède — voir les
@@ -152,8 +152,10 @@ l'engager. Le Club garantit l'exactitude de ses informations (dont SIRET).
 
 ## 3. Gratuité pour le Club
 L'utilisation de Palova est **gratuite pour le Club** : aucun abonnement, aucun frais
-d'installation, quel que soit le nombre de membres. Palova ne facture rien au Club au titre du
-service.
+d'installation, quel que soit le nombre de membres. Palova ne perçoit que les **frais de
+réservation en ligne** décrits à l'article 4 : ils sont payés par le joueur, en plus du prix du
+Club. Ils donnent lieu à une **facture mensuelle**, disponible dans l'espace d'administration du
+Club et déjà réglée : le Club n'a rien à verser.
 
 ## 4. Frais de réservation en ligne
 Lorsqu'un joueur paie **en ligne**, via la plateforme, une réservation de terrain, une place dans
@@ -371,6 +373,7 @@ export interface PlatformFaqEntry { category: string; question: string; answer: 
 export const PLATFORM_FAQ: PlatformFaqEntry[] = [
   { category: 'Démarrer', question: 'Qu\'est-ce que Palova ?', answer: 'Palova est une plateforme qui donne à votre club un site de réservation brandé, la gestion de vos membres, tournois et événements, ainsi que l\'encaissement en ligne.' },
   { category: 'Démarrer', question: 'Comment équiper mon club ?', answer: 'Écrivez-nous à contact@palova.fr : nous créons votre espace, vous choisissez votre sous-domaine ({votreclub}.palova.fr) et vous personnalisez votre club en quelques minutes.' },
+  { category: 'Démarrer', question: 'Peut-on installer Palova sur notre propre serveur ?', answer: 'Oui. Palova s\'utilise de deux façons : nous l\'hébergeons et nous vous accompagnons, ou vous l\'installez vous-même, car le code est ouvert et gratuit. Voir [les deux façons d\'utiliser Palova](/pour-les-clubs/deux-facons).' },
   { category: 'Démarrer', question: 'Mes adhérents doivent-ils installer une application ?', answer: 'Non. Palova est une application web installable (PWA) : vos adhérents y accèdent depuis n\'importe quel navigateur, et peuvent l\'ajouter à leur écran d\'accueil.' },
   { category: 'Démarrer', question: 'Gérant, admin, staff : qui voit quoi ?', answer: 'Chaque club a obligatoirement un compte gérant, créé en même temps que le club (il ne peut pas être supprimé). Le gérant a tous les droits, dont le compte bancaire du club et le relevé des frais de réservation en ligne. Il peut nommer des admins (toute la gestion du club) et du staff depuis la page Membres, bouton « Rôle… ». Le staff gère le quotidien (planning, caisse, réservations, membres) mais ne voit ni le relevé des frais Palova, ni le guide de démarrage, ni les outils réservés aux admins.' },
   // ⚠️ Le lien vers /niveaux MONTRE la grille au gérant qui hésite à activer le système de

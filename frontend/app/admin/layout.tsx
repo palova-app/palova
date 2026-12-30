@@ -261,6 +261,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
            { href: '/admin/pages',    label: 'Contenu & mentions', icon: 'info' } as NavItem,
            { href: '/admin/settings', label: 'Réglages',           icon: 'settings' } as NavItem]
         : []),
+      // Réservé au gérant (il y confie le compte de ses portes), et seulement où c'est ouvert.
+      ...(isClubOwner(role) && club.accessControl
+        ? [{ href: '/admin/access', label: 'Code de porte', icon: 'lock' } as NavItem]
+        : []),
     ] },
     // Sans titre, visible de tout le staff (pas de gate rôle) : le comptoir croise le bug en premier.
     { items: [

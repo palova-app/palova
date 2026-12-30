@@ -5,6 +5,7 @@
 import { Prisma } from '@prisma/client';
 import { prepareWaitlistHold, confirmWaitlistHold } from '../waitlist/waitlistAccess';
 import { DateTime } from 'luxon';
+import { accessControl } from '../access/accessControl.service';
 import { prisma } from '../../db/prisma';
 import { stripe } from '../../db/stripe';
 import { slotPriceCents, classifySlot, effectiveSlotPriceCents, OffPeakHours } from '../caisse/pricing';
@@ -654,6 +655,7 @@ export class ReservationHold extends ReservationCancel {
     // Best-effort : la confirmation de réservation elle-même — le seul écrit que le joueur
     // garde de son créneau. ⚠️ A manqué jusqu'au 2026-08-10 : réserver et payer n'envoyait rien.
     this.safeNotify(() => notifyReservationConfirmed(reservationId));
+    accessControl.changed(reservationId, { confirmed: true });
 
     // Best-effort : prévenir les partenaires qu'ils ont été ajoutés à la partie.
     this.safeNotify(() => notifyMatchPartnersInvited(reservationId));

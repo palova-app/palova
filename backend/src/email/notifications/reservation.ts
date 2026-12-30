@@ -4,6 +4,7 @@ import { clubAppUrl, formatDateRangeFr } from '../links';
 import { renderClubEmail, brandFromClub } from '../registry';
 import { emailTemplates } from '../../services/club/emailTemplate.service';
 import { euroLabel } from '../../utils/money';
+import { accessControl } from '../../services/access/accessControl.service';
 import { coachDisplay } from '../../services/lesson/coach.service';
 import { EMAIL_CLUB_SELECT, MATCH_SPORT_SELECT, refActivite, reservationUrl, terrainLabel, typeActivite } from './shared';
 
@@ -469,13 +470,14 @@ export async function notifyReservationReminder(reservationId: string, window: '
     sportKey: resa.resource.clubSport?.sport.key,
   });
   for (const p of resa.participants) {
+    const code = await accessControl.codeForReminder(reservationId, p.userId);
     await dispatch({
       userId: p.userId,
       clubId: club.id,
       category: 'REMINDERS',
       type: 'reminder.upcoming_game',
       title: window === 'H-2' ? "Votre partie est dans 2 h" : "Rappel : partie demain",
-      body: `Votre réservation ${resa.resource.name} — ${dateLabel}.`,
+      body: `Votre réservation ${resa.resource.name} — ${dateLabel}.${code ? ` Code de la porte : ${code}.` : ''}`,
       url,
       data: { reservationId, window },
     });

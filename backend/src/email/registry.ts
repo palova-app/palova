@@ -458,6 +458,31 @@ export const EMAIL_DEFS: Record<string, EmailDef> = {
     infoRows: (v) => [row(v.terrain_label || 'Terrain', v.terrain), row('Date', v.date), row('Prix', v.prix), row('Club', v.club)],
   },
 
+  'access.code': {
+    type: 'access.code', group: 'reservations',
+    title: 'Code de la porte',
+    description: 'Aux joueurs de la réservation, quand le club ouvre sa porte avec un code.',
+    hasCta: true,
+    // Sans le code, cet email ne sert à rien : le club ne peut pas l'enlever de son texte.
+    requiredVars: ['code'],
+    vars: [
+      { key: 'prenom', label: 'Prénom', sample: 'Marie' },
+      { key: 'code', label: 'Code de la porte', sample: '4821' },
+      { key: 'validite', label: 'Heures où il ouvre', sample: 'de 11h45 à 13h40' },
+      { key: 'terrain', label: 'Terrain', sample: 'Terrain 2' },
+      { key: 'date', label: 'Date', sample: 'mercredi 1 juillet 2026 · 12h00 → 13h30' },
+      { key: 'club', label: 'Club', sample: 'Padel Arena Paris' },
+      { key: 'lien', label: 'Lien', sample: 'https://club.palova.fr/me/reservations' },
+    ],
+    defaults: {
+      subject: 'Votre code d\'accès : {{date}}',
+      heading: 'Votre code d\'accès',
+      bodyHtml: '<p>Bonjour {{prenom}},</p><p>Tapez <strong>{{code}}</strong> sur le clavier de la porte. Il ouvre {{validite}}.</p>',
+      ctaLabel: 'Voir ma réservation',
+    },
+    infoRows: (v) => [row('Code', v.code), row(v.terrain_label || 'Terrain', v.terrain), row('Date', v.date), row('Club', v.club)],
+  },
+
   'reservation.rescheduled': {
     type: 'reservation.rescheduled', group: 'reservations',
     title: 'Réservation déplacée par le club',

@@ -2,7 +2,7 @@
 // ils sont regroupés dans l'objet `api` par `lib/api/index.ts`.
 import type { DemoBannerInfo } from '@/components/club/DemoBanner';
 import { BASE_URL, request } from './client';
-import { NotificationPage, NotifPrefRow, Sport, ManagedClub, MyReservation, PlayerProfile, ClubSummary, ClubBrand, ClubDetail, PublicResource, ClubAvailability, RegisterBody, AuthResponse, RegisterPending, AccountDeletionSummary, Sex, PlayingSide, Handedness, NationalTournament, NationalOpenMatch, MyProfile, LegalDocumentKey, StatsVisibility, ClubMemberSearchResult, Friend, FollowRelation, FriendRelation, FriendRequests, FriendsAgendaItem, PlayerSuggestion } from './types';
+import { NotificationPage, NotifPrefRow, Sport, ManagedClub, MyReservation, DoorAccess, PlayerProfile, ClubSummary, ClubBrand, ClubDetail, PublicResource, ClubAvailability, RegisterBody, AuthResponse, RegisterPending, AccountDeletionSummary, Sex, PlayingSide, Handedness, NationalTournament, NationalOpenMatch, MyProfile, LegalDocumentKey, StatsVisibility, ClubMemberSearchResult, Friend, FollowRelation, FriendRelation, FriendRequests, FriendsAgendaItem, PlayerSuggestion } from './types';
 
 /** Nombre max de membres affichés dans une liste « Membres du club » (recherche d'annuaire). */
 export const MEMBER_LIST_MAX = 8;
@@ -117,6 +117,9 @@ export const accountApi = {
 
   getMyClubs: (token: string) => request<ManagedClub[]>('/api/me/clubs', {}, token),
 
+  /** Hors du cache de l'agenda : relu toutes les 5 s tant que le code se prépare. */
+  getReservationAccess: (reservationId: string, token: string) =>
+    request<{ access: DoorAccess | null }>(`/api/reservations/${reservationId}/access`, {}, token),
   getMyReservations: (token: string) => request<MyReservation[]>('/api/me/reservations', {}, token),
 
   // --- Notifications (Lot 1) ---

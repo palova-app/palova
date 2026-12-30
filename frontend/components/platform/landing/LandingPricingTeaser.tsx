@@ -1,6 +1,7 @@
 'use client';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS } from '@/lib/theme/theme';
+import { TwoWaysNote } from '@/components/platform/TwoWaysNote';
 import { LandingSection } from './LandingSection';
 import { PRICING_CASES, PRICING_TEASER } from '@/lib/club/landingContent';
 
@@ -28,6 +29,7 @@ export function LandingPricingTeaser() {
       }}>
         Voir le détail des tarifs →
       </a>
+      <TwoWaysNote style={{ marginTop: 22, fontSize: 16 }} />
     </LandingSection>
   );
 }

@@ -54,6 +54,13 @@ License: **[AGPL-3.0](LICENSE)** · Contributions: see [CONTRIBUTING.md](CONTRIB
 - **Tests:** Jest on both sides (~960 test files), Playwright end-to-end journeys — `e2e/`
 - **Deployment:** Docker Compose + Caddy on a single small VM — `docker-compose.prod.yml`, `deploy/`
 
+## Two ways to use it
+
+- **With us:** we host Palova and set your club up with you, €0 per month. [Tell us about your club](https://palova.fr/pour-les-clubs#pilote).
+- **On your own server:** the same software, free, run by you. This option is new: no club has installed it yet.
+
+[Compare both](https://palova.fr/pour-les-clubs/deux-facons) (in French).
+
 ## Install it for your club
 
 One Ubuntu server, one domain, one command: **[installation guide](docs/INSTALLER.md)** (in French).
@@ -116,6 +123,7 @@ club, back-office complet, super-admin et démos personnalisées.
 À voir en ligne : [la démo](https://demo.palova.fr), ouverte à tous sans inscription (espace gérant en lecture seule), et [la présentation de Palova](https://palova.fr/pour-les-clubs).
 
 - Licence : **[AGPL-3.0](LICENSE)**. Une licence commerciale est possible pour qui ne peut pas publier ses modifications.
+- **Deux façons de l’utiliser** : nous l’hébergeons et nous montons votre club avec vous (0 € par mois), ou vous l’installez vous-même. [Comparer](https://palova.fr/pour-les-clubs/deux-facons).
 - **Installer Palova sur votre serveur : [le guide](docs/INSTALLER.md)** (un serveur, un domaine, une commande).
 - Développer : voir *Quick start* ci-dessus.
 - Avant de coder : lire [`CLAUDE.md`](CLAUDE.md) et le fichier du domaine dans [`docs/fonctionnalites/`](docs/fonctionnalites/).

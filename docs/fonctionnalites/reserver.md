@@ -4,6 +4,14 @@
 
 > Extrait de `CLAUDE.md` le 2026-10-13, recopié tel quel. Chaque ⚠️ est un invariant encore actif : le relire avant de toucher au code concerné. Une feature nouvelle s'ajoute ICI, pas dans `CLAUDE.md`.
 
+- **Code de porte (clubs en autonomie)** (29 décembre 2026) : éteint par défaut (`ACCESS_CONTROL_ENABLED=true` + `ACCESS_ENCRYPTION_KEY`, 32 octets en base64). Trois modes par club : aucun, code fixe, serrure Neop (un code par réservation, de 15 min avant à 10 min après). Réglage du gérant : `/admin/access`. Cœur : `services/access/accessControl.service.ts`, un seul geste `sync(reservationId)` qui met la serrure d'accord avec la réservation ; `sweep()` rattrape chaque minute ce qui a été manqué (séries comprises). Plan : `docs/superpowers/plans/2026-12-29-code-porte-neop-simule.md`.
+  - ⚠️ **Jamais vérifié sur un vrai compte Neop** : écrit d'après la doc v3.1 et contre une fausse serrure (`backend/scripts/fake-neop`). La forme des réponses (`token`, `id`, `code`) est à confirmer avant le premier club.
+  - ⚠️ **Le code ne sort que pour les joueurs de la réservation**, place payée (`DUE` exclu). Le droit est jugé dans `viewsFor`, jamais chez l'appelant. Il n'est ni dans `toDTO` des parties ouvertes (listes publiques), ni dans la cloche de l'email de code, ni dans un journal. Seule exception voulue : les rappels J-1 et H-2 le portent.
+  - ⚠️ **Tout nouveau chemin qui confirme, déplace ou annule** appelle `accessControl.changed(id)` après l'écriture. L'oublier ne casse rien, mais le code arrive jusqu'à une minute plus tard.
+  - ⚠️ **Une réponse perdue à la création peut laisser deux codes valables** sur le même créneau (Neop n'offre ni clé anti-doublon ni liste) : accepté, ils expirent avec le créneau.
+  - ⚠️ **Perdre `ACCESS_ENCRYPTION_KEY`** rend illisibles les mots de passe et les codes : chaque gérant devrait ressaisir le sien.
+  - Un joueur qui rejoint après coup voit le code dans sa réservation et ses rappels, sans email à part. Un joueur parti connaît encore le code : il n'y en a qu'un par réservation.
+  - Essai sans matériel : `scripts/essai-code-porte.ps1` (base, ports et serrure à part ; `-Supprimer` efface tout).
 - **Sélecteur sport multi-sports + modale page unique + confirmer-puis-organiser** ✅ `ClubReserve`/`BookingModal` actuels. `docs/superpowers/{specs,plans}/2026-06-23-reserver-selecteur-sport-multi*`, `2026-06-24-reserver-modale-page-unique*`, `2026-07-07-reserver-confirmer-puis-organiser*`.
 - **Vue cartes polies + vue grille** ✅ bascule ☰/⊞ mémorisée par club, mêmes données. `docs/superpowers/{specs,plans}/2026-07-07-reserver-cartes-polies-vue-grille*`.
 - **Niveau réservé au padel** ✅ `sportHasLevels(sportKey) = (sportKey==='padel')`, gardé aussi côté serveur (défense en profondeur).

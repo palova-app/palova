@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { cashUiFlags } from '../cashUi';
+import { accessControlEnabled } from '../access/accessControl.service';
 import bcrypt from 'bcrypt';
 import { normalizeRefereeDefaults } from '../tournamentDraw/refereeDefaults';
 import { randomUUID } from 'crypto';
@@ -609,6 +610,7 @@ export class ClubService {
     return {
       ...publicClub,
       cashUi: cashUiFlags(club.id),
+      accessControl: accessControlEnabled(),
       alertHours,
       hasOffersPage,
       legalReady,

@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import type { Tournament, ClubEvent } from '../api';
 import { isOpenToEveryone } from '../access/openPaths';
 import { SELF_HOSTED } from '../platform/operator';
+import { TWO_WAYS_PATH } from '../club/twoWays';
 import { TOPIC_PAGES, topicPath } from '../club/topicPages';
 
 /** Pages statiques d'un club (pures — indépendantes des données du club). */
@@ -39,6 +40,7 @@ export function platformEntries(host: string, closed = false): MetadataRoute.Sit
     // qui est donc la page d'entrée du site pour un moteur de recherche.
     { url: `${base}/pour-les-clubs`, priority: 1 },
     ...TOPIC_PAGES.map((t) => ({ url: `${base}${topicPath(t.slug)}`, priority: 0.8 })),
+    { url: `${base}${TWO_WAYS_PATH}`, priority: 0.8 },
     { url: `${base}/tarifs`, priority: 0.6 },
     { url: `${base}/offres`, priority: 0.6 },
     { url: `${base}/faq`, priority: 0.4 },

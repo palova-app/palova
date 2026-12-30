@@ -14,6 +14,7 @@ import { invalidateClubAvailability } from '../services/reservation/availability
 import { purgeSupportAttachments } from '../services/platform/supportAttachment';
 import { purgeOrphanChatImages } from '../services/chat/chatImageJanitor';
 import { reportError } from '../observability/reportError';
+import { accessControl } from '../services/access/accessControl.service';
 
 const matchService = new MatchService();
 const matchAlertService = new MatchAlertService();
@@ -129,6 +130,9 @@ export function startCleanupJob(): void {
       reportError(err, { source: 'cleanup:purgeStaleSlotAlertHits' });
     }
   });
+
+  // Code de porte : à part du reste, une serrure lente ne doit pas retarder les autres reprises.
+  cronOnce('cleanup:access', 50, '* * * * *', async () => { await accessControl.sweep(); });
 
   // Purge quotidienne des pièces jointes support (>365 j) : un balayage de dossier n'a
   // aucune raison de tourner à la minute comme le reste du nettoyage.

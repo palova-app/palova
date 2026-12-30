@@ -10,6 +10,7 @@ import { CONSENT_EVENT } from '@/lib/consent';
 import { isChromelessRoute } from '@/lib/tournament/markTable';
 import { isDemoClub } from '@/lib/access/demoClub';
 import { showsPlatformDoors } from '@/lib/access/platformDoors';
+import { TWO_WAYS_PATH } from '@/lib/club/twoWays';
 import { OPERATOR_NAME, SELF_HOSTED, SOURCE_CODE_URL } from '@/lib/platform/operator';
 
 // Pages où le footer n'a pas sa place (espaces de travail plein écran, écrans d'auth).
@@ -55,6 +56,7 @@ export function Footer() {
         ...(SELF_HOSTED ? [] : [
           { href: '/pour-les-clubs', label: 'Pour les clubs' },
           { href: '/tarifs', label: 'Tarifs' },
+          { href: TWO_WAYS_PATH, label: 'Code ouvert' },
           { href: '/faq', label: 'FAQ' },
         ]),
         { href: '/cgu', label: 'CGU' },

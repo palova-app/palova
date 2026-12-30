@@ -50,6 +50,7 @@ describe('platformEntries', () => {
       'https://palova.fr/pour-les-clubs',
       'https://palova.fr/pour-les-clubs/reservation-padel', 'https://palova.fr/pour-les-clubs/tournois-padel',
       'https://palova.fr/pour-les-clubs/paiement-en-ligne', 'https://palova.fr/pour-les-clubs/gestion-abonnements',
+      'https://palova.fr/pour-les-clubs/deux-facons',
       'https://palova.fr/tarifs',
     ]);
   });
