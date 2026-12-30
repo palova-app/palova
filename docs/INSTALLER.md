@@ -75,7 +75,7 @@ Tant qu'un texte manque, la page le dit. **À faire avant d'ouvrir aux joueurs.*
    l'assistant ou dans Réglages → Visibilité & joueurs.
 
 Par défaut, seul l'administrateur crée des clubs. Pour ouvrir la création à tous :
-`CLUB_SELF_SIGNUP=on`.
+`CLUB_SELF_SIGNUP=on`, puis donnez l'adresse `https://<domaine>/clubs/new`.
 
 ## 6. Le paiement en ligne (facultatif)
 

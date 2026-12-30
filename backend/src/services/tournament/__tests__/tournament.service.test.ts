@@ -7,6 +7,7 @@ import {
   notifyTournamentCancellation,
   notifyTournamentPromotion,
   notifyTournamentReplacement,
+  notifyTournamentMoved,
 } from '../../../email/notifications';
 import { PackageService } from '../../caisse/package.service';
 import { StripeService } from '../../caisse/stripe.service';
@@ -563,6 +564,23 @@ describe('TournamentService — admin & lectures', () => {
       if (calls) expect(prismaMock.tournamentRegistration.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ data: { convocationAt: null, convocationSentFor: null, participationAnswer: null, participationAnsweredAt: null } }));
     });
+
+  it.each([
+    ['publié et déplacé', 'PUBLISHED', { startTime: '2099-07-13T07:00:00.000Z' }, 1],
+    ['horaire inchangé', 'PUBLISHED', { startTime: '2099-07-12T07:00:00.000Z' }, 0],
+    ['brouillon', 'DRAFT', { startTime: '2099-07-13T07:00:00.000Z' }, 0],
+    ['annulé en même temps', 'PUBLISHED', { startTime: '2099-07-13T07:00:00.000Z', status: 'CANCELLED' }, 0],
+    ['nouvelle date déjà passée', 'PUBLISHED', { startTime: '2020-07-13T07:00:00.000Z' }, 0],
+  ])('mail « change d’horaire » : %s', async (_l, status, input, calls) => {
+    const before = new Date('2099-07-12T07:00:00.000Z');
+    prismaMock.tournament.findFirst.mockResolvedValue({ id: 't1', status, startTime: before, entryFee: null, requirePrepayment: false } as any);
+    prismaMock.tournament.update.mockResolvedValue({ id: 't1' } as any);
+    prismaMock.tournamentRegistration.findMany.mockResolvedValue([] as any);
+    (notifyTournamentMoved as jest.Mock).mockClear();
+    await service.updateTournament('t1', 'club-demo', input as any);
+    expect(notifyTournamentMoved).toHaveBeenCalledTimes(calls);
+    if (calls) expect(notifyTournamentMoved).toHaveBeenCalledWith('t1', before);
+  });
 
   it('listUserRegistrations demande accentColor du club (marqueur multi-clubs)', async () => {
     prismaMock.tournamentRegistration.findMany.mockResolvedValue([

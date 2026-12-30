@@ -396,6 +396,9 @@ button:not([disabled]):active { transform: translateY(0) scale(.97); filter: bri
 /* En-tête collant de /pour-les-clubs (ClubLandingPage) : ancres masquées sous 700px (même
    seuil que .pl-hero-copy), puis « Connexion » sous 460px — ne garde que logo + CTA. */
 .pl-landing-nav { display: flex; }
+@media (max-width: 900px) {
+  .pl-landing-nav-wide { display: none; }
+}
 @media (max-width: 700px) {
   .pl-landing-nav { display: none; }
 }

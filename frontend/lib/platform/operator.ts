@@ -19,6 +19,11 @@ export const SELF_HOSTED = !isPalovaRoot(CANONICAL_ROOT);
 /** Domaine affiché dans les textes (« monclub.palova.fr »). */
 export const SITE_DOMAIN = SELF_HOSTED ? CANONICAL_ROOT : 'palova.fr';
 
+/** Où un club et ses tournois sont référencés. Ailleurs que chez nous, il n'y a que les clubs de
+ *  CETTE installation : ni « annuaire Palova », ni calendrier « national ». */
+export const DIRECTORY_NAME = SELF_HOSTED ? 'l’annuaire de ce site' : 'l’annuaire Palova';
+export const TOURNAMENT_CALENDAR = SELF_HOSTED ? 'le calendrier des tournois' : 'le calendrier national';
+
 /** Adresse de contact affichée aux visiteurs et aux gérants. */
 export const CONTACT_EMAIL = SELF_HOSTED
   ? (process.env.NEXT_PUBLIC_OPERATOR_CONTACT_EMAIL || '').trim() || `contact@${CANONICAL_ROOT}`

@@ -73,7 +73,7 @@ export function TwoWaysPage() {
             Voir le code de Palova sur GitHub
           </a>
         </LandingSection>
-        <TopicLinks />
+        <TopicLinks current="deux-facons" />
         <LandingAccess />
       </main>
     </div>

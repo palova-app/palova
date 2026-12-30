@@ -4,7 +4,7 @@ import { prismaMock } from '../../__mocks__/prisma';
 const dispatchMock = jest.fn();
 jest.mock('../../services/notification/dispatcher', () => ({ dispatch: (...a: unknown[]) => dispatchMock(...a) }));
 
-import { notifyParticipationDeclined, notifyParticipationRequest, notifyTournamentRegistration } from '../notifications';
+import { notifyParticipationDeclined, notifyParticipationRequest, notifyTournamentMoved, notifyTournamentRegistration } from '../notifications';
 import { buildIcs, clubPlace } from '../agendaLinks';
 
 const DAY = 86_400_000;
@@ -45,7 +45,7 @@ it('absence : au juge-arbitre s’il y en a un', async () => {
   prismaMock.user.findUnique.mockResolvedValue(user('ja', 'Jules') as any);
   await notifyParticipationDeclined('r1');
   expect(sent()).toHaveLength(1);
-  expect(sent()[0]).toMatchObject({ userId: 'ja', url: expect.stringContaining('/me/refereeing/t1') });
+  expect(sent()[0]).toMatchObject({ userId: 'ja', forceEmail: true, url: expect.stringContaining('/me/refereeing/t1') });
 });
 
 it('remplacement : le nouveau reçoit l’inscription, son coéquipier le changement', async () => {
@@ -57,6 +57,22 @@ it('remplacement : le nouveau reçoit l’inscription, son coéquipier le change
   expect(sent()[1].email.html).toContain('Paul Parti');
   expect(sent()[1].email.html).toContain('calendar.google.com');
   expect(sent()[1].email.text).toContain('agenda.ics');
+});
+
+it('tournoi déplacé : inscrits et liste d’attente, avec les deux dates', async () => {
+  prismaMock.tournamentRegistration.findMany.mockResolvedValue([
+    reg({}, { startTime: new Date('2099-01-05T17:00:00Z') }),
+    reg({ id: 'r2', status: 'WAITLISTED', captain: user('u3', 'Carl'), partner: user('u4', 'Dan') }, { startTime: new Date('2099-01-05T17:00:00Z') }),
+  ]);
+  await notifyTournamentMoved('t1', new Date('2099-01-05T18:00:00Z'));
+  expect(sent().map((c) => c.userId)).toEqual(['u1', 'u2', 'u3', 'u4']);
+  const [inscrit, , attente] = sent().map((c) => c.email.text);
+  expect(inscrit).toContain('18h00');
+  expect(inscrit).toContain('et non plus le lundi 5 janvier 2099 à 19h00');
+  expect(inscrit).toContain("n'est plus valable");
+  expect(inscrit).toContain('agenda.ics');
+  expect(attente).toContain("liste d'attente");
+  expect(attente).not.toContain('agenda.ics');
 });
 
 it('changement fait par le capitaine : lui ne reçoit rien', async () => {

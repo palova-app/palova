@@ -71,6 +71,11 @@ describe('installation tierce', () => {
     expect(String(readFile.mock.calls[0][0])).toMatch(/exploitant[\\/]cgu\.md$/);
   });
 
+  it('ne parle ni d’annuaire Palova ni de calendrier national', () => {
+    const { op } = s();
+    expect(`${op.DIRECTORY_NAME} ${op.TOURNAMENT_CALENDAR}`).not.toMatch(/palova|national/i);
+  });
+
   it('propose le code source : le dépôt public, ou le sien', () => {
     expect(s().op.SOURCE_CODE_URL).toBe('https://github.com/palova-app/palova');
     expect(s({ NEXT_PUBLIC_SOURCE_CODE_URL: 'https://git.monclub.fr/x' }).op.SOURCE_CODE_URL).toBe('https://git.monclub.fr/x');

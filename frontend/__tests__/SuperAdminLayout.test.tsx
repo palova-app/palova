@@ -3,12 +3,14 @@ import SuperAdminLayout from '@/app/superadmin/layout';
 import { ThemeProvider } from '@/lib/theme/ThemeProvider';
 
 const replace = jest.fn();
+let mockToken: string | null = 'tok';
+let mockPath = '/superadmin';
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace }),
-  usePathname: () => '/superadmin',
+  usePathname: () => mockPath,
 }));
 jest.mock('@/lib/club/ClubProvider', () => ({ useClub: () => ({ slug: null }) }));
-jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ token: 'tok', ready: true }) }));
+jest.mock('@/lib/hooks/useAuth', () => ({ useAuth: () => ({ token: mockToken, ready: true }) }));
 
 const platformStats = jest.fn();
 const platformListReports = jest.fn();
@@ -25,7 +27,13 @@ function renderLayout() {
   return render(<ThemeProvider><SuperAdminLayout>contenu de la page</SuperAdminLayout></ThemeProvider>);
 }
 
-beforeEach(() => { jest.clearAllMocks(); });
+beforeEach(() => { jest.clearAllMocks(); mockToken = 'tok'; mockPath = '/superadmin'; });
+
+it('pas connecté → connexion, puis retour à la page demandée', async () => {
+  mockToken = null; mockPath = '/superadmin/clubs/new';
+  renderLayout();
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/login?next=%2Fsuperadmin%2Fclubs%2Fnew'));
+});
 
 it('403 (pas super-admin) → redirige vers l\'accueil', async () => {
   const err = Object.assign(new Error('Accès super-admin requis'), { status: 403 });

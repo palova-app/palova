@@ -104,7 +104,7 @@ describe('notifyTournamentRegistration → dispatch MY_REGISTRATIONS', () => {
   });
 });
 
-describe('notifyTournamentReplacement → dispatch registration.cancelled au seul joueur remplacé', () => {
+describe('notifyTournamentReplacement → dispatch registration.replaced au seul joueur remplacé', () => {
   beforeEach(() => dispatchMock.mockReset());
 
   const tournamentRow = {
@@ -116,7 +116,7 @@ describe('notifyTournamentReplacement → dispatch registration.cancelled au seu
     club,
   } as any;
 
-  it('envoie « registration.cancelled » au seul joueur remplacé (pas au coéquipier restant)', async () => {
+  it('envoie « registration.replaced » au seul joueur remplacé (pas au coéquipier restant)', async () => {
     prismaMock.tournament.findUnique.mockResolvedValue(tournamentRow);
 
     await notifyTournamentReplacement({
@@ -131,13 +131,23 @@ describe('notifyTournamentReplacement → dispatch registration.cancelled au seu
         userId: 'u1',
         clubId: 'club-1',
         category: 'MY_REGISTRATIONS',
-        type: 'registration.cancelled',
+        type: 'registration.replaced',
         email: expect.objectContaining({
           to: 'removed@test.fr',
           subject: expect.stringContaining('Open Padel Paris'),
+          text: expect.stringContaining('Le club ou le juge-arbitre a inscrit un autre joueur'),
         }),
       }),
     );
+  });
+
+  it('remplacé par son coéquipier : le mail le dit', async () => {
+    prismaMock.tournament.findUnique.mockResolvedValue(tournamentRow);
+    await notifyTournamentReplacement({
+      tournamentId: 't-1', byCaptain: true, remainingPlayerName: 'Andre Y',
+      removedPlayer: { id: 'u1', email: 'removed@test.fr', firstName: 'Bernard', lastName: 'X' },
+    });
+    expect(dispatchMock.mock.calls[0][0].email.text).toContain('Andre Y a choisi un autre coéquipier');
   });
 
   it('no-op silencieux si le tournoi est introuvable', async () => {

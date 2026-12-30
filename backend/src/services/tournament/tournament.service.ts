@@ -572,6 +572,7 @@ export class TournamentService {
       this.safeNotify(() => notify.notifyTournamentReplacement({
         tournamentId, removedPlayer: out,
         remainingPlayerName: `${previous.captain.firstName} ${previous.captain.lastName}`.trim(),
+        byCaptain: true,
       }));
       this.safeNotify(() => notify.notifyTournamentRegistration(updated.id, {
         newUserId: partnerUserId, removedName: `${out.firstName} ${out.lastName}`.trim(), byCaptain: true,
@@ -1100,6 +1101,12 @@ export class TournamentService {
         where: { tournamentId, OR: [{ convocationAt: { not: null } }, { convocationSentFor: { not: null } }, { participationAnswer: { not: null } }] },
         data: { convocationAt: null, convocationSentFor: null, participationAnswer: null, participationAnsweredAt: null },
       });
+      // Un brouillon n'a prévenu personne, une annulation a son propre mail, et corriger la date
+      // d'un tournoi passé n'intéresse plus les joueurs.
+      if (found.status === 'PUBLISHED' && (input.status ?? 'PUBLISHED') === 'PUBLISHED' && (data.startTime as Date) > new Date()) {
+        const previousStart = found.startTime;
+        this.safeNotify(() => notify.notifyTournamentMoved(tournamentId, previousStart));
+      }
     }
     // Désignation tardive : un J/A nommé APRÈS la création du groupe (montée à la clôture des
     // inscriptions) n'y entrerait jamais. Best-effort, jamais bloquant pour la mise à jour.
@@ -2022,8 +2029,7 @@ export class TournamentService {
       // swap ordinaire (pas de release) garde son isolation par défaut, inchangée par cette task.
     }, releaseTarget ? { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 10_000 } : undefined);
 
-    // Ancien joueur : même email `registration.cancelled` que la désinscription classique,
-    // ciblé (le regId a déjà changé de titulaire, notifyTournamentCancellation ne l'atteindrait plus).
+    // Ancien joueur : son propre email (`registration.replaced`), ciblé (le regId a déjà changé de titulaire, notifyTournamentCancellation ne l'atteindrait plus).
     this.safeNotify(() => notify.notifyTournamentReplacement({
       tournamentId,
       removedPlayer: { id: removedPlayerId, email: removedPlayer.email, firstName: removedPlayer.firstName, lastName: removedPlayer.lastName },

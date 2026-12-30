@@ -20,7 +20,7 @@ export const CATEGORY_META: CategoryMeta[] = [
   { key: 'PAYMENTS', label: 'Paiements', desc: 'Remboursements' },
   { key: 'CLUB_MESSAGES', label: 'Messages du club', desc: "Annonces de l’équipe du club" },
   { key: 'CLUB_OFFERS', label: 'Offres du club', desc: 'Promotions et offres commerciales de vos clubs' },
-  { key: 'ORGANIZER', label: 'Activité de mes events', desc: "Inscriptions/désinscriptions sur ce que j’organise", staffOnly: true },
+  { key: 'ORGANIZER', label: 'Activité de mes events', desc: "Inscriptions/désinscriptions sur ce que j’organise. Une paire qui se retire arrive toujours aussi par email", staffOnly: true },
   { key: 'MODERATION', label: 'Signalements', desc: 'Un message du chat de partie a été signalé', staffOnly: true },
   { key: 'REMINDERS', label: 'Rappels', desc: 'Avant une partie ou un event' },
   { key: 'SOCIAL', label: 'Amis & suivi', desc: 'Quand un joueur commence à vous suivre' },
@@ -58,10 +58,10 @@ export interface NotifVisual {
 // Le type prime sur la catégorie pour les cas visuellement distincts (annulation, report, remboursement).
 export function notificationVisual(category: string, type: string): NotifVisual {
   // Raffinements par type (priorité haute).
-  if (type.includes('cancelled') || type.includes('removed') || type.includes('left')) {
+  if (type.includes('cancelled') || type.includes('removed') || type === 'registration.replaced' || type.includes('left')) {
     return { icon: 'x', accent: ACCENTS.coral };
   }
-  if (type === 'reservation.rescheduled') {
+  if (type === 'reservation.rescheduled' || type === 'registration.tournament_moved') {
     return { icon: 'calendar', accent: ACCENTS.apricot };
   }
   if (type === 'payment.refunded') {

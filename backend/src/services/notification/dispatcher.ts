@@ -36,6 +36,8 @@ export interface DispatchInput {
    * non-critiques (nudge) où l'email ferait doublon avec le push.
    */
   preferPush?: boolean;
+  /** Mail envoyé quel que soit le réglage du destinataire : réservé à ce qui demande d'agir vite. */
+  forceEmail?: boolean;
 }
 
 /**
@@ -81,6 +83,8 @@ export async function dispatchWithResult(input: DispatchInput): Promise<Dispatch
     if (input.allowChannels?.push !== false) result.push = 'FAILED';
     return result;
   }
+
+  if (input.forceEmail) channels = { ...channels, email: true };
 
   // Plafond appelant (ex. diffusion club) : un canal ne part que s'il est autorisé
   // À LA FOIS par les préférences du membre ET par l'appelant.

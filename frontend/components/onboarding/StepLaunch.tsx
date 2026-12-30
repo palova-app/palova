@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api, ClubAdminDetail } from '@/lib/api';
-import { SELF_HOSTED, SITE_DOMAIN } from '@/lib/platform/operator';
+import { DIRECTORY_NAME, SELF_HOSTED, SITE_DOMAIN, TOURNAMENT_CALENDAR } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS, inkOn } from '@/lib/theme/theme';
 import { clubUrl } from '@/lib/access/clubUrl';
@@ -76,14 +76,14 @@ export function StepLaunch({ club, preview, clubId, token, onPatched, onFinished
       <div>
         <WizHeader accent={accent} surtitle={`Mise en ligne · ${club.name}`}
           title={<>Prêt pour le<br />coup d’envoi ?</>}
-          sub="Dernier choix : votre visibilité sur Palova. Ensuite, place au jeu." />
+          sub={`Dernier choix : votre visibilité sur ${SELF_HOSTED ? 'ce site' : 'Palova'}. Ensuite, place au jeu.`} />
         {error && <WizError>{error}</WizError>}
         <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer', marginBottom: 8 }}>
-          <input type="checkbox" checked={listed} aria-label="Afficher mon club dans l’annuaire Palova"
+          <input type="checkbox" checked={listed} aria-label={`Afficher mon club dans ${DIRECTORY_NAME}`}
             onChange={(e) => setListed(e.target.checked)}
             style={{ width: 18, height: 18, accentColor: accent, cursor: 'pointer', marginTop: 2 }} />
           <span>
-            <span style={{ display: 'block', color: WIZ.text, fontFamily: th.fontUI, fontSize: 14.5, fontWeight: 600 }}>Afficher mon club dans l’annuaire Palova</span>
+            <span style={{ display: 'block', color: WIZ.text, fontFamily: th.fontUI, fontSize: 14.5, fontWeight: 600 }}>Afficher mon club dans {DIRECTORY_NAME}</span>
             <span style={{ display: 'block', color: WIZ.mute, fontFamily: th.fontUI, fontSize: 12.5, marginTop: 3 }}>
               Décoché, votre club reste accessible par son adresse directe.
             </span>
@@ -178,7 +178,7 @@ export function StepLaunch({ club, preview, clubId, token, onPatched, onFinished
           <strong style={{ color: WIZ.text, fontWeight: 700 }}>Il reste une chose.</strong>{' '}
           Vos informations légales — raison sociale, forme juridique, directeur de la
           publication… — ne sont pas complètes. Tant qu’elles manquent, votre club n’apparaît ni
-          dans l’annuaire Palova ni dans le calendrier national, et l’encaissement en ligne reste
+          dans {DIRECTORY_NAME} ni dans {TOURNAMENT_CALENDAR}, et l’encaissement en ligne reste
           fermé.
           <a href="/admin/pages" style={{ display: 'inline-block', marginTop: 8, color: accent, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>
             Compléter mes informations légales →

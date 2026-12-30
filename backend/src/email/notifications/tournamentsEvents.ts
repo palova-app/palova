@@ -138,15 +138,16 @@ export async function notifyTournamentPromotion(registrationId: string): Promise
  * Un joueur est remplacé à la table de marque (J/A) : la même inscription (même id)
  * accueille un nouveau captain/partnerUserId, donc `notifyTournamentCancellation(regId)`
  * ne peut plus atteindre l'ancien joueur une fois le swap fait (le champ a déjà changé).
- * On lui envoie ici, ciblé, le même email `registration.cancelled` que la désinscription
- * classique — aucun template nouveau — avec les infos de l'ancien joueur capturées AVANT
- * le swap par l'appelant. Le remplaçant (et le coéquipier restant) sont notifiés
+ * On lui envoie ici, ciblé, `registration.replaced` — il n'a rien demandé, « désinscription
+ * confirmée » serait faux — avec les infos de l'ancien joueur capturées AVANT le swap par
+ * l'appelant. `byCaptain` : c'est son coéquipier qui a changé de partenaire, pas le club. Le remplaçant (et le coéquipier restant) sont notifiés
  * séparément via `notifyTournamentRegistration(regId)`, appelé APRÈS le swap.
  */
 export async function notifyTournamentReplacement(opts: {
   tournamentId: string;
   removedPlayer: { id: string; email: string | null; firstName: string; lastName: string };
   remainingPlayerName: string;
+  byCaptain?: boolean;
 }): Promise<void> {
   if (!opts.removedPlayer.email) return;
   const t = await prisma.tournament.findUnique({
@@ -161,29 +162,27 @@ export async function notifyTournamentReplacement(opts: {
   const brand = brandFromClub(t.club);
   const dateLabel = formatDateRangeFr(t.startTime, t.endTime, t.club.timezone);
   const url = clubAppUrl(t.club.slug, `/tournois/${t.id}`);
-  const emailType = 'registration.cancelled';
+  const emailType = 'registration.replaced';
   const override = await emailTemplates.getOverride(t.club.id, emailType);
   const vars: Record<string, string> = {
     prenom: opts.removedPlayer.firstName,
     activite: t.name,
-    ref_activite: refActivite('tournament'),
-    type_activite: typeActivite('tournament'),
     club: t.club.name,
     date: dateLabel,
     lien: url,
     coequipier: opts.remainingPlayerName,
-    phrase_coequipier: '',
-    date_limite_annulation: formatDateFr(t.registrationDeadline, t.club.timezone),
+    raison: opts.byCaptain
+      ? `${opts.remainingPlayerName} a choisi un autre coéquipier`
+      : `Le club ou le juge-arbitre a inscrit un autre joueur à votre place, avec ${opts.remainingPlayerName}`,
   };
   const mail = renderClubEmail(emailType, vars, brand, override);
-  const { title, body } = playerNotifContent('cancelled', t.name);
   await dispatch({
     userId: opts.removedPlayer.id,
     clubId: t.club.id,
     category: 'MY_REGISTRATIONS',
     type: emailType,
-    title,
-    body,
+    title: 'Vous avez été remplacé·e',
+    body: `« ${t.name} » : ${vars.raison}.`,
     url,
     email: { to: opts.removedPlayer.email, subject: mail.subject, html: mail.html, text: mail.text },
   });
@@ -245,6 +244,42 @@ async function sendPartnerChanged(
       url,
       email: user.email ? { to: user.email, subject: mail.subject, html: mail.html, text: mail.text } : null,
     });
+  }
+}
+
+/**
+ * Le club a changé la date ou l'heure du tournoi : à tous les inscrits, liste d'attente comprise.
+ * ⚠️ Les convocations viennent d'être effacées : sans ce mail, le joueur garde l'ancienne heure.
+ */
+export async function notifyTournamentMoved(tournamentId: string, previousStart: Date): Promise<void> {
+  const regs = await prisma.tournamentRegistration.findMany({
+    where: { tournamentId, status: { in: ['CONFIRMED', 'WAITLISTED'] } },
+    include: tournamentInclude,
+  });
+  if (regs.length === 0) return;
+  const t = regs[0].tournament;
+  const type = 'registration.tournament_moved';
+  const [override, contact] = await Promise.all([emailTemplates.getOverride(t.club.id, type), refereeContactLine(t)]);
+  const url = clubAppUrl(t.club.slug, `/tournois/${t.id}`);
+  const date = formatDateRangeFr(t.startTime, t.endTime, t.club.timezone);
+  for (const reg of regs) {
+    const confirmed = reg.status === 'CONFIRMED';
+    for (const { user, partner } of PAIR(reg)) {
+      const mail = renderClubEmail(type, {
+        prenom: user.firstName, activite: t.name, club: t.club.name, date,
+        ancienne_date: formatDateFr(previousStart, t.club.timezone), adresse: placeOf(t),
+        coequipier: fullName(partner), contact, lien: url,
+        phrase_convocation: confirmed
+          ? "Si vous aviez déjà reçu une heure de convocation, elle n'est plus valable : attendez la nouvelle."
+          : "Vous êtes toujours en liste d'attente.",
+        ...(confirmed ? agendaFor(t, null) : {}),
+      }, brandFromClub(t.club), override);
+      await dispatch({
+        userId: user.id, clubId: t.club.id, category: 'MY_REGISTRATIONS', type,
+        title: "Le tournoi change d'horaire", body: `« ${t.name} » : nouvelle date, ${date}.`, url,
+        email: user.email ? { to: user.email, subject: mail.subject, html: mail.html, text: mail.text } : null,
+      });
+    }
   }
 }
 
@@ -311,6 +346,8 @@ export async function notifyParticipationDeclined(registrationId: string): Promi
     }, brandFromClub(t.club), override);
     await dispatch({
       userId: u.id, clubId: t.club.id, category: 'ORGANIZER', type,
+      // Il doit agir vite, et un J/A hors équipe ne voit même pas la ligne de réglage.
+      forceEmail: true,
       title: 'Une paire ne vient pas', body: `${joueurs} ne viendront pas à « ${t.name} ».`, url: lien,
       email: u.email ? { to: u.email, subject: mail.subject, html: mail.html, text: mail.text } : null,
     });

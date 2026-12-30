@@ -19,7 +19,9 @@ export const HERO = {
     'tout au même endroit, et vos joueurs réservent et s\'inscrivent depuis leur téléphone.',
   // Annonce honnête tant qu'aucun club n'utilise Palova au quotidien : à retirer ce jour-là.
   beta: 'Version bêta : nous cherchons 2 ou 3 clubs pilotes.',
-  claims: ['0 € par mois, tout inclus', 'Sans engagement', 'Hébergé en Europe', 'Code ouvert'],
+  claims: ['0 € par mois, tout inclus', 'Sans engagement', 'Hébergé en Europe'],
+  /** Dernier argument, cliquable : mène à /pour-les-clubs/deux-facons. */
+  openClaim: 'Code ouvert',
 };
 
 // ── Bandeau des sports ───────────────────────────────────────────────────────

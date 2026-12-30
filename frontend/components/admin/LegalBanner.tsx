@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { DIRECTORY_NAME, TOURNAMENT_CALENDAR } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { api, ClubAdminDetail } from '@/lib/api';
 import { clubLegalComplete, missingLegalFields, LEGAL_SOCLE_LABELS } from '@/lib/club/legalSocle';
@@ -43,12 +44,12 @@ export function LegalBanner({ clubId, token }: { clubId: string; token: string }
       <span style={{ fontFamily: th.fontUI, fontSize: 13.5, color: th.text, flex: 1, minWidth: 220 }}>
         {sellsOnline ? (
           <>
-            Votre club est invisible dans l&apos;annuaire et le calendrier national, et
+            Votre club est invisible dans l&apos;annuaire et {TOURNAMENT_CALENDAR}, et
             l&apos;encaissement en ligne reste fermé, tant que ces informations manquent :{' '}
           </>
         ) : (
           <>
-            Votre club est invisible dans l&apos;annuaire Palova et le calendrier national tant
+            Votre club est invisible dans {DIRECTORY_NAME} et {TOURNAMENT_CALENDAR} tant
             que ces informations manquent :{' '}
           </>
         )}

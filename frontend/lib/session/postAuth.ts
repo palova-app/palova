@@ -128,7 +128,8 @@ export function safeNext(next?: string): string | undefined {
 export async function finishAuth(auth: AuthResponse, slug: string | null, router: Pushable, next?: string): Promise<void> {
   if (!slug && auth.user?.isSuperAdmin) {
     setClubContext(null);
-    router.push('/superadmin');
+    const wanted = safeNext(next);
+    router.push(wanted && /^\/superadmin(\/|$)/.test(wanted) ? wanted : '/superadmin');
     return;
   }
   const memberships = auth.memberships;

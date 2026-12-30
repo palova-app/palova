@@ -9,7 +9,7 @@
  *
  * Module PUR : un seul import, celui qui dit à qui appartient cette installation.
  */
-import { SELF_HOSTED, SITE_DOMAIN } from '../platform/operator';
+import { DIRECTORY_NAME, SELF_HOSTED, SITE_DOMAIN, TOURNAMENT_CALENDAR } from '../platform/operator';
 
 export type HelpRole = 'owner' | 'admin' | 'staff' | 'coach' | 'referee' | 'player';
 
@@ -1018,7 +1018,7 @@ const ALL_ENTRIES: HelpEntry[] = [
       '**Identité** : nom, logo, couverture, couleurs, polices, baseline. **Sports** : les sports proposés et les durées de créneau.\n\n'
       + '**Réservation** : fenêtres publique et abonnés, heure d’ouverture des nouvelles journées, règles d’annulation et de changement de joueurs, quotas par joueur. '
       + '**Tarifs** : heures pleines/creuses. **Caisse & paiement** : moyens d’encaissement. '
-      + '**Visibilité & joueurs** : présence dans l’annuaire Palova, système de niveau.',
+      + `**Visibilité & joueurs** : présence dans ${DIRECTORY_NAME}, système de niveau.`,
     roles: ['admin'],
     link: { href: '/admin/settings', label: 'Ouvrir Réglages' },
   },
@@ -1106,10 +1106,10 @@ const ALL_ENTRIES: HelpEntry[] = [
   {
     id: 'visibilite-club',
     category: 'Réglages, légal & facturation',
-    question: 'Mon club apparaît-il dans l’annuaire Palova ?',
+    question: `Mon club apparaît-il dans ${DIRECTORY_NAME} ?`,
     answer:
-      '**Réglages → Visibilité & joueurs** commande votre présence dans l’annuaire des clubs et, séparément, la publication de vos tournois dans le calendrier national.\n\n'
-      + '⚠️ Deux conditions s’ajoutent à ces cases, et toutes deux vous appartiennent : votre **site doit être publié**, et votre **socle légal complet**. Tant qu’il manque l’une des deux, votre club n’est ni dans l’annuaire, ni dans le calendrier national, ni dans les moteurs de recherche.',
+      `**Réglages → Visibilité & joueurs** commande votre présence dans l’annuaire des clubs et, séparément, la publication de vos tournois dans ${TOURNAMENT_CALENDAR}.\n\n`
+      + `⚠️ Deux conditions s’ajoutent à ces cases, et toutes deux vous appartiennent : votre **site doit être publié**, et votre **socle légal complet**. Tant qu’il manque l’une des deux, votre club n’est ni dans l’annuaire, ni dans ${TOURNAMENT_CALENDAR}, ni dans les moteurs de recherche.`,
     roles: ['admin'],
     link: { href: '/admin/settings', label: 'Ouvrir Réglages' },
   },

@@ -6,6 +6,7 @@ import { useTheme } from '@/lib/theme/ThemeProvider';
 import { dangerBanner } from '@/lib/theme/theme';
 import { useClub } from '@/lib/club/ClubProvider';
 import { finishAuth } from '@/lib/session/postAuth';
+import { SELF_HOSTED } from '@/lib/platform/operator';
 import { platformUrl } from '@/lib/access/clubUrl';
 import { showsPlatformDoors } from '@/lib/access/platformDoors';
 import { AuthShell } from '@/components/auth/AuthShell';
@@ -23,7 +24,8 @@ export default function LoginPage() {
   const { slug, club } = useClub();
   // Porte vers `palova.fr/clubs/new`. Sur l'hôte plateforme il n'y a pas de club, donc
   // `showsPlatformDoors(null)` rend `true` et rien ne change.
-  const doors = showsPlatformDoors(club);
+  // Jamais sur une installation tierce : seul son administrateur crée des clubs.
+  const doors = showsPlatformDoors(club) && !SELF_HOSTED;
   const nextPath = () => (typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') || undefined : undefined);
   const [email, setEmail] = useState(DEV_PREFILL ? 'test@palova.fr' : '');
   const [password, setPassword] = useState(DEV_PREFILL ? 'password123' : '');

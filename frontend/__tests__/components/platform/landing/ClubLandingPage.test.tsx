@@ -36,7 +36,7 @@ describe('La page vitrine', () => {
   it('aucun lien vers une page fermée', () => {
     const { container } = render(<ClubLandingPage />);
     const hrefs = [...container.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!);
-    const closed = hrefs.filter((h) => !h.startsWith('#') && ![`http://localhost${TWO_WAYS_PATH}`, '/tarifs', '/contact', ...TOPIC_PAGES.map((t) => topicPath(t.slug))].includes(h) && !h.startsWith('mailto:'));
+    const closed = hrefs.filter((h) => !h.startsWith('#') && ![TWO_WAYS_PATH, `http://localhost${TWO_WAYS_PATH}`, '/tarifs', '/contact', ...TOPIC_PAGES.map((t) => topicPath(t.slug))].includes(h) && !h.startsWith('mailto:'));
     expect(closed).toEqual([]);
   });
 
@@ -52,6 +52,12 @@ describe('La page vitrine', () => {
     expect(screen.getByRole('heading', { name: /nous nous adaptons/ })).toBeInTheDocument();
     expect(screen.getByText(/pas encore en service/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Dire ce que j\'utilise' })).toHaveAttribute('href', '#pilote');
+  });
+
+  it('les deux façons d’utiliser Palova : accessibles dès le menu et le haut de page', () => {
+    render(<ClubLandingPage />);
+    expect(screen.getByRole('link', { name: 'Avec nous ou chez vous' })).toHaveAttribute('href', TWO_WAYS_PATH);
+    expect(screen.getByRole('link', { name: 'Code ouvert' })).toHaveAttribute('href', TWO_WAYS_PATH);
   });
 
   it('annonce la version bêta dès le haut de page', () => {

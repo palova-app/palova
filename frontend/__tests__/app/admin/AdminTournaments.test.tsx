@@ -376,6 +376,22 @@ describe('Modifier un tournoi existant (formulaire)', () => {
     expect(adminCreateTournament).not.toHaveBeenCalled();
   });
 
+  it.each([[1, true], [0, false]])('horaire changé avec %i inscrit(s) : prévient du mail (%s)', async (confirmedCount, shown) => {
+    const start = new Date(Date.now() + 5 * 86_400_000);
+    start.setHours(10, 0, 0, 0);
+    adminGetTournaments.mockResolvedValue([
+      tournament({ id: 't1', name: 'Open Test', status: 'PUBLISHED', startTime: start.toISOString(), confirmedCount, waitlistCount: 0 }),
+    ]);
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Modifier/ }));
+    expect(screen.queryByText(/Les inscrits recevront un mail/)).not.toBeInTheDocument();
+    const hour = screen.getByLabelText('Heure de début');
+    fireEvent.change(hour, { target: { value: '11:30' } });
+    fireEvent.blur(hour);
+    expect(screen.getByLabelText('Heure de début')).toHaveValue('11:30');
+    expect(screen.queryAllByText(/Les inscrits recevront un mail/)).toHaveLength(shown ? 1 : 0);
+  });
+
   it('« Nouveau tournoi » depuis un état d’édition repasse en mode création', async () => {
     adminGetTournaments.mockResolvedValue([
       tournament({ id: 't1', name: 'Open Test', category: 'P250', gender: 'MIXED', status: 'PUBLISHED', startTime: new Date(Date.now() + 5 * 86_400_000).toISOString() }),

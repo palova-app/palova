@@ -329,6 +329,13 @@ export default function AdminTournamentsPage() {
   // Le champ = le vocabulaire partagé + sa largeur. Les ex-constantes locales `label` et `input`
   // (deux dialectes de plus) ont disparu au profit de `fieldLabel`/`fieldStyle`.
   const field = { ...fieldStyle(th), width: '100%', boxSizing: 'border-box' as const };
+  const edited = editingId ? list.find((t) => t.id === editingId) : undefined;
+  // Mêmes conditions que l'envoi côté serveur (`updateTournament`).
+  const movedWithPlayers = !!form?.startTime && edited?.status === 'PUBLISHED'
+    && edited.confirmedCount + edited.waitlistCount > 0
+    && form.startTime !== isoToLocalInput(edited.startTime)
+    && new Date(localInputToISO(form.startTime)) > new Date();
+
   // Les dates du hero, dans le fuseau DU CLUB. `form.startTime` est une heure murale
   // ("YYYY-MM-DDTHH:mm") : sans début saisi, on ne fabrique pas de date, on le dit.
   const heroWhen = form?.startTime
@@ -588,6 +595,11 @@ export default function AdminTournamentsPage() {
               <div style={fieldLabel(th)}>Début</div>
               <DateTimeField value={form.startTime} onChange={(v) => setForm({ ...form, startTime: v })} ariaLabel="début" />
               {fieldErrors.startTime && <div style={{ ...hintStyle(th), color: th.danger, marginTop: 4 }}>{fieldErrors.startTime}</div>}
+              {movedWithPlayers && (
+                <div role="status" style={{ ...hintStyle(th), marginTop: 4 }}>
+                  Les inscrits recevront un mail avec le nouvel horaire. Les convocations déjà faites seront effacées : pensez à les refaire.
+                </div>
+              )}
               <div style={{ ...fieldLabel(th), marginTop: 12 }}>Fin (optionnel)</div>
               <DateTimeField value={form.endTime ?? ''} onChange={(v) => setForm({ ...form, endTime: v || null })} ariaLabel="fin" clearable />
               <div style={{ ...fieldLabel(th), marginTop: 12 }}>Limite d&apos;inscription</div>

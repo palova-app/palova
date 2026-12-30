@@ -17,6 +17,14 @@ export const TWO_WAYS_PATH = '/pour-les-clubs/deux-facons';
 export const PUBLIC_REPO_URL = 'https://github.com/palova-app/palova';
 export const INSTALL_GUIDE_URL = `${PUBLIC_REPO_URL}/blob/main/docs/INSTALLER.md`;
 
+/** Libellé du menu de la vitrine. */
+export const TWO_WAYS_NAV = 'Avec nous ou chez vous';
+/** Tuile de renvoi, à côté des pages par besoin. */
+export const TWO_WAYS_LINK = {
+  label: 'Logiciel open source',
+  teaser: 'Hébergé par nous, ou installé sur votre serveur.',
+};
+
 /** Le rappel, identique partout : accueil, vitrine, tarifs. */
 export const TWO_WAYS_REMINDER = {
   title: 'Avec nous, ou chez vous.',
@@ -27,14 +35,15 @@ export const TWO_WAYS_REMINDER = {
 };
 
 export const TWO_WAYS_PAGE = {
-  seoTitle: 'Hébergé par nous ou installé chez vous, en open source',
+  // Ce qu'un gérant ou son informaticien tape dans un moteur : le mot « logiciel de padel » d'abord.
+  seoTitle: 'Logiciel de padel open source, hébergé ou chez vous',
   description:
-    'Deux façons d\'utiliser Palova : hébergé et accompagné, 0 € par mois, ou installé sur votre ' +
-    'propre serveur grâce à son code ouvert. Comparez avant de choisir.',
-  kicker: 'Deux façons d\'utiliser Palova',
+    'Logiciel gratuit et open source pour clubs de padel et de tennis : hébergé et accompagné par ' +
+    'nous, ou installé sur votre serveur. Comparez les deux.',
+  kicker: 'Logiciel open source pour clubs de padel et de tennis',
   title: 'Avec nous, ou chez vous.',
   intro:
-    'C\'est le même logiciel, avec les mêmes fonctionnalités. La différence : qui s\'occupe du ' +
+    'Palova s\'utilise de deux façons. C\'est le même logiciel, avec les mêmes fonctionnalités. La différence : qui s\'occupe du ' +
     'serveur, des mises à jour et des sauvegardes.',
 };
 
@@ -92,6 +101,13 @@ export const COMPARISON: Array<{ label: string; hosted: string; self: string }> 
 ];
 
 export const TWO_WAYS_QUESTIONS: Array<{ question: string; answer: string }> = [
+  {
+    question: 'Palova est-il vraiment open source ?',
+    answer:
+      'Oui. Tout le code du logiciel est public sur GitHub, sous licence AGPL-3.0 : réservation de ' +
+      'terrains, parties, tournois, abonnements, caisse et site du club. Chacun peut le lire, ' +
+      'l\'installer et le modifier.',
+  },
   {
     question: 'La version à installer est-elle réduite ?',
     answer:

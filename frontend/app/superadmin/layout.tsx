@@ -43,7 +43,8 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   useEffect(() => {
     if (!ready) return;
     if (slug) { router.replace('/'); return; }        // pas de super-admin sur un host club
-    if (!token) { router.replace('/login'); return; }
+    // Après la connexion, retour à la page demandée (cf. `finishAuth`).
+    if (!token) { router.replace(`/login?next=${encodeURIComponent(pathname)}`); return; }
     setProbeError(null);
     api.platformStats(token)                            // 403 ⇒ pas super-admin, le serveur tranche
       .then(() => setAllowed(true))
@@ -53,7 +54,7 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
         if ((err as Error & { status?: number }).status === 403) { setAllowed(false); return; }
         setProbeError('Impossible de vérifier les droits super-admin. Réessayez.');
       });
-  }, [ready, token, slug, router]);
+  }, [ready, token, slug, router, pathname]);
 
   useEffect(() => { if (allowed === false) router.replace('/'); }, [allowed, router]);
 

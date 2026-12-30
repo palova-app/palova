@@ -1,6 +1,7 @@
 'use client';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { Logotype, ThemeToggle } from '@/components/ui/atoms';
+import { TWO_WAYS_NAV, TWO_WAYS_PATH } from '@/lib/club/twoWays';
 
 // Fond de PAGE fixe (comme le hero, comme les cartes ardoise du thème) : brume bleue claire le
 // jour, marine la nuit — pas la couleur d'un club de passage, celle de Palova sur ces pages.
@@ -24,6 +25,7 @@ export function LandingHeader({ base = '' }: { base?: string }) {
         <nav className="pl-landing-nav" aria-label="Sections" style={{ alignItems: 'center', gap: 18 }}>
           <a href={`${base}#logiciel`} style={nav}>Fonctionnalités</a>
           <a href={`${base}#tarifs`} style={nav}>Tarifs</a>
+          <a href={TWO_WAYS_PATH} className="pl-landing-nav-wide" style={nav}>{TWO_WAYS_NAV}</a>
           <a href={`${base}#faq`} style={nav}>Questions</a>
         </nav>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

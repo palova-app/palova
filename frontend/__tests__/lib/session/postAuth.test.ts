@@ -70,6 +70,21 @@ describe('finishAuth — retour next', () => {
   });
 });
 
+describe('finishAuth — administrateur de la plateforme', () => {
+  const admin = { token: 't', user: { isSuperAdmin: true }, memberships: [] } as never;
+  it.each([
+    ['/superadmin/clubs/new', '/superadmin/clubs/new'],
+    [undefined, '/superadmin'],
+    ['/parties', '/superadmin'],
+    ['/superadminx', '/superadmin'],
+    ['//evil.example/superadmin', '/superadmin'],
+  ])('next %s → %s', async (next, to) => {
+    const push = jest.fn();
+    await finishAuth(admin, null, { push }, next);
+    expect(push).toHaveBeenCalledWith(to);
+  });
+});
+
 describe('finishAuth — hôte plateforme, gérant → admin du sous-domaine club', () => {
   const managed = () => auth([{ slug: 'demo', clubId: 'c1', role: 'OWNER' }]);
   beforeEach(() => jest.clearAllMocks());

@@ -87,8 +87,8 @@ describe('collectPlaceholders', () => {
 describe('EMAIL_DEFS', () => {
   const entries = Object.entries(EMAIL_DEFS);
 
-  it('contient 35 définitions et la clé == type', () => {
-    expect(entries).toHaveLength(35);
+  it('contient 37 définitions et la clé == type', () => {
+    expect(entries).toHaveLength(37);
     for (const [key, def] of entries) expect(def.type).toBe(key);
   });
 

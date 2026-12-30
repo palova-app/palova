@@ -4,6 +4,7 @@ import { ACCENTS } from '@/lib/theme/theme';
 import { HERO_GRADIENT, HERO_INK, HERO_INK_MUTED } from '@/components/agenda/AgendaHero';
 import { Icon } from '@/components/ui/Icon';
 import { HERO, SHOWCASE, type ShowcaseMediaDef } from '@/lib/club/landingContent';
+import { TWO_WAYS_PATH } from '@/lib/club/twoWays';
 import { DeviceFrame } from './DeviceFrame';
 import { ShowcaseMedia } from './ShowcaseMedia';
 
@@ -57,6 +58,11 @@ export function LandingHero({ kicker = HERO.kicker, title = HERO.title, body = H
                   <Icon name="check" size={13} color={ACCENTS.emerald} />{c}
                 </li>
               ))}
+              {/* Sur téléphone, où le menu est masqué, c'est le seul accès en haut de page. */}
+              <li style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: th.fontUI, fontSize: 13.5, fontWeight: 600 }}>
+                <Icon name="check" size={13} color={ACCENTS.emerald} />
+                <a href={TWO_WAYS_PATH} style={{ color: HERO_INK, textDecoration: 'underline', textUnderlineOffset: 3, padding: '6px 0' }}>{HERO.openClaim}</a>
+              </li>
             </ul>
           </div>
           <div className="pl-vitrine-media">

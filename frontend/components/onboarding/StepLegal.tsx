@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { api, ClubAdminDetail } from '@/lib/api';
+import { DIRECTORY_NAME, TOURNAMENT_CALENDAR } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { WIZ, WizHeader, WizError, WizActions, WizLabel } from './wizardUi';
 
@@ -78,7 +79,7 @@ export function StepLegal({ club, owner, clubId, token, onPatched, advance }: {
     <div>
       <WizHeader accent={accent} surtitle={`Informations légales · ${club.name}`}
         title={<>Presque tout<br />est déjà rempli.</>}
-        sub="Sans ces informations, votre club n’apparaît ni dans l’annuaire Palova ni dans le calendrier national, et ne peut pas encaisser en ligne. C’est une obligation légale, pas une exigence de Palova." />
+        sub={`Sans ces informations, votre club n’apparaît ni dans ${DIRECTORY_NAME} ni dans ${TOURNAMENT_CALENDAR}, et ne peut pas encaisser en ligne. C’est une obligation légale, pas une exigence de Palova.`} />
       {error && <WizError>{error}</WizError>}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

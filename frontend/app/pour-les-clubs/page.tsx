@@ -12,7 +12,7 @@ const OG_IMAGE = `https://${CANONICAL_ROOT}/vitrine/og.jpg`;
 
 const DESCRIPTION =
   'Réservations, parties, tournois, cours, abonnements, caisse et site web : un seul logiciel gère ' +
-  'tout votre club. 0 € par mois, sans engagement. Démo en ligne.';
+  'tout votre club. 0 € par mois, sans engagement, open source.';
 
 export const metadata: Metadata = {
   title: platformTitle('Logiciel de gestion gratuit pour clubs de padel et tennis'),

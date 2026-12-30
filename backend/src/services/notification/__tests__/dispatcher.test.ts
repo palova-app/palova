@@ -56,6 +56,15 @@ describe('dispatch', () => {
     }));
   });
 
+  it('forceEmail : part même quand la catégorie est coupée', async () => {
+    prismaMock.notificationPreference.findMany.mockResolvedValue([{ category: 'ORGANIZER', channel: 'EMAIL', enabled: false }] as any);
+    const email = { to: 'u@x.fr', subject: 'S', html: '<b/>', text: 'S' };
+    await dispatch({ ...base, category: 'ORGANIZER', email });
+    expect(sendMail).not.toHaveBeenCalled();
+    await dispatch({ ...base, category: 'ORGANIZER', email, forceEmail: true });
+    expect(sendMail).toHaveBeenCalledTimes(1);
+  });
+
   it('envoie l email quand un payload email est fourni et le canal actif', async () => {
     await dispatch({ ...base, email: { to: 'u@x.fr', subject: 'S', html: '<b/>', text: 'S' } });
     expect(sendMail).toHaveBeenCalledWith({ to: 'u@x.fr', subject: 'S', html: '<b/>', text: 'S' });

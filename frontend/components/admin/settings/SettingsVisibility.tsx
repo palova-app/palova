@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { SITE_DOMAIN } from '@/lib/platform/operator';
+import { SELF_HOSTED, SITE_DOMAIN, TOURNAMENT_CALENDAR } from '@/lib/platform/operator';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { ACCENTS, inkOn } from '@/lib/theme/theme';
 import { missingLegalFields, LEGAL_SOCLE_LABELS } from '@/lib/club/legalSocle';
@@ -158,9 +158,9 @@ export function SettingsVisibility({ club, set, onTogglePublish }: SettingsTabPr
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <SwitchRow checked={club.listedInDirectory} onChange={(v) => set('listedInDirectory', v)}
             title="Afficher mon club dans l’annuaire public"
-            description="Décoché, votre club reste joignable par son adresse directe (sous-domaine) — simplement introuvable depuis Palova." />
+            description={`Décoché, votre club reste joignable par son adresse directe (sous-domaine) — simplement introuvable depuis ${SELF_HOSTED ? SITE_DOMAIN : 'Palova'}.`} />
           <SwitchRow checked={club.listTournamentsNationally} onChange={(v) => set('listTournamentsNationally', v)}
-            title="Publier mes tournois dans le calendrier national Palova"
+            title={`Publier mes tournois dans ${TOURNAMENT_CALENDAR}${SELF_HOSTED ? '' : ' Palova'}`}
             description="Vos tournois publiés s’ouvrent aux joueurs des autres clubs, qui pourront s’y inscrire." />
           <SwitchRow checked={club.listOpenMatchesNationally ?? false} onChange={(v) => set('listOpenMatchesNationally', v)}
             title={`Publier mes parties ouvertes sur ${SITE_DOMAIN}`}
