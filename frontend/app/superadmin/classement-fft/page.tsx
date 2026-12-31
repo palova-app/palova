@@ -103,13 +103,12 @@ export default function SuperAdminFftRankingPage() {
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h2 style={{ ...text, fontSize: 18, margin: 0 }}>Chargement automatique</h2>
-        <p style={mute}>Chaque jour à 10 h, pendant 20 jours à partir de la date de publication. Source : Padel Magazine, faute d’accès FFT officiel.</p>
+        <p style={mute}>Chaque jour à 10 h, tant que le dernier classement publié manque. Source : Padel Magazine, faute d’accès FFT officiel.</p>
         <div><Btn onClick={fetchNow} disabled={!!busy}>Aller chercher maintenant</Btn></div>
         {report && (
           <ul style={{ ...text, margin: 0 }}>
-            {report.skipped && <li>Hors de la fenêtre de chargement.</li>}
             {report.results.map((r) => (
-              <li key={r.sex}>{`${SEX_LABEL[r.sex]} : ${r.already ? 'déjà chargé' : r.ok ? 'chargé' : r.reason}`}</li>
+              <li key={r.sex}>{`${SEX_LABEL[r.sex]} : ${r.already ? 'déjà chargé' : r.ok ? 'chargé' : r.loadedMonth ? `${r.loadedMonth} chargé, ${report.month} pas encore publié` : r.reason === 'NOT_PUBLISHED_YET' ? `${report.month} pas encore publié` : r.reason}`}</li>
             ))}
           </ul>
         )}

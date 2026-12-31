@@ -24,6 +24,16 @@ describe('resolveFftState', () => {
       linkMatches: [], ownMatches: [e('BRETAGNE', 90)] });
     expect(s).toEqual({ kind: 'CANDIDATES', reconfirm: true, candidates: [{ ...e('BRETAGNE', 90), confirmable: true }] });
   });
+  it('automatique : un seul joueur de ce nom en France, dans la région de son club', () => {
+    const inOwnRegion = (l: string) => l === 'OCCITANIE';
+    expect(resolveFftState({ ...base, inOwnRegion, ownMatches: [e('OCCITANIE', 40)] }))
+      .toEqual({ kind: 'LINKED', entry: e('OCCITANIE', 40), confirmedBy: 'AUTO' });
+    // Autre région, homonyme ailleurs, ou homonyme déjà refusé : on demande.
+    expect(resolveFftState({ ...base, inOwnRegion, ownMatches: [e('BRETAGNE', 40)] }).kind).toBe('CANDIDATES');
+    const two = [e('OCCITANIE', 40), e('BRETAGNE', 9)];
+    expect(resolveFftState({ ...base, inOwnRegion, ownMatches: two }).kind).toBe('CANDIDATES');
+    expect(resolveFftState({ ...base, inOwnRegion, ownMatches: two, rejectedLeagues: ['BRETAGNE'] }).kind).toBe('CANDIDATES');
+  });
   it("jamais de choix entre deux homonymes d'une même ligue", () => {
     const s = resolveFftState({ ...base, ownMatches: [e('OCCITANIE', 40), e('OCCITANIE', 70), e('BRETAGNE', 9)] });
     expect(s.kind).toBe('CANDIDATES');

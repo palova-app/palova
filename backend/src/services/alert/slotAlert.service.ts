@@ -23,7 +23,7 @@ import { euroLabel } from '../../utils/money';
  * tous-sports. Les QUOTAS sont propres (3 ponctuelles + 2 récurrentes) : un joueur peut avoir
  * ses 3+2 des deux côtés, ce sont deux demandes différentes.
  *
- * docs/superpowers/specs/2026-08-09-alerte-creneau-libere-design.md
+ * note interne 2026-08-09-alerte-creneau-libere-design.md
  */
 
 export const MAX_ONE_OFF_SLOT_ALERTS = 3;

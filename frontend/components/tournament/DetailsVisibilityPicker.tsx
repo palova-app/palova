@@ -42,7 +42,7 @@ export function DetailsVisibilityPicker({ pairs, draw, showRankPoints, announceO
       {showRankPoints !== undefined && (
         <SwitchRow checked={showRankPoints !== false} onChange={(v) => onChange({ showRankPoints: v })}
           title="Classements et poids de paire"
-          description="Affichés à côté des noms. Décoché, les joueurs voient les paires sans les points." />
+          description="Affichés à côté des noms. Décoché, les joueurs voient les paires sans les classements." />
       )}
       <Row title="Le tableau" value={draw ?? DEFAULT_DRAW_VISIBILITY}
         labels={DRAW_VISIBILITY_LABEL} hints={DRAW_VISIBILITY_HINT}

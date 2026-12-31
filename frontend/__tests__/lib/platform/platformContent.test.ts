@@ -45,7 +45,7 @@ describe('documents légaux plateforme', () => {
   });
 
   // RGPD art. 13 : transparence sur qui peut accéder aux données (cf. décision 7 de
-  // docs/superpowers/specs/2026-07-30-diagnostic-club-impersonation-design.md).
+  // note interne 2026-07-30-diagnostic-club-impersonation-design.md).
   it('confidentialité : mentionne l\'accès de diagnostic support et sa journalisation', () => {
     expect(PLATFORM_CONFIDENTIALITE).toMatch(/diagnostic/i);
     expect(PLATFORM_CONFIDENTIALITE).toContain('30 minutes');

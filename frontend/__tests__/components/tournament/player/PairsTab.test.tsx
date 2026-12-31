@@ -76,6 +76,14 @@ describe('PairsTab — classements et poids', () => {
     expect(screen.queryByText('Poids de la paire')).not.toBeInTheDocument();
   });
 
+  it('la paire au plus petit poids a la barre la plus longue', () => {
+    mount([pair('fort', { seedWeight: 90759 }), pair('faible', { seedWeight: 221566 })]);
+    const bars = screen.getAllByRole('listitem').map((li) =>
+      parseInt((li.querySelector('[aria-hidden="true"] > div') as HTMLElement).style.width, 10));
+    expect(bars[0]).toBe(100);
+    expect(bars[1]).toBeLessThan(bars[0]);
+  });
+
   it('personne n’est classé → ni colonne de points ni légende', () => {
     mount([pair('a')]);
     expect(screen.queryByText('non classé')).not.toBeInTheDocument();

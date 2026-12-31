@@ -19,7 +19,7 @@ import {
 // ⚠️ Recopier cet état dans une surface de plus fabriquerait des calculs jumeaux — la classe
 // de piège la plus coûteuse du projet. Une surface neuve appelle ce hook, point.
 //
-// docs/superpowers/specs/2026-09-09-filtres-parties-trois-surfaces-design.md
+// note interne 2026-09-09-filtres-parties-trois-surfaces-design.md
 
 /** Les props de MatchesFilterBar que le hook porte lui-même (valeurs + gestes). L'appelant
  *  complète avec ce que seul son contexte connaît : levelEnabled, authenticated, myLevel,

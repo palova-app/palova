@@ -1,7 +1,7 @@
 /**
  * Jeu d'annonces de démonstration partagé par seed.ts (dev) et seed-prod-demo.ts (prod démo).
  * Six annonces qui exercent six des sept apparences du kiosque (affiche en héros / billet daté /
- * couverture générée) — voir docs/superpowers/specs/2026-08-03-annonces-canon-seed-design.md. Un
+ * couverture générée) — voir note interne 2026-08-03-annonces-canon-seed-design.md. Un
  * 7e item existait (couverture motif « stripes ») mais a été retiré : voir la note au-dessus de
  * `dayIso` — le kiosque ne rend jamais plus de 6 diapos.
  */
@@ -176,7 +176,7 @@ export interface AnnouncementSeedItem {
 
 /**
  * Six annonces, six apparences — voir le tableau de
- * docs/superpowers/specs/2026-08-03-annonces-canon-seed-design.md §1 (le 7e item du tableau
+ * note interne 2026-08-03-annonces-canon-seed-design.md §1 (le 7e item du tableau
  * d'origine, une couverture « stripes », a été retiré — cf. note ci-dessous).
  */
 export const OFF_PEAK_TITLE = 'Les heures creuses, moins chères';

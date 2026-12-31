@@ -2,8 +2,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import RegisterPage from '../app/register/page';
 import { ThemeProvider } from '../lib/theme/ThemeProvider';
 
+const mockPush = jest.fn();
+jest.mock('../components/fftRanking/MyFftRanking', () => ({ MyFftRanking: () => <div>mon-classement</div> }));
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
 }));
 
 // Contexte club mutable : le côté de jeu n'est demandé qu'en contexte padel, il faut donc
@@ -13,7 +15,9 @@ let mockClubCtx: { slug: string | null; club: unknown; loading: boolean } =
 jest.mock('../lib/club/ClubProvider', () => ({ useClub: () => mockClubCtx }));
 
 jest.mock('../components/auth/VerifyCodeForm', () => ({
-  VerifyCodeForm: () => <div>code-form</div>,
+  VerifyCodeForm: ({ onVerified }: { onVerified: (a: unknown) => void }) => (
+    <div>code-form<button onClick={() => onVerified({ token: 'tok' })}>valider-code</button></div>
+  ),
 }));
 
 jest.mock('../lib/api', () => ({
@@ -23,6 +27,7 @@ jest.mock('../lib/api', () => ({
     register: jest.fn(),
     getSports: jest.fn(),
     joinClub: jest.fn(),
+    getMyFftRanking: jest.fn(),
     // AuthShell charge la rivière partenaires dès qu'un slug de club est en contexte.
     getClubSponsors: jest.fn().mockResolvedValue([]),
   },
@@ -52,6 +57,30 @@ describe('Page inscription (RegisterPage)', () => {
     fireEvent.change(screen.getByLabelText('Mot de passe (8+ caractères)'), { target: { value: 'password123' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /J'accepte les conditions générales d'utilisation/ }));
   };
+
+  describe('classement FFT en fin d’inscription', () => {
+    const signUp = async () => {
+      wrap();
+      fireEvent.change(await screen.findByLabelText('Sport préféré (facultatif)'), { target: { value: 'sport-padel' } });
+      fillIdentity();
+      fireEvent.click(screen.getByRole('button', { name: /Droite/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }));
+      fireEvent.click(await screen.findByText('valider-code'));
+    };
+    it('montre le classement, puis continue', async () => {
+      api.getMyFftRanking.mockResolvedValue({ ranking: null, state: { kind: 'SEX_REQUIRED' } });
+      await signUp();
+      expect(await screen.findByText('mon-classement')).toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'Continuer' }));
+      expect(mockPush).toHaveBeenCalledWith('/clubs');
+    });
+    it('ne bloque jamais l’inscription si le classement est en panne', async () => {
+      api.getMyFftRanking.mockRejectedValue(new Error('x'));
+      await signUp();
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/clubs'));
+    });
+  });
 
   it('bloque la soumission tant que la case CGU n\'est pas cochée', async () => {
     api.getSports.mockResolvedValue([]);

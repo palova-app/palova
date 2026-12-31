@@ -21,8 +21,8 @@
 // garde rend inertes — il doit rester possible d'effacer un critère qui n'écarte rien. Ne pas
 // les fusionner.
 //
-// docs/superpowers/specs/2026-09-05-clubhouse-filtres-parties-design.md (origine du juge, deux
-// surfaces) et docs/superpowers/specs/2026-09-09-filtres-parties-trois-surfaces-design.md
+// note interne 2026-09-05-clubhouse-filtres-parties-design.md (origine du juge, deux
+// surfaces) et note interne 2026-09-09-filtres-parties-trois-surfaces-design.md
 // (troisième surface + portées de mémoire indépendantes + suppression du calcul jumeau de
 // palova.fr).
 import { rangesOverlap, fmtLevel } from '@/lib/level/levelMatch';

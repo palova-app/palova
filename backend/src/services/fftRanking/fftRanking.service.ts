@@ -1,8 +1,10 @@
 import { Sex } from '@prisma/client';
+import { reportError } from '../../observability/reportError';
 import { prisma } from '../../db/prisma';
 import { fftNameKey, isAnonymousFftName } from './nameKey';
 import { publicationFor, monthsBefore, nextFftPublication, monthOf, daysSince, type FftPublication } from './fftCalendar';
-import { resolveFftState, type FftEntryView, type FftStateView } from './linkState';
+import { resolveFftState, type FftCandidate, type FftEntryView, type FftStateView } from './linkState';
+import { FFT_NEAR_MAX, isNearFftName, leagueMatchesRegion, nearNameFilters } from './nameMatch';
 import type { FftRow, ParsedFftRanking } from './pdfRanking';
 
 /** `express.json()` garde sa limite de 100 ko : 500 lignes ≈ 55 ko. */
@@ -12,10 +14,22 @@ export const FFT_LATE_AFTER_DAYS = 7;
 
 export type FftRankingMeta = { month: string; publishedAt: string; publishedOfficial: boolean; exportedAt: string | null };
 export type FftBadge = Pick<FftEntryView, 'rank' | 'league' | 'tournaments' | 'evolution'> & FftRankingMeta;
+/** Le rang d'un joueur vu depuis un tournoi. `confirmed` = fiche confirmée, ou trouvée sans doute possible (`AUTO`) ; sinon, simple proposition. */
+export type FftRankHint = { rank: number; league: string; confirmed: boolean; month: string };
 export type FftActor = { userId: string; source: 'PLAYER' | 'CLUB' };
 
 const isoDate = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 const ENTRY_SELECT = { rank: true, lastName: true, firstName: true, nationality: true, league: true, tournaments: true, evolution: true, nameKey: true } as const;
+const USER_SELECT = {
+  id: true, sex: true, firstName: true, lastName: true, fftLink: true, fftRejections: true,
+  clubMemberships: { select: { club: { select: { region: true } } } },
+} as const;
+
+/** « Cette ligue est-elle celle d'un des clubs du joueur ? » */
+function regionJudge(user: { clubMemberships?: { club: { region: string | null } }[] }) {
+  const regions = (user.clubMemberships ?? []).map((m) => m.club.region).filter((r): r is string => !!r);
+  return (league: string) => regions.some((r) => leagueMatchesRegion(league, r));
+}
 
 function validRow(r: FftRow): boolean {
   return !!r && Number.isInteger(r.rank) && r.rank > 0 && typeof r.lastName === 'string' && typeof r.firstName === 'string'
@@ -24,7 +38,7 @@ function validRow(r: FftRow): boolean {
 
 /**
  * Classement FFT — le SEUL chemin d'écriture (chargement automatique ET repli manuel) et la
- * seule lecture du lien joueur ↔ FFT. Spec : docs/superpowers/specs/2026-09-29-classement-fft-lot1-design.md.
+ * seule lecture du lien joueur ↔ FFT. Spec : note interne 2026-09-29-classement-fft-lot1-design.md.
  */
 export class FftRankingService {
   // ── Import ──────────────────────────────────────────────────────────────────────────
@@ -97,7 +111,7 @@ export class FftRankingService {
   async stateFor(userId: string): Promise<{ ranking: FftRankingMeta | null; state: FftStateView }> {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, sex: true, firstName: true, lastName: true, fftLink: true, fftRejections: true },
+      select: USER_SELECT,
     });
     if (!user) throw new Error('USER_NOT_FOUND');
     const link = user.fftLink;
@@ -113,7 +127,9 @@ export class FftRankingService {
       rank: x.rank, lastName: x.lastName, firstName: x.firstName, nationality: x.nationality,
       league: x.league, tournaments: x.tournaments, evolution: x.evolution,
     });
-    const state = resolveFftState({
+    const inOwnRegion = regionJudge(user);
+    let state = resolveFftState({
+      inOwnRegion,
       hasImport: !!imp,
       sexKnown: !!user.sex,
       link: link ? { league: link.league, confirmedBy: link.confirmedBy } : null,
@@ -121,14 +137,92 @@ export class FftRankingService {
       ownMatches: entries.filter((x) => x.nameKey === ownKey).map(view),
       rejectedLeagues: (user.fftRejections ?? []).filter((r) => r.nameKey === ownKey).map((r) => r.league),
     });
+    if (imp && ownKey && user.sex && state.kind === 'NOT_FOUND') {
+      const near = await this.nearCandidates(imp.id, ownKey, user.fftRejections ?? [], inOwnRegion);
+      if (near.length) state = { kind: 'CANDIDATES', reconfirm: state.reconfirm, near: true, candidates: near };
+    }
     return { ranking: imp ? this.meta(imp) : null, state };
+  }
+
+  /** Personne sous le nom exact : les fiches dont le nom s'écrit presque pareil, la région du joueur d'abord. */
+  private async nearCandidates(
+    importId: string, ownKey: string, rejections: { nameKey: string; league: string }[], inOwnRegion: (league: string) => boolean,
+  ): Promise<FftCandidate[]> {
+    const rows = await prisma.fftRankingEntry.findMany({
+      where: { importId, OR: nearNameFilters(ownKey) }, select: ENTRY_SELECT,
+    });
+    const id = (x: { nameKey: string; league: string }) => `${x.nameKey}#${x.league}`;
+    const refused = new Set(rejections.map(id));
+    const kept = rows.filter((x) => isNearFftName(ownKey, x.nameKey) && !refused.has(id(x)));
+    const same = (x: (typeof rows)[number]) => kept.filter((y) => id(y) === id(x)).length;
+    return kept
+      .sort((a, b) => Number(inOwnRegion(b.league)) - Number(inOwnRegion(a.league)) || a.rank - b.rank)
+      .slice(0, FFT_NEAR_MAX)
+      .map((x) => ({ ...x, confirmable: same(x) === 1 }));
   }
 
   async badgeFor(userId: string): Promise<FftBadge | null> {
     const { ranking, state } = await this.stateFor(userId);
-    if (!ranking || state.kind !== 'LINKED') return null;
+    // ⚠️ Fiche PUBLIQUE : seule une fiche confirmée s'y affiche, jamais une trouvaille automatique.
+    if (!ranking || state.kind !== 'LINKED' || state.confirmedBy === 'AUTO') return null;
     const { rank, league, tournaments, evolution } = state.entry;
     return { rank, league, tournaments, evolution, ...ranking };
+  }
+
+  /**
+   * Les rangs de plusieurs joueurs d'un coup (requêtes en nombre FIXE, le cockpit en porte cent).
+   * Même juge que la fiche (`resolveFftState`). ⚠️ Un joueur qui a plusieurs homonymes possibles
+   * n'a PAS de rang ici : en choisir un serait choisir au hasard.
+   */
+  async ranksFor(userIds: string[]): Promise<Map<string, FftRankHint>> {
+    const out = new Map<string, FftRankHint>();
+    if (userIds.length === 0) return out;
+    const users = await prisma.user.findMany({
+      where: { id: { in: [...new Set(userIds)] } },
+      select: USER_SELECT,
+    });
+    const sexOf = (u: (typeof users)[number]) => u.fftLink?.sex ?? u.sex;
+    for (const sex of ['MALE', 'FEMALE'] as const) {
+      const group = users.filter((u) => sexOf(u) === sex);
+      if (group.length === 0) continue;
+      const imp = await this.latestCompleted(sex);
+      if (!imp) continue;
+      const keys = [...new Set(group.flatMap((u) => [fftNameKey(u.lastName, u.firstName), u.fftLink?.nameKey]))]
+        .filter((k): k is string => !!k);
+      if (keys.length === 0) continue;
+      const entries = await prisma.fftRankingEntry.findMany({ where: { importId: imp.id, nameKey: { in: keys } }, select: ENTRY_SELECT });
+      for (const u of group) {
+        const ownKey = fftNameKey(u.lastName, u.firstName);
+        const link = u.fftLink;
+        const state = resolveFftState({
+          hasImport: true, sexKnown: !!u.sex, inOwnRegion: regionJudge(u),
+          link: link ? { league: link.league, confirmedBy: link.confirmedBy } : null,
+          linkMatches: link ? entries.filter((x) => x.nameKey === link.nameKey) : [],
+          ownMatches: ownKey ? entries.filter((x) => x.nameKey === ownKey) : [],
+          rejectedLeagues: u.fftRejections.filter((r) => r.nameKey === ownKey).map((r) => r.league),
+        });
+        if (state.kind === 'LINKED') out.set(u.id, { rank: state.entry.rank, league: state.entry.league, confirmed: true, month: imp.month });
+        else if (state.kind === 'CANDIDATES' && state.candidates.length === 1) {
+          const [c] = state.candidates;
+          out.set(u.id, { rank: c.rank, league: c.league, confirmed: false, month: imp.month });
+        }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Même chose pour un tournoi : padel seulement (la liste FFT chargée est celle du padel), et
+   * jamais bloquant — une panne du classement ne doit pas empêcher une inscription.
+   */
+  async tournamentRanks(sportKey: string | undefined, userIds: string[]): Promise<Map<string, FftRankHint>> {
+    if (sportKey !== 'padel') return new Map();
+    try {
+      return await this.ranksFor(userIds);
+    } catch (e) {
+      reportError(e, { source: 'fftRanking:tournamentRanks' });
+      return new Map();
+    }
   }
 
   // ── Lien ─────────────────────────────────────────────────────────────────────────────
@@ -138,14 +232,15 @@ export class FftRankingService {
     return user;
   }
 
-  async confirm(userId: string, league: string, by: FftActor): Promise<void> {
+  /** `chosenKey` : la fiche proposée quand elle ne porte pas exactement le nom du compte. */
+  async confirm(userId: string, league: string, by: FftActor, chosenKey?: string): Promise<void> {
     const user = await this.subject(userId);
     if (!user.sex) throw new Error('FFT_SEX_REQUIRED');
     const existing = await prisma.fftPlayerLink.findUnique({ where: { userId } });
     // Le lien est l'identité du joueur : le club ne réécrit jamais ce qu'il a confirmé lui-même.
     if (existing?.confirmedBy === 'PLAYER' && by.source === 'CLUB') throw new Error('FFT_LINK_OWNED_BY_PLAYER');
     const imp = await this.latestCompleted(user.sex);
-    const nameKey = fftNameKey(user.lastName, user.firstName);
+    const nameKey = this.claimableKey(user, chosenKey);
     if (!imp || !nameKey) throw new Error('FFT_CANDIDATE_NOT_FOUND');
     const same = await prisma.fftRankingEntry.findMany({ where: { importId: imp.id, nameKey, league }, select: { league: true } });
     if (same.length === 0) throw new Error('FFT_CANDIDATE_NOT_FOUND');
@@ -156,15 +251,21 @@ export class FftRankingService {
     await prisma.fftCandidateRejection.deleteMany({ where: { userId, nameKey, league } });
   }
 
+  /** ⚠️ On ne s'attribue que son nom, ou un nom presque pareil : jamais une fiche quelconque. */
+  private claimableKey(user: { lastName: string; firstName: string }, chosenKey?: string): string {
+    const own = fftNameKey(user.lastName, user.firstName);
+    return !chosenKey || chosenKey === own ? own : isNearFftName(own, chosenKey) ? chosenKey : '';
+  }
+
   /** « Ce n'est pas moi » : retire le lien s'il porte sur cette ligue, et ne la repropose plus. */
-  async reject(userId: string, league: string, by: FftActor): Promise<void> {
+  async reject(userId: string, league: string, by: FftActor, chosenKey?: string): Promise<void> {
     const user = await this.subject(userId);
     const link = await prisma.fftPlayerLink.findUnique({ where: { userId } });
-    if (link && link.league === league) {
+    if (link && link.league === league && (!chosenKey || chosenKey === link.nameKey)) {
       if (link.confirmedBy === 'PLAYER' && by.source === 'CLUB') throw new Error('FFT_LINK_OWNED_BY_PLAYER');
       await prisma.fftPlayerLink.delete({ where: { userId } });
     }
-    const nameKey = link?.league === league ? link.nameKey : fftNameKey(user.lastName, user.firstName);
+    const nameKey = link?.league === league && (!chosenKey || chosenKey === link.nameKey) ? link.nameKey : this.claimableKey(user, chosenKey);
     if (!nameKey) return;
     await prisma.fftCandidateRejection.upsert({
       where: { userId_nameKey_league: { userId, nameKey, league } },

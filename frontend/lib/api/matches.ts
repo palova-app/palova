@@ -129,10 +129,10 @@ export const matchesApi = {
 
   // --- Niveau Glicko-2 ---
   getMyFftRanking: (token: string) => request<FftRankingState>('/api/fft-ranking/me', {}, token),
-  confirmMyFftRanking: (league: string, token: string) =>
-    request<{ ok: true }>('/api/fft-ranking/me/confirm', { method: 'POST', body: JSON.stringify({ league }) }, token),
-  rejectMyFftRanking: (league: string, token: string) =>
-    request<{ ok: true }>('/api/fft-ranking/me/reject', { method: 'POST', body: JSON.stringify({ league }) }, token),
+  confirmMyFftRanking: (league: string, token: string, nameKey?: string) =>
+    request<{ ok: true }>('/api/fft-ranking/me/confirm', { method: 'POST', body: JSON.stringify({ league, nameKey }) }, token),
+  rejectMyFftRanking: (league: string, token: string, nameKey?: string) =>
+    request<{ ok: true }>('/api/fft-ranking/me/reject', { method: 'POST', body: JSON.stringify({ league, nameKey }) }, token),
 
   getMyRating: (token: string, sport?: string) =>
     request<MyRating | null>(`/api/me/rating${sport ? `?sport=${encodeURIComponent(sport)}` : ''}`, {}, token),

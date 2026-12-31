@@ -454,10 +454,10 @@ export const clubAdminApi = {
   // Fiche niveau d'un membre : niveaux courants par sport + historique des corrections.
   adminGetMemberFftRanking: (clubId: string, userId: string, token: string) =>
     request<FftRankingState>(`/api/clubs/${clubId}/admin/members/${userId}/fft-ranking`, {}, token),
-  adminConfirmMemberFftRanking: (clubId: string, userId: string, league: string, token: string) =>
-    request<{ ok: true }>(`/api/clubs/${clubId}/admin/members/${userId}/fft-ranking/confirm`, { method: 'POST', body: JSON.stringify({ league }) }, token),
-  adminRejectMemberFftRanking: (clubId: string, userId: string, league: string, token: string) =>
-    request<{ ok: true }>(`/api/clubs/${clubId}/admin/members/${userId}/fft-ranking/reject`, { method: 'POST', body: JSON.stringify({ league }) }, token),
+  adminConfirmMemberFftRanking: (clubId: string, userId: string, league: string, token: string, nameKey?: string) =>
+    request<{ ok: true }>(`/api/clubs/${clubId}/admin/members/${userId}/fft-ranking/confirm`, { method: 'POST', body: JSON.stringify({ league, nameKey }) }, token),
+  adminRejectMemberFftRanking: (clubId: string, userId: string, league: string, token: string, nameKey?: string) =>
+    request<{ ok: true }>(`/api/clubs/${clubId}/admin/members/${userId}/fft-ranking/reject`, { method: 'POST', body: JSON.stringify({ league, nameKey }) }, token),
 
   adminGetMemberLevel: (clubId: string, userId: string, token: string) =>
     request<AdminMemberLevel>(`/api/clubs/${clubId}/admin/members/${userId}/level`, {}, token),

@@ -36,7 +36,7 @@ const MAX_VISIBLE = 9;
 // `lib/club/discover.ts` sont supprimés — c'était le calcul jumeau qui a motivé ce chantier. Seule
 // dimension propre à ce rail, gardée dans `lib/club/discover.ts` : la LOCALISATION
 // (`filterMatchesByLocation`), qui n'a aucun sens dans un club.
-// docs/superpowers/specs/2026-09-09-filtres-parties-trois-surfaces-design.md
+// note interne 2026-09-09-filtres-parties-trois-surfaces-design.md
 export function DiscoverMatches({
   matches,
   location,

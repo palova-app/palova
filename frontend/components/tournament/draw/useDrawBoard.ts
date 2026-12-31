@@ -138,9 +138,10 @@ export function useDrawBoard({ mode, slug, clubId, tournamentId, token }: {
     catch (e) { setError(drawErrorLabel(e)); return false; }
   }, [bound, tournamentId, drawMode, seedCount]);
 
-  const saveWeights = useCallback((row: DrawWeightInput) => {
-    void run(() => bound.weights(tournamentId, [row]));
+  const saveAllWeights = useCallback((rows: DrawWeightInput[]) => {
+    void run(() => bound.weights(tournamentId, rows));
   }, [run, bound, tournamentId]);
+  const saveWeights = useCallback((row: DrawWeightInput) => saveAllWeights([row]), [saveAllWeights]);
 
   const submitScore = useCallback(async (matchId: string, body: ScoreBody) => {
     try { setError(null); await bound.score(tournamentId, matchId, body); await reload(); return true; }
@@ -238,7 +239,7 @@ export function useDrawBoard({ mode, slug, clubId, tournamentId, token }: {
     drawMode, setDrawMode,
     seedCount, setSeedCount,
     cascade, setCascade, confirmCascade,
-    compose, saveWeights, exportRanking,
+    compose, saveWeights, saveAllWeights, exportRanking,
     setFormat: (f: ScoreFormatKey) => void run(() => bound.setFormat(tournamentId, f)),
     setPalette: (p: TournoiPaletteKey) => void run(() => bound.setPalette(tournamentId, p)),
     setVisibility: (v: VisibilityPatch) => void run(() => bound.setVisibility(tournamentId, v)),

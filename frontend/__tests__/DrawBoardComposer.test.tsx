@@ -152,3 +152,42 @@ describe('réglages du tournoi : classements et groupe en annonces', () => {
     await waitFor(() => expect(api.refereeSetDrawVisibility).toHaveBeenCalledWith('club', 't1', { groupChatAnnounceOnly: true }, 'tok'));
   });
 });
+
+describe('rangs de la liste FFT', () => {
+  const hint = (rank: number, confirmed: boolean) => ({ rank, confirmed, league: 'OCCITANIE', month: '2026-12' });
+  beforeEach(() => {
+    (api.refereeGetDraw as jest.Mock).mockResolvedValue({
+      ...view,
+      registrations: [
+        { ...view.registrations[0], captainFft: hint(7982, true), partnerFft: hint(35831, false) },
+        // Rang corrigé à la main : le geste groupé ne doit pas l'écraser.
+        { ...view.registrations[1], captainRankPoints: 500, captainFft: hint(600, true) },
+        ...view.registrations.slice(2),
+      ],
+    });
+  });
+
+  it('remplit d’un geste les rangs manquants, jamais ceux déjà posés', async () => {
+    mount();
+    await openTeams();
+    fireEvent.click(await screen.findByRole('button', { name: 'Remplir les 2 rangs manquants' }));
+    await waitFor(() => expect(api.refereeUpdateDrawWeights).toHaveBeenCalledWith(
+      'club', 't1', [{ regId: 'r1', captainRankPoints: 7982, partnerRankPoints: 35831 }], 'tok'));
+  });
+
+  it('dit quand le rang n’a été trouvé que par le nom', async () => {
+    mount();
+    await openTeams();
+    expect(await screen.findByRole('button', { name: 'Prendre le rang FFT 35831 pour Bernard' })).toHaveTextContent('par le nom');
+    expect(screen.getByRole('button', { name: 'Prendre le rang FFT 7982 pour Martin' })).not.toHaveTextContent('par le nom');
+    expect(screen.getByText(/1 trouvé par le nom seul/)).toBeInTheDocument();
+  });
+
+  it('propose à part un rang différent de celui saisi', async () => {
+    mount();
+    await openTeams();
+    fireEvent.click(await screen.findByRole('button', { name: 'Prendre le rang FFT 600 pour Garcia' }));
+    await waitFor(() => expect(api.refereeUpdateDrawWeights).toHaveBeenCalledWith(
+      'club', 't1', [{ regId: 'r2', captainRankPoints: 600 }], 'tok'));
+  });
+});

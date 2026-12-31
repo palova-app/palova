@@ -18,6 +18,11 @@ describe('rankingRejection', () => {
   it("refuse une date d'export d'un autre mois (vieux fichier resservi)", () => {
     expect(rankingRejection(parsed({ exportedAt: '2026-08-07' }), expected0)).toBe('EXPORT_DATE_MISMATCH');
   });
+  it('accepte un export fait le jour de la publication suivante, pas après', () => {
+    const nov = { month: '2026-11', sex: 'MALE' as const, previousTotal: null };
+    expect(rankingRejection(parsed({ month: '2026-11', exportedAt: '2026-12-01' }), nov)).toBeNull();
+    expect(rankingRejection(parsed({ month: '2026-11', exportedAt: '2026-12-02' }), nov)).toBe('EXPORT_DATE_MISMATCH');
+  });
   it('accepte la croissance réelle de la rentrée 2026 (+41 %)', () => {
     const big = (total: number) => parsed({ total, rows: Array(total).fill(row) });
     expect(rankingRejection(big(21860), { ...expected0, previousTotal: 15466 })).toBeNull();

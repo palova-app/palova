@@ -27,7 +27,7 @@ describe('/api/fft-ranking/me', () => {
     const res = await request(app()).post('/api/fft-ranking/me/confirm').send({ league: 'OCCITANIE' });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true });
-    expect(confirm).toHaveBeenCalledWith('p1', 'OCCITANIE', { userId: 'p1', source: 'PLAYER' });
+    expect(confirm).toHaveBeenCalledWith('p1', 'OCCITANIE', { userId: 'p1', source: 'PLAYER' }, undefined);
   });
   it('traduit un homonyme en 409', async () => {
     confirm.mockRejectedValueOnce(new Error('FFT_CANDIDATE_AMBIGUOUS'));

@@ -20,7 +20,7 @@ export interface ImportPlayer {
   lastName: string;
   /** null = pas d'adresse dans le fichier — le cas courant d'une liste papier recopiée. */
   email: string | null;
-  /** Classement en points, qui alimente le poids de la paire et donc les têtes de série. */
+  /** Rang fédéral, qui alimente le poids de la paire et donc les têtes de série. */
   rankPoints: number | null;
 }
 
@@ -42,18 +42,20 @@ export interface RegistrationImportParse {
  * faut accepter les deux :
  *  - le tableur propre, une colonne par champ (`Prénom capitaine`, `Nom capitaine`, …) ;
  *  - la liste recopiée à la main, deux colonnes de noms complets (`Joueur 1`, `Joueur 2`).
+ * ⚠️ Jamais une colonne « Points » pour le classement : des points lus comme des rangs
+ * placeraient les têtes de série à l'envers.
  */
 const ALIASES = {
   captainFirst: ['prenom capitaine', 'prenom joueur 1', 'prenom 1', 'prenom j1', 'captain firstname'],
   captainLast: ['nom capitaine', 'nom joueur 1', 'nom 1', 'nom j1', 'captain lastname'],
   captainFull: ['capitaine', 'joueur 1', 'joueur1', 'j1', 'equipier 1', 'player 1'],
   captainEmail: ['email capitaine', 'mail capitaine', 'email joueur 1', 'email 1', 'email j1'],
-  captainRank: ['classement capitaine', 'points capitaine', 'classement joueur 1', 'points 1', 'classement 1'],
+  captainRank: ['classement capitaine', 'rang capitaine', 'classement joueur 1', 'rang joueur 1', 'rang 1', 'classement 1'],
   partnerFirst: ['prenom coequipier', 'prenom partenaire', 'prenom joueur 2', 'prenom 2', 'prenom j2', 'partner firstname'],
   partnerLast: ['nom coequipier', 'nom partenaire', 'nom joueur 2', 'nom 2', 'nom j2', 'partner lastname'],
   partnerFull: ['coequipier', 'partenaire', 'joueur 2', 'joueur2', 'j2', 'equipier 2', 'player 2'],
   partnerEmail: ['email coequipier', 'mail coequipier', 'email partenaire', 'email joueur 2', 'email 2', 'email j2'],
-  partnerRank: ['classement coequipier', 'points coequipier', 'classement partenaire', 'classement joueur 2', 'points 2', 'classement 2'],
+  partnerRank: ['classement coequipier', 'rang coequipier', 'classement partenaire', 'rang partenaire', 'classement joueur 2', 'rang joueur 2', 'rang 2', 'classement 2'],
 } as const;
 
 type Col = keyof typeof ALIASES;
@@ -79,21 +81,21 @@ export function splitFullName(raw: string): { firstName: string; lastName: strin
 }
 
 /**
- * Plafond d'un classement en points.
+ * Plafond d'un rang fédéral.
  *
  * ⚠️ **Miroir de `MAX_RANK_POINTS`** (`backend/src/services/tournamentDraw/pairWeight.ts`), la
  * borne que le serveur fait respecter à la saisie manuelle comme à l'import — gardé aligné par
  * un test qui LIT le fichier backend. Une borne plus étroite ici écarterait en silence un
  * classement que le serveur accepte ; une borne plus large donnerait un aperçu qui ment.
  */
-export const MAX_RANK_POINTS = 100_000;
+export const MAX_RANK_POINTS = 1_000_000;
 
-/** Entier positif, ou `null` : un classement illisible est une absence, jamais un zéro. */
+/** Rang à partir de 1, ou `null` : un classement illisible (ou 0, qui n'existe pas) est une absence. */
 function parseRank(raw: string): number | null {
   const s = raw.trim().replace(/\s/g, '');
   if (!s) return null;
   const n = Number(s);
-  return Number.isInteger(n) && n >= 0 && n <= MAX_RANK_POINTS ? n : null;
+  return Number.isInteger(n) && n >= 1 && n <= MAX_RANK_POINTS ? n : null;
 }
 
 /**
@@ -230,7 +232,7 @@ export function importedPlayerLabel(p: ImportPlayer): string {
  *
  * ⚠️ **Miroir de `pairWeight`** (`backend/src/services/tournamentDraw/pairWeight.ts`) : la somme
  * n'existe que si les DEUX classements sont connus. Un aperçu qui additionne en traitant
- * l'absent comme un zéro annonce « 300 pts » à une paire que le serveur inscrit SANS poids —
+ * l'absent comme un zéro annonce un poids de 300 à une paire que le serveur inscrit SANS poids —
  * il promet une tête de série qui ne sera jamais placée. C'est ici, et nulle part dans le JSX,
  * que la règle vit : deux additions jumelles finiraient par ne plus placer les mêmes paires.
  */

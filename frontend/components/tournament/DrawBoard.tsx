@@ -163,7 +163,7 @@ export function DrawBoard({ mode, slug, clubId, tournamentId, token }: {
       )}
 
       {active === 'binomes' && (
-        <DrawTeamsStep registrations={view.registrations} preview={preview} onSave={d.saveWeights}
+        <DrawTeamsStep registrations={view.registrations} preview={preview} onSave={d.saveWeights} onSaveAll={d.saveAllWeights}
           onImport={composing ? () => setImportOpen(true) : undefined} readOnly={!composing} />
       )}
 

@@ -6,7 +6,7 @@ clubs run their whole business from one back-office.
 
 *Plateforme libre de réservation et de gestion de clubs de padel (et autres sports de raquette). Version française plus bas.*
 
-License: **[AGPL-3.0](LICENSE)** · Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md) · Security: [SECURITY.md](SECURITY.md)
+License: **[AGPL-3.0](LICENSE)** · Contributions: see [CONTRIBUTING.md](CONTRIBUTING.md) · Security: [SECURITY.md](SECURITY.md) · What's new: [CHANGELOG.md](CHANGELOG.md)
 
 <p align="center">
   <img src="frontend/public/vitrine/site.webp" alt="A club's own site: news, open matches, booking" width="820">
@@ -92,10 +92,11 @@ More detail: [`backend/README.md`](backend/README.md) (API, data model, business
 
 ## Documentation
 
-The project is unusually well documented — start here before changing anything:
+**[Documentation index](docs/README.md)**, sorted by reader: club, self-hoster, developer.
+Before changing any code, read:
 - **[`CLAUDE.md`](CLAUDE.md)** — constraints and cross-cutting invariants (also used by AI coding assistants)
 - **[`docs/fonctionnalites/`](docs/fonctionnalites/)** — one file per domain: what each feature does, the decisions behind it and its traps (⚠️)
-- Some comments point to `docs/superpowers/…`: these are internal design notes, not published here
+- Some comments mention a "note interne": an internal design note, not published here
 
 Documentation and code comments are in **French**.
 
@@ -125,6 +126,8 @@ club, back-office complet, super-admin et démos personnalisées.
 - Licence : **[AGPL-3.0](LICENSE)**. Une licence commerciale est possible pour qui ne peut pas publier ses modifications.
 - **Deux façons de l’utiliser** : nous l’hébergeons et nous montons votre club avec vous (0 € par mois), ou vous l’installez vous-même. [Comparer](https://palova.fr/pour-les-clubs/deux-facons).
 - **Installer Palova sur votre serveur : [le guide](docs/INSTALLER.md)** (un serveur, un domaine, une commande).
+- **[Toute la documentation](docs/README.md)**, rangée par lecteur : club, installateur, développeur.
+- [Ce qui change à chaque version](CHANGELOG.md).
 - Développer : voir *Quick start* ci-dessus.
 - Avant de coder : lire [`CLAUDE.md`](CLAUDE.md) et le fichier du domaine dans [`docs/fonctionnalites/`](docs/fonctionnalites/).
 - **Version bêta** : une démo est en ligne, mais aucun club ne l’utilise encore au quotidien, et le paiement en ligne n’a été essayé qu’avec les clés de test de Stripe.

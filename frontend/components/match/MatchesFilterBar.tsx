@@ -86,7 +86,7 @@ type FacetKey = 'quand' | 'niveau' | 'type' | 'genre' | 'places' | 'sport';
  * visible. `FiltersToggle` reste employé pour « Alertes » (et par /events, tournois, clubs).
  * ⚠️ Une seule puce ouverte à la fois (`openFacet`).
  * ⚠️ `FacetChip`/`FacetGroup` restent intacts : trois surfaces sœurs les consomment encore.
- * docs/superpowers/specs/2026-09-01-filtres-puces-menus-parties-design.md
+ * note interne 2026-09-01-filtres-puces-menus-parties-design.md
  */
 export function MatchesFilterBar({
   levelEnabled, authenticated, myLevel, myLevelMin, myLevelMax, fMin, fMax, onLevelChange,

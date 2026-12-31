@@ -17,6 +17,12 @@ export function leagueOf(body: unknown): string {
   return league;
 }
 
+/** Facultatif : la fiche choisie quand son nom diffère un peu de celui du compte. */
+export function nameKeyOf(body: unknown): string | undefined {
+  const raw = (body as { nameKey?: unknown } | undefined)?.nameKey;
+  return typeof raw === 'string' && raw.length <= 200 ? raw : undefined;
+}
+
 router.use(authMiddleware);
 
 router.get('/me', async (req: AuthRequest, res, next) => {
@@ -25,14 +31,14 @@ router.get('/me', async (req: AuthRequest, res, next) => {
 
 router.post('/me/confirm', async (req: AuthRequest, res, next) => {
   try {
-    await fftRanking.confirm(req.user!.id, leagueOf(req.body), { userId: req.user!.id, source: 'PLAYER' });
+    await fftRanking.confirm(req.user!.id, leagueOf(req.body), { userId: req.user!.id, source: 'PLAYER' }, nameKeyOf(req.body));
     res.json({ ok: true });
   } catch (e) { handleError(e, res, next); }
 });
 
 router.post('/me/reject', async (req: AuthRequest, res, next) => {
   try {
-    await fftRanking.reject(req.user!.id, leagueOf(req.body), { userId: req.user!.id, source: 'PLAYER' });
+    await fftRanking.reject(req.user!.id, leagueOf(req.body), { userId: req.user!.id, source: 'PLAYER' }, nameKeyOf(req.body));
     res.json({ ok: true });
   } catch (e) { handleError(e, res, next); }
 });

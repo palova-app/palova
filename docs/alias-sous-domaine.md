@@ -1,7 +1,7 @@
 # Changement de nom de club & alias de sous-domaine — comment ça marche
 
 > Réponse à la question : « si on change le nom du club, peut-on changer l'alias de domaine ? (risqué pour les clubs) ».
-> Fonctionnalité implémentée — voir le plan `docs/superpowers/plans/2026-06-12-changement-alias-sous-domaine.md` et la section dédiée de `CLAUDE.md`.
+> Fonctionnalité implémentée — voir le plan `note interne 2026-06-12-changement-alias-sous-domaine.md` et la section dédiée de `CLAUDE.md`.
 
 ## Changer le nom ≠ changer l'alias
 

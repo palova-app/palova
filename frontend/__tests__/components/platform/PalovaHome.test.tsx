@@ -19,6 +19,7 @@ jest.mock('@/components/platform/home/DiscoverSections', () => ({
 jest.mock('@/components/match/ResultsToConfirm', () => ({ ResultsToConfirm: () => <div data-testid="results-confirm" /> }));
 jest.mock('@/components/match/ResultsToRecord', () => ({ ResultsToRecord: () => <div data-testid="results-record" /> }));
 jest.mock('@/components/platform/home/HomeAgenda', () => ({ HomeAgenda: () => <div data-testid="agenda" /> }));
+jest.mock('@/components/fftRanking/MyFftRanking', () => ({ MyFftRanking: () => <div data-testid="fft" /> }));
 jest.mock('@/components/platform/home/WalletCard', () => ({ WalletCard: () => <div data-testid="wallet" /> }));
 // L'accès au back-office est une ICÔNE D'EN-TÊTE (comme sur un hôte club), plus un bandeau
 // pleine largeur au-dessus du hero.
@@ -62,6 +63,16 @@ beforeEach(() => {
   getMyProfile.mockResolvedValue({ firstName: 'Emil', lastName: 'N' });
   getMyMemberships.mockResolvedValue([]);
   empty.mockResolvedValue([]);
+});
+
+it('classement FFT au joueur connecté seulement', async () => {
+  const visitor = wrap();
+  expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+  expect(screen.queryByTestId('fft')).toBeNull();
+  visitor.unmount();
+  authToken = 'tok';
+  wrap();
+  expect(await screen.findByTestId('fft')).toBeInTheDocument();
 });
 
 describe('PalovaHome — visiteur', () => {

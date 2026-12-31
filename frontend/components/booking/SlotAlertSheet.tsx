@@ -62,7 +62,7 @@ const hourLabel = (hhmm: string) => `${hhmm.slice(0, 2)}h`;
  * Jumelle de `MatchAlertSheet`, dont elle reprend la grille de repères, les raccourcis
  * horaires et la bascule ponctuelle/récurrente — sans le bloc « Niveau » : on achète un
  * terrain, on ne rejoint pas des gens.
- * docs/superpowers/specs/2026-08-09-alerte-creneau-libere-design.md
+ * note interne 2026-08-09-alerte-creneau-libere-design.md
  */
 export function SlotAlertSheet({ club, token, initial, sportKey, onClose, onCreated, onSwitchToMatchAlert }: Props) {
   const { th } = useTheme();

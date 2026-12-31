@@ -108,8 +108,8 @@ export function DrawImportSheet({ onImport, onClose }: {
               Les deux joueurs, sous l’une ou l’autre forme : <b>Joueur 1</b> / <b>Joueur 2</b>
               {' '}(nom complet), ou <b>Prénom capitaine</b> / <b>Nom capitaine</b> et{' '}
               <b>Prénom coéquipier</b> / <b>Nom coéquipier</b>.<br />
-              Facultatif : <b>Email…</b> et <b>Classement…</b> — le classement alimente le poids
-              de la paire, donc les têtes de série.
+              Facultatif : <b>Email…</b> et <b>Classement…</b> — le rang affiché par
+              Ten’Up, pas les points. Il donne le poids de la paire, donc les têtes de série.
             </div>
           </details>
 
@@ -147,7 +147,7 @@ function Preview({ parse }: { parse: RegistrationImportParse }) {
                 une addition refaite ici : cf. son en-tête. */}
             {importedPairWeight(r) !== null && (
               <span style={{ ...figure(th, 12), color: th.textMute }}>
-                {importedPairWeight(r)} pts
+                poids {importedPairWeight(r)}
               </span>
             )}
           </li>

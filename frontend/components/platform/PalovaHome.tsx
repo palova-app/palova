@@ -19,6 +19,7 @@ import { HomeHero } from '@/components/platform/home/HomeHero';
 import { HomeAgenda } from '@/components/platform/home/HomeAgenda';
 import { LocalActivityExamples } from '@/components/platform/home/LocalActivityExamples';
 import { WalletCard } from '@/components/platform/home/WalletCard';
+import { MyFftRanking } from '@/components/fftRanking/MyFftRanking';
 import { ManagedClubsIcon } from '@/components/platform/home/ManagedClubsIcon';
 
 type Th = ReturnType<typeof useTheme>['th'];
@@ -111,6 +112,7 @@ export function PalovaHome() {
   const intro = token ? (
     <div style={{ padding: '14px 20px 4px' }}>
       <HomeAgenda items={upcoming} now={now} />
+      <div style={{ marginTop: 18 }}><MyFftRanking /></div>
     </div>
   ) : (
     <HowItWorks th={th} />

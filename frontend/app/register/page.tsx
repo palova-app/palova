@@ -10,6 +10,7 @@ import { safeNext } from '@/lib/session/postAuth';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { Btn, Field, SelectField } from '@/components/ui/atoms';
 import { PlayingSidePicker } from '@/components/ui/PlayingSidePicker';
+import { MyFftRanking } from '@/components/fftRanking/MyFftRanking';
 import { VerifyCodeForm } from '@/components/auth/VerifyCodeForm';
 
 export default function RegisterPage() {
@@ -23,7 +24,8 @@ export default function RegisterPage() {
   const [password, setPassword]   = useState('');
   const [error, setError]         = useState<string | null>(null);
   const [loading, setLoading]     = useState(false);
-  const [step, setStep]           = useState<'form' | 'verify'>('form');
+  const [step, setStep]           = useState<'form' | 'verify' | 'ranking'>('form');
+  const [token, setToken]         = useState<string | null>(null);
   const [pending, setPending]     = useState<{ email: string; devCode?: string } | null>(null);
   const [sports, setSports]       = useState<Sport[]>([]);
   const [preferredSportId, setPreferredSportId] = useState('');
@@ -45,8 +47,15 @@ export default function RegisterPage() {
   const finish = async (auth: AuthResponse) => {
     setClubContext(null);
     if (slug) await api.joinClub(slug, auth.token).catch(() => {}); // adhésion auto au club du host
-    router.push(slug ? (safeNext(nextPath()) || '/') : '/clubs');
+    // Padel : on montre tout de suite le classement trouvé, ou les fiches possibles.
+    // ⚠️ Jamais bloquant : pas de liste chargée ou une erreur, et l'inscription se termine.
+    if (padelContext) {
+      const found = await api.getMyFftRanking(auth.token).catch(() => null);
+      if (found && found.state.kind !== 'NO_IMPORT') { setToken(auth.token); setStep('ranking'); return; }
+    }
+    leave();
   };
+  const leave = () => router.push(slug ? (safeNext(nextPath()) || '/') : '/clubs');
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -77,6 +86,15 @@ export default function RegisterPage() {
   }
 
   const onVerify = step === 'verify' && pending;
+
+  if (step === 'ranking' && token) {
+    return (
+      <AuthShell title="Votre classement." subtitle="Il se met à jour chaque mois et sert à vos inscriptions en tournoi.">
+        <MyFftRanking token={token} />
+        <Btn full icon="arrowR" onClick={leave}>Continuer</Btn>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell

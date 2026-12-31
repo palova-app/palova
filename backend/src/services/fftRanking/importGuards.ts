@@ -1,4 +1,5 @@
 import type { ParsedFftRanking } from './pdfRanking';
+import { nextFftPublication } from './fftCalendar';
 
 /**
  * Bornes du nombre de joueurs d'un mois à l'autre. Elles n'attrapent que le MAUVAIS fichier
@@ -20,7 +21,9 @@ export function rankingRejection(
   if (p.sex !== expected.sex) return 'SEX_MISMATCH';
   if (p.month !== expected.month) return 'MONTH_MISMATCH';
   if (p.rows.length !== p.total) return 'TOTAL_MISMATCH';
-  if (p.exportedAt.slice(0, 7) !== expected.month) return 'EXPORT_DATE_MISMATCH';
+  // ⚠️ Jusqu'à la publication SUIVANTE incluse : la liste de novembre 2026 a été exportée le
+  // 1er décembre. Le mois du classement, lui, reste vérifié au-dessus par l'en-tête du fichier.
+  if (p.exportedAt < `${expected.month}-01` || p.exportedAt > nextFftPublication(expected.month).date) return 'EXPORT_DATE_MISMATCH';
   const prev = expected.previousTotal;
   if (prev && (p.total < prev * FFT_MIN_COUNT_RATIO || p.total > prev * FFT_MAX_COUNT_RATIO)) return 'COUNT_VARIATION';
   return null;

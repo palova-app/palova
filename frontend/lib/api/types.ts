@@ -282,8 +282,8 @@ export type FftStateView =
   | { kind: 'NO_IMPORT' }
   | { kind: 'SEX_REQUIRED' }
   | { kind: 'NOT_FOUND'; reconfirm: boolean }
-  | { kind: 'CANDIDATES'; reconfirm: boolean; candidates: (FftEntryView & { confirmable: boolean })[] }
-  | { kind: 'LINKED'; entry: FftEntryView; confirmedBy: 'PLAYER' | 'CLUB' };
+  | { kind: 'CANDIDATES'; reconfirm: boolean; near?: boolean; candidates: (FftEntryView & { nameKey?: string; confirmable: boolean })[] }
+  | { kind: 'LINKED'; entry: FftEntryView; confirmedBy: 'PLAYER' | 'CLUB' | 'AUTO' };
 export interface FftRankingMeta { month: string; publishedAt: string; publishedOfficial: boolean; exportedAt: string | null }
 export interface FftRankingState { ranking: FftRankingMeta | null; state: FftStateView }
 export type FftBadge = Pick<FftEntryView, 'rank' | 'league' | 'tournaments' | 'evolution'> & FftRankingMeta;
@@ -296,8 +296,8 @@ export interface FftRankingStatus {
   fetches: FftFetchRow[];
 }
 export interface FftFetchReport {
-  month: string; skipped?: 'OUTSIDE_WINDOW';
-  results: { sex: 'MALE' | 'FEMALE'; ok: boolean; reason?: string; url?: string; already?: boolean }[];
+  month: string;
+  results: { sex: 'MALE' | 'FEMALE'; ok: boolean; reason?: string; url?: string; already?: boolean; loadedMonth?: string }[];
 }
 export interface FftCsvRow {
   rank: number; lastName: string; firstName: string; rawName: string; nationality: string;
@@ -2015,10 +2015,10 @@ export interface TournamentParticipant {
   partner: { firstName: string; lastName: string; avatarUrl: string | null };
   captainLevel?: UserLevel | null;
   partnerLevel?: UserLevel | null;
-  /** Points de classement fédéraux de chaque joueur, portés par l'inscription. */
+  /** RANG fédéral de chaque joueur (nom historique, ce ne sont pas des points), porté par l'inscription. */
   captainRankPoints?: number | null;
   partnerRankPoints?: number | null;
-  /** Poids de la paire — ce qui place les têtes de série. */
+  /** Poids de la paire (somme des rangs, petit = fort) — ce qui place les têtes de série. */
   seedWeight?: number | null;
   /**
    * Numéro de tête de série RÉEL, ou `null` tant que le tirage n'existe pas : la liste est
@@ -3102,11 +3102,16 @@ export interface DrawMatch {
   loserToSlot: number | null;
 }
 
+/** Rang de la liste mensuelle FFT. `confirmed` faux = trouvé par le nom seul, à vérifier. */
+export interface FftRankHint { rank: number; league: string; confirmed: boolean; month: string }
+
 export interface DrawRegistrationRow {
   regId: string;
   seedWeight: number | null;
   captainRankPoints: number | null;
   partnerRankPoints: number | null;
+  captainFft?: FftRankHint | null;
+  partnerFft?: FftRankHint | null;
   avgRating: number;
   captainName: string;
   partnerName: string;

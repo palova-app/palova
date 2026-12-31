@@ -21,7 +21,10 @@ import {
 } from './flow';
 import type { DrawMode, EngineMatch, Rng, SlotState } from './types';
 import { fftPoints } from './fftPoints';
+import { FftRankingService, type FftRankHint } from '../fftRanking/fftRanking.service';
 import { csvFr } from '../../utils/csvFr';
+
+const fftRanking = new FftRankingService();
 
 export type DrawStatus = 'NONE' | 'COMPOSING' | 'RUNNING' | 'COMPLETED';
 
@@ -62,6 +65,9 @@ export interface DrawRegistrationRow {
   seedWeight: number | null;
   captainRankPoints: number | null;
   partnerRankPoints: number | null;
+  /** Rang de la liste FFT, PROPOSÉ au J/A tant que le tableau n'est pas lancé — jamais écrit tout seul ici. */
+  captainFft: FftRankHint | null;
+  partnerFft: FftRankHint | null;
   avgRating: number;
   captainName: string;
   partnerName: string;
@@ -326,6 +332,10 @@ export class TournamentDrawService {
       })),
     );
     const regById = new Map(regs.map((r) => [r.id, r]));
+    // Tableau lancé = poids figés : la proposition n'aurait plus d'effet, on n'interroge rien.
+    const hints = t.drawStatus === 'NONE' || t.drawStatus === 'COMPOSING'
+      ? await fftRanking.tournamentRanks(t.clubSport.sport.key, regs.flatMap((r) => [r.captainUserId, r.partnerUserId]))
+      : new Map<string, FftRankHint>();
     const registrations: DrawRegistrationRow[] = ordered.map((o) => {
       const r = regById.get(o.regId)!;
       return {
@@ -333,6 +343,8 @@ export class TournamentDrawService {
         seedWeight: o.seedWeight,
         captainRankPoints: r.captainRankPoints,
         partnerRankPoints: r.partnerRankPoints,
+        captainFft: hints.get(r.captainUserId) ?? null,
+        partnerFft: hints.get(r.partnerUserId) ?? null,
         avgRating: o.avgRating,
         captainName: fullName(r.captain),
         partnerName: fullName(r.partner),

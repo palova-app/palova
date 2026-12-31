@@ -1759,9 +1759,9 @@ model TournamentRegistration {
   updatedAt         DateTime                  @updatedAt @map("updated_at")
   captainPresence   TournamentPresence        @default(UNSEEN) @map("captain_presence")
   partnerPresence   TournamentPresence        @default(UNSEEN) @map("partner_presence")
-  seedWeight        Int?                      @map("seed_weight") // poids de la paire (points), saisi par le J/A ou le staff
-  captainRankPoints Int?                      @map("captain_rank_points") // classement du capitaine, en points
-  partnerRankPoints Int?                      @map("partner_rank_points") // classement du coéquipier, en points
+  seedWeight        Int?                      @map("seed_weight") // poids de la paire (somme des rangs, petit = fort), saisi par le J/A ou le staff
+  captainRankPoints Int?                      @map("captain_rank_points") // RANG fédéral du capitaine (nom de colonne historique)
+  partnerRankPoints Int?                      @map("partner_rank_points") // RANG fédéral du coéquipier (nom de colonne historique)
   /// Heure du premier match, posée par le J/A. BROUILLON : jamais rendue aux joueurs.
   convocationAt      DateTime?                @map("convocation_at") @db.Timestamptz
   /// Heure annoncée aux joueurs (mail + notification) ; null = pas prévenus. C'est CELLE-CI qu'ils voient.
@@ -2855,7 +2855,7 @@ model DemoClub {
   @@map("demo_clubs")
 }
 
-/// Classement FFT de padel — cf. docs/superpowers/specs/2026-09-29-classement-fft-lot1-design.md.
+/// Classement FFT de padel — cf. note interne 2026-09-29-classement-fft-lot1-design.md.
 enum FftLinkSource {
   PLAYER
   CLUB

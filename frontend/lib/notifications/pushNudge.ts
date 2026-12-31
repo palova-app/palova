@@ -5,7 +5,7 @@ export type PushNudgeState = 'hidden' | 'ask' | 'install';
 
 /**
  * Décision PURE de l'invitation à activer les notifications.
- * cf. docs/superpowers/specs/2026-09-13-demande-activation-push-design.md
+ * cf. note interne 2026-09-13-demande-activation-push-design.md
  *
  * ⚠️ `denied` rend `hidden`, et c'est le point central : une permission refusée ne se rouvre
  * que dans les réglages du navigateur, hors de portée de la page. Proposer « Activer » à

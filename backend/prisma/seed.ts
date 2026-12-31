@@ -104,7 +104,7 @@ async function main() {
   }
 
   // 4b. Annonces de démo : 6 annonces qui exercent 6 des 7 apparences du kiosque
-  // (docs/superpowers/specs/2026-08-03-annonces-canon-seed-design.md). Le 7e item du jeu
+  // (note interne 2026-08-03-annonces-canon-seed-design.md). Le 7e item du jeu
   // d'origine (motif « obliques ») a été retiré : le kiosque plafonne à 6 diapos
   // (kiosqueSlides(), frontend/lib/club/clubhouse.ts) et ne l'aurait jamais affiché.
   await seedAnnouncements(prisma, { id: club.id, slug: club.slug, accentColor: club.accentColor });

@@ -36,6 +36,19 @@ jest.mock('../../reservation/courtBlock.service', () => ({
   courtBlockService: { releaseCourtBlocks: (...a: unknown[]) => releaseCourtBlocksMock(...a) },
 }));
 
+/** Liste FFT de test : le joueur « Prénom paul » lié à la ligne `nom|paul`, au rang voulu. */
+function mockFft(ranks: Record<string, { rank: number; confirmed: boolean }>) {
+  prismaMock.fftRankingImport.findFirst.mockResolvedValue({ id: 'imp', month: '2026-12' } as any);
+  prismaMock.user.findMany.mockResolvedValue(Object.entries(ranks).map(([id, r]) => ({
+    id, sex: 'MALE', firstName: 'Paul', lastName: id, fftRejections: [],
+    fftLink: r.confirmed ? { sex: 'MALE', nameKey: `${id}|paul`, league: 'OCCITANIE', confirmedBy: 'PLAYER' } : null,
+  })) as any);
+  prismaMock.fftRankingEntry.findMany.mockResolvedValue(Object.entries(ranks).map(([id, r]) => ({
+    rank: r.rank, nameKey: `${id}|paul`, league: 'OCCITANIE',
+  })) as any);
+}
+const PADEL = { sport: { key: 'padel' } };
+
 const FUTURE = new Date(Date.now() + 86_400_000); // +24h
 
 function tournament(overrides: Record<string, unknown> = {}) {
@@ -84,6 +97,28 @@ describe('TournamentService.register', () => {
       expect.objectContaining({ data: expect.objectContaining({ tournamentId: 't1', captainUserId: 'captain', partnerUserId: 'partner', status: 'CONFIRMED' }) }),
     );
     expect(result.registration.status).toBe('CONFIRMED');
+  });
+
+  it('pose le rang FFT confirmé et le poids, sans que personne ne saisisse rien', async () => {
+    prismaMock.tournament.findUnique.mockResolvedValue(tournament({ clubSport: PADEL }) as any);
+    mockEligibleHappyPath();
+    mockFft({ captain: { rank: 35831, confirmed: true }, partner: { rank: 54928, confirmed: true } });
+    prismaMock.tournamentRegistration.count.mockResolvedValue(0 as any);
+    prismaMock.tournamentRegistration.create.mockResolvedValue({ id: 'r1', status: 'CONFIRMED' } as any);
+    await service.register('t1', 'captain', 'partner');
+    expect((prismaMock.tournamentRegistration.create.mock.calls[0][0] as any).data)
+      .toMatchObject({ captainRankPoints: 35831, partnerRankPoints: 54928, seedWeight: 90759 });
+  });
+
+  it('n’écrit JAMAIS un rang trouvé par le nom seul', async () => {
+    prismaMock.tournament.findUnique.mockResolvedValue(tournament({ clubSport: PADEL }) as any);
+    mockEligibleHappyPath();
+    mockFft({ captain: { rank: 35831, confirmed: true }, partner: { rank: 54928, confirmed: false } });
+    prismaMock.tournamentRegistration.count.mockResolvedValue(0 as any);
+    prismaMock.tournamentRegistration.create.mockResolvedValue({ id: 'r1', status: 'CONFIRMED' } as any);
+    await service.register('t1', 'captain', 'partner');
+    expect((prismaMock.tournamentRegistration.create.mock.calls[0][0] as any).data)
+      .toMatchObject({ captainRankPoints: 35831, partnerRankPoints: null, seedWeight: null });
   });
 
   it('place en WAITLISTED quand le tournoi est complet', async () => {
@@ -249,10 +284,11 @@ describe('TournamentService.changePartner / cancelRegistration', () => {
   beforeEach(() => { service = new TournamentService(); });
 
   it('change de coéquipier sans toucher au statut ; la paire redevient à prévenir', async () => {
-    prismaMock.tournament.findUnique.mockResolvedValue(tournament() as any);
+    prismaMock.tournament.findUnique.mockResolvedValue(tournament({ clubSport: PADEL }) as any);
+    mockFft({ newp: { rank: 2000, confirmed: true } });
     prismaMock.tournamentRegistration.findFirst
       .mockResolvedValueOnce({
-        id: 'reg-1', captain: { id: 'captain', email: 'c@x.fr', firstName: 'Cap', lastName: 'Un' },
+        id: 'reg-1', partnerUserId: 'oldp', captainRankPoints: 1000, captain: { id: 'captain', email: 'c@x.fr', firstName: 'Cap', lastName: 'Un' },
         partner: { id: 'oldp', email: 'o@x.fr', firstName: 'Old', lastName: 'Deux' },
       } as any) // recherche de l'inscription du capitaine
       .mockResolvedValueOnce(null as any);            // pas de doublon
@@ -271,7 +307,8 @@ describe('TournamentService.changePartner / cancelRegistration', () => {
 
     expect(prismaMock.tournamentRegistration.update).toHaveBeenCalledWith({
       where: { id: 'reg-1' },
-      data: { partnerUserId: 'newp', convocationSentFor: null, participationAnswer: null },
+      // Le rang de l'ancien coéquipier est remplacé par celui du nouveau.
+      data: { partnerUserId: 'newp', partnerRankPoints: 2000, seedWeight: 3000, convocationSentFor: null, participationAnswer: null },
       omit: { convocationAt: true }, // le brouillon du J/A ne sort pas vers un joueur
     });
     expect(notifyTournamentReplacement).toHaveBeenCalledWith(expect.objectContaining({
@@ -2119,7 +2156,7 @@ describe('table de marque — remplacement', () => {
     await svc.replacePlayer('club-1', 't1', 'r1', 'CAPTAIN', 'u9', 'staff-1');
 
     expect(tx.tournamentRegistration.update).toHaveBeenCalledWith({
-      where: { id: 'r1' }, data: { captainUserId: 'u9', captainPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
+      where: { id: 'r1' }, data: { captainUserId: 'u9', captainRankPoints: null, seedWeight: null, captainPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
     });
     expect(tx.tournamentBenchEntry.deleteMany).toHaveBeenCalledWith({ where: { tournamentId: 't1', userId: 'u9' } });
     expect(tx.tournamentLogEntry.create).toHaveBeenCalledWith(expect.objectContaining({
@@ -2144,7 +2181,7 @@ describe('table de marque — remplacement', () => {
     await svc.replacePlayer('club-1', 't1', 'r1', 'PARTNER', 'u9', 'staff-1');
 
     expect(tx.tournamentRegistration.update).toHaveBeenCalledWith({
-      where: { id: 'r1' }, data: { partnerUserId: 'u9', partnerPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
+      where: { id: 'r1' }, data: { partnerUserId: 'u9', partnerRankPoints: null, seedWeight: null, partnerPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
     });
     expect(tx.tournamentBenchEntry.deleteMany).toHaveBeenCalledWith({ where: { tournamentId: 't1', userId: 'u9' } });
   });
@@ -2281,7 +2318,7 @@ describe('table de marque — remplacement', () => {
     });
     // 3. le remplacement lui-meme a bien eu lieu sur la place ciblee
     expect(tx.tournamentRegistration.update).toHaveBeenCalledWith({
-      where: { id: 'r1' }, data: { captainUserId: 'w1', captainPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
+      where: { id: 'r1' }, data: { captainUserId: 'w1', captainRankPoints: null, seedWeight: null, captainPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
     });
   });
 

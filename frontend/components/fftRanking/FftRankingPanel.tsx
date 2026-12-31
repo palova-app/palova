@@ -20,12 +20,16 @@ const ERR: Record<string, string> = {
  * (fiche membre). ⚠️ Le club ne défait jamais un lien que le joueur a posé lui-même, et un
  * homonyme de la même ligue ne se confirme pas (seule la licence les départagera).
  */
-export function FftRankingPanel({ audience, load, confirm, reject }: {
+export function FftRankingPanel({ audience, load, confirm, reject, setSex, hideConfirmed }: {
   /** Le titre suit l'écran hôte : kicker des cartes du profil, titre de section côté club. */
   audience: 'self' | 'club';
   load: () => Promise<FftRankingState>;
-  confirm: (league: string) => Promise<unknown>;
-  reject: (league: string) => Promise<unknown>;
+  confirm: (league: string, nameKey?: string) => Promise<unknown>;
+  reject: (league: string, nameKey?: string) => Promise<unknown>;
+  /** Le sexe se renseigne ici même : sans lui on ne sait pas quelle liste lire. */
+  setSex?: (sex: 'MALE' | 'FEMALE') => Promise<unknown>;
+  /** Page d'un tournoi : une fiche déjà confirmée n'a plus rien à demander. */
+  hideConfirmed?: boolean;
 }) {
   const { th } = useTheme();
   const [data, setData] = useState<FftRankingState | null>(null);
@@ -47,6 +51,7 @@ export function FftRankingPanel({ audience, load, confirm, reject }: {
   // Aucun classement importé : une carte qui ne dit rien se lirait comme une panne.
   if (!data || data.state.kind === 'NO_IMPORT') return null;
   const { state, ranking } = data;
+  if (hideConfirmed && state.kind === 'LINKED' && state.confirmedBy !== 'AUTO') return null;
   const you = audience === 'self';
   const month = ranking ? fftMonthLabel(ranking.month) : '';
   const of = /^[aeiouéèêh]/i.test(month) ? 'd’' : 'de ';
@@ -67,6 +72,14 @@ export function FftRankingPanel({ audience, load, confirm, reject }: {
         <p style={mute}>{you ? 'Renseignez votre sexe pour retrouver votre classement.' : 'Renseignez le sexe du joueur pour retrouver son classement.'}</p>
       )}
 
+      {state.kind === 'SEX_REQUIRED' && setSex && (
+        <div style={{ display: 'flex', gap: 10 }}>
+          {(['MALE', 'FEMALE'] as const).map((s) => (
+            <button key={s} type="button" style={ghost} disabled={busy} onClick={() => act(() => setSex(s))}>{s === 'MALE' ? 'Homme' : 'Femme'}</button>
+          ))}
+        </div>
+      )}
+
       {state.kind === 'NOT_FOUND' && (
         <p style={mute}>{`Pas trouvé dans le classement FFT ${of}${month}.`}{state.reconfirm ? ' Le classement confirmé ne figure plus dans ce mois.' : ''}</p>
       )}
@@ -74,10 +87,17 @@ export function FftRankingPanel({ audience, load, confirm, reject }: {
       {state.kind === 'LINKED' && ranking && (
         <>
           <FftRankingBadge badge={{ ...state.entry, ...ranking }} />
+          {state.confirmedBy === 'AUTO' && (
+            <p style={mute}>{you ? 'Trouvé automatiquement avec votre nom et la région de votre club.' : 'Trouvé automatiquement avec son nom et la région du club.'}</p>
+          )}
           {!you && state.confirmedBy === 'PLAYER'
             ? <p style={mute}>Confirmé par le joueur.</p>
             : (
-              <div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                {state.confirmedBy === 'AUTO' && (
+                  <button type="button" style={primary} disabled={busy} onClick={() => act(() => confirm(state.entry.league))}
+                    aria-label={`C'est moi — ${who(state.entry)}`}>{you ? "C'est moi" : "C'est lui / elle"}</button>
+                )}
                 <button type="button" style={ghost} disabled={busy} onClick={() => act(() => reject(state.entry.league))}
                   aria-label={`Ce n'est pas moi — ${who(state.entry)}`}>{you ? "Ce n'est pas moi" : "Ce n'est pas lui / elle"}</button>
               </div>
@@ -89,16 +109,17 @@ export function FftRankingPanel({ audience, load, confirm, reject }: {
         <>
           <p style={mute}>
             {state.reconfirm ? `Le classement confirmé n'a pas été retrouvé tel quel en ${month}. ` : ''}
-            {you ? 'Est-ce vous ?' : 'Est-ce ce joueur ?'}
+            {state.near ? 'Personne sous ce nom exact, mais ces fiches s’en approchent. ' : ''}
+            {you ? (state.candidates.length > 1 ? 'Laquelle est la vôtre ?' : 'Est-ce vous ?') : 'Est-ce ce joueur ?'}
           </p>
           {state.candidates.map((c) => (
-            <div key={`${c.league}-${c.rank}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <div key={`${c.nameKey ?? ''}-${c.league}-${c.rank}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
               <span style={{ ...text, flex: '1 1 220px' }}>{`${c.lastName} ${c.firstName} · ${c.league} · ${fftRankLabel(c.rank)}`}</span>
               {c.confirmable ? (
                 <>
-                  <button type="button" style={primary} disabled={busy} onClick={() => act(() => confirm(c.league))}
+                  <button type="button" style={primary} disabled={busy} onClick={() => act(() => confirm(c.league, c.nameKey))}
                     aria-label={`C'est moi — ${who(c)}`}>{you ? "C'est moi" : "C'est lui / elle"}</button>
-                  <button type="button" style={ghost} disabled={busy} onClick={() => act(() => reject(c.league))}
+                  <button type="button" style={ghost} disabled={busy} onClick={() => act(() => reject(c.league, c.nameKey))}
                     aria-label={`Ce n'est pas moi — ${who(c)}`}>Non</button>
                 </>
               ) : (

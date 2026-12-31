@@ -3,7 +3,7 @@ import type { TournamentGender, ClubEventKind } from '@/lib/api';
 
 // Mémorise les filtres de /events (sauf la fenêtre « Quand », datée par nature — elle
 // retombe toujours à vide à chaque visite pour ne jamais pointer sur une plage périmée).
-// Stocké en localStorage, global (pas par club) : docs/superpowers/specs/2026-07-27-memoriser-filtres-events-parties-design.md
+// Stocké en localStorage, global (pas par club) : note interne 2026-07-27-memoriser-filtres-events-parties-design.md
 
 const KEY = 'palova:events-filters';
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Signaler une faille de sécurité / Report a vulnerability
+    url: https://github.com/palova-app/palova/security/advisories/new
+    about: En privé, jamais dans un ticket public. / Privately, never in a public issue.
+  - name: Présenter votre club / Tell us about your club
+    url: https://palova.fr/pour-les-clubs#pilote
+    about: Nous cherchons des clubs pilotes. / We are looking for pilot clubs in France.

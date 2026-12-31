@@ -19,7 +19,7 @@ interface Props {
  * Panneau d'alertes de /parties — sorti du pied de MatchesFilterBar (une pastille par alerte n'y
  * tenait jamais à deux par rangée sur mobile). Ancré par son propre FiltersToggle
  * (« Alertes · N ») dans OpenMatches.tsx. Simple adaptateur d'`AlertsPanel`, partagé avec la
- * grille Réserver. docs/superpowers/specs/2026-08-03-alertes-recurrentes-design.md
+ * grille Réserver. note interne 2026-08-03-alertes-recurrentes-design.md
  */
 export function MatchAlertsPanel({ alerts, timezone, highlightId, onDeleteAlert, onCreateAlert }: Props) {
   const levels = useLevelSystemEnabled();

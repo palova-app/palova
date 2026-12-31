@@ -1,6 +1,7 @@
 # Contributing to Palova
 
 Thanks for your interest! Palova is maintained on a volunteer basis: answers may take a few days.
+By taking part, you agree to our [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 - **Read [`CLAUDE.md`](CLAUDE.md) and the domain file in [`docs/fonctionnalites/`](docs/fonctionnalites/)**
@@ -26,4 +27,5 @@ Thanks for your interest! Palova is maintained on a volunteer basis: answers may
 
 Lisez `CLAUDE.md` et le fichier de votre domaine dans `docs/fonctionnalites/` avant de coder.
 Une branche, des tests, une pull request, la CI au vert, et le [CLA](CLA.md) signé une fois.
-Le code et la documentation sont en français.
+Le code et la documentation sont en français. En participant, vous acceptez le
+[code de conduite](CODE_OF_CONDUCT.md). Un bug ou une idée ? Ouvrez un ticket, un formulaire vous guide.

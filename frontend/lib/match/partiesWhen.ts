@@ -3,7 +3,7 @@
 // club arrive en paramètre, calculé par l'appelant depuis son état `now`, même précaution que
 // `nextTodayOrTomorrow` de lib/match/openMatchReminder.ts : jamais `new Date()` au rendu).
 //
-// docs/superpowers/specs/2026-09-01-filtre-quand-parties-design.md
+// note interne 2026-09-01-filtre-quand-parties-design.md
 import { addDaysKey } from '@/lib/agenda/calendar';
 import { localParts, isoWeekdayOf, hmLabel } from '@/lib/match/matchAlerts';
 import { isSlotOffPeak } from '@/lib/caisse/caisse';

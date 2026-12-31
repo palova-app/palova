@@ -796,8 +796,8 @@ export async function populateDemoClub(
         data: {
           tournamentId: tour.id, captainUserId: pair[0], partnerUserId: pair[1],
           status: i < g.confirmed ? 'CONFIRMED' : 'WAITLISTED',
-          // Classements en points : alimentent le poids de paire (têtes de série calculées).
-          captainRankPoints: 1200 - i * 37, partnerRankPoints: 1100 - i * 29,
+          // Rangs fédéraux (petit = fort) : alimentent le poids de paire (têtes de série calculées).
+          captainRankPoints: 4200 + i * 1370, partnerRankPoints: 5100 + i * 1190,
           createdAt: new Date(debut + i * 60000),
         },
       });

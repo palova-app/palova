@@ -2,15 +2,16 @@
 import { useState } from 'react';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { SeedBadge } from '@/components/tournament/SeedBadge';
-import type { DrawRegistrationRow, DrawWeightInput } from '@/lib/api';
+import type { DrawRegistrationRow, DrawWeightInput, FftRankHint } from '@/lib/api';
 import { figure, rowRule } from '@/lib/tournament/tournamentTheme';
+import { Btn } from '@/components/ui/atoms';
 import { DrawPanel } from './DrawShell';
 import type { BracketPreview } from './DrawSettingsStep';
 
 /**
  * Étape 02 — les binômes et leur poids, qui décide du placement des têtes de série.
  *
- * Le poids se CALCULE dès que les deux joueurs ont un classement (somme des points, cf.
+ * Le poids se CALCULE dès que les deux joueurs ont un classement (somme des rangs, cf.
  * `pairWeight` côté serveur) ; la saisie manuelle n'est là qu'en soupape, pour le binôme dont
  * un joueur n'est pas classé. Les deux ne coexistent jamais sur une même ligne : afficher un
  * champ modifiable à côté d'une valeur calculée laisse croire qu'on peut corriger le calcul.
@@ -18,10 +19,12 @@ import type { BracketPreview } from './DrawSettingsStep';
  * ⚠️ Le brouillon (`draft`) est local et ne part qu'à la SORTIE du champ : à chaque frappe,
  * l'enregistrement recalculerait tous les poids et réordonnerait la liste sous les doigts.
  */
-export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOnly = false }: {
+export function DrawTeamsStep({ registrations, preview, onSave, onSaveAll, onImport, readOnly = false }: {
   registrations: DrawRegistrationRow[];
   preview: BracketPreview | null;
   onSave: (row: DrawWeightInput) => void;
+  /** Plusieurs binômes en un seul envoi (rangs FFT manquants). */
+  onSaveAll?: (rows: DrawWeightInput[]) => void;
   /** Ouvre l'import du fichier d'inscriptions du club. */
   onImport?: () => void;
   /** Tableau lancé : les poids sont figés, la liste se relit sans champ. */
@@ -36,7 +39,7 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
     const raw = (draft[key] ?? '').trim();
     if (raw === '') return null;
     const n = Number(raw);
-    return Number.isInteger(n) && n >= 0 ? n : undefined;
+    return Number.isInteger(n) && n >= 1 ? n : undefined;
   };
 
   const savePoints = (regId: string, side: 'captain' | 'partner') => {
@@ -51,11 +54,34 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
     onSave({ regId, seedWeight: v });
   };
 
+  /** Prend le rang de la liste FFT, en oubliant une saisie en cours sur ce champ. */
+  const takeRank = (regId: string, side: 'captain' | 'partner', hint: FftRankHint) => {
+    setDraft((d) => { const next = { ...d }; delete next[`${regId}:${side}`]; return next; });
+    onSave({ regId, [side === 'captain' ? 'captainRankPoints' : 'partnerRankPoints']: hint.rank });
+  };
+
+  /**
+   * ⚠️ Seulement les rangs MANQUANTS : un rang déjà posé peut être une correction du J/A, un
+   * geste groupé ne la défait jamais. S'il diffère de la liste, sa ligne le propose à part.
+   */
+  const missing = registrations.flatMap((r): { row: DrawWeightInput; hints: FftRankHint[] }[] => {
+    const c = r.captainRankPoints == null ? r.captainFft : null;
+    const p = r.partnerRankPoints == null ? r.partnerFft : null;
+    if (!c && !p) return [];
+    return [{
+      row: { regId: r.regId, ...(c ? { captainRankPoints: c.rank } : {}), ...(p ? { partnerRankPoints: p.rank } : {}) },
+      hints: [c, p].filter((h): h is FftRankHint => !!h),
+    }];
+  });
+  const missingHints = missing.flatMap((m) => m.hints);
+  const byName = missingHints.filter((h) => !h.confirmed).length;
+
   /**
    * Bornes de la jauge de poids — mêmes règles que la liste des paires côté joueur : une
-   * colonne de nombres à quatre chiffres ne se compare pas à l'œil, c'est la LONGUEUR qui
+   * colonne de grands nombres ne se compare pas à l'œil, c'est la LONGUEUR qui
    * montre d'un coup si le plateau est homogène. Normalisée entre la plus faible et la plus
    * forte du tableau, jamais sur un maximum absolu qui n'existe pas.
+   * ⚠️ Le plus PETIT poids est la meilleure paire : c'est lui qui a la barre la plus longue.
    */
   const weights = registrations.map((r) => r.seedWeight ?? 0).filter((w) => w > 0);
   const maxWeight = weights.length ? Math.max(...weights) : 0;
@@ -64,7 +90,7 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
   const weightRatio = (w: number) => {
     if (maxWeight === 0) return 0;
     if (maxWeight === minWeight) return 1;
-    return 0.2 + 0.8 * ((w - minWeight) / (maxWeight - minWeight));
+    return 0.2 + 0.8 * ((maxWeight - w) / (maxWeight - minWeight));
   };
 
   return (
@@ -84,8 +110,20 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
       <p style={{ fontFamily: th.fontUI, fontSize: 13, color: th.textMute, margin: '0 0 10px' }}>
         {readOnly
           ? 'Le tableau est lancé : les binômes et leurs poids sont figés. Les remplacements se font dans la gestion des binômes.'
-          : 'Le classement de chaque joueur donne le poids de la paire, qui place les têtes de série. Sans classement, saisissez le poids à la main.'}
+          : 'Saisissez le rang de chaque joueur, celui qu’affiche Ten’Up. Le poids de la paire est la somme des deux rangs : le plus petit est tête de série n° 1. Si un rang manque, saisissez le poids à la main.'}
       </p>
+      {!readOnly && onSaveAll && missingHints.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 12px' }}>
+          <Btn variant="surface" onClick={() => onSaveAll(missing.map((m) => m.row))}>
+            {missingHints.length > 1 ? `Remplir les ${missingHints.length} rangs manquants` : 'Remplir le rang manquant'}
+          </Btn>
+          {byName > 0 && (
+            <span style={{ fontFamily: th.fontUI, fontSize: 12.5, color: th.textMute, lineHeight: 1.45 }}>
+              {byName > 1 ? `Dont ${byName} trouvés par le nom seul` : 'Dont 1 trouvé par le nom seul'} : vérifiez la ligue affichée.
+            </span>
+          )}
+        </div>
+      )}
       {registrations.length === 0 && (
         /* ⚠️ On DIT quoi faire : une étape « Binômes » vide, sans un mot, se lit comme une
            panne — et c'est justement l'écran où l'import prend tout son sens. */
@@ -114,9 +152,9 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
               </span>
 
               <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 5 }}>
-                {([['captain', r.captainName, r.captainRankPoints], ['partner', r.partnerName, r.partnerRankPoints]] as const).map(
-                  ([side, name, pts]) => (
-                    <div key={side} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {([['captain', r.captainName, r.captainRankPoints, r.captainFft], ['partner', r.partnerName, r.partnerRankPoints, r.partnerFft]] as const).map(
+                  ([side, name, pts, hint]) => (
+                    <div key={side} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <span style={{
                         // ⚠️ Colonne PLAFONNÉE : laissée libre de s'étirer, le nom poussait son
                         // champ de classement à 450 px de lui — on tapait un nombre sans plus
@@ -127,11 +165,11 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
                       }}>{name}</span>
                       {readOnly ? (
                         <span style={{ ...figure(th, 13, 600), color: pts != null ? th.textMute : th.textFaint, minWidth: 72, textAlign: 'center' }}>
-                          {pts != null ? `${pts} pts` : '—'}
+                          {pts ?? '—'}
                         </span>
                       ) : (
                       <input
-                        type="number" min={0} inputMode="numeric" placeholder="pts"
+                        type="number" min={1} inputMode="numeric" placeholder="rang"
                         aria-label={`Classement de ${name}`}
                         value={draft[`${r.regId}:${side}`] ?? (pts != null ? String(pts) : '')}
                         onChange={(e) => setDraft((d) => ({ ...d, [`${r.regId}:${side}`]: e.target.value }))}
@@ -142,6 +180,17 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
                           fontSize: 14, fontWeight: 700, textAlign: 'center',
                         }}
                       />
+                      )}
+                      {!readOnly && hint && hint.rank !== pts && (
+                        <button type="button" onClick={() => takeRank(r.regId, side, hint)}
+                          aria-label={`Prendre le rang FFT ${hint.rank} pour ${name}`}
+                          style={{
+                            border: 'none', background: 'transparent', padding: '2px 0', cursor: 'pointer',
+                            fontFamily: th.fontUI, fontSize: 12.5, color: th.textMute, textAlign: 'left',
+                            textDecoration: 'underline', textUnderlineOffset: 3,
+                          }}>
+                          FFT {hint.rank.toLocaleString('fr-FR')} · {hint.league}{hint.confirmed ? '' : ' · par le nom'}
+                        </button>
                       )}
                     </div>
                   ),
@@ -170,7 +219,7 @@ export function DrawTeamsStep({ registrations, preview, onSave, onImport, readOn
                   </>
                 ) : (
                   <input
-                    type="number" min={0} inputMode="numeric" placeholder="—"
+                    type="number" min={1} inputMode="numeric" placeholder="—"
                     aria-label={`Poids de ${r.captainName} / ${r.partnerName}`}
                     value={draft[`${r.regId}:manual`] ?? (r.seedWeight != null ? String(r.seedWeight) : '')}
                     onChange={(e) => setDraft((d) => ({ ...d, [`${r.regId}:manual`]: e.target.value }))}

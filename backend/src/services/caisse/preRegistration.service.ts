@@ -14,7 +14,7 @@ import { notifyPreRegistrationCreated, notifyPreRegistrationDecided } from '../.
  * aurait dû être filtré aux sept endroits qui décident « ce joueur est-il couvert ? » —
  * un seul oubli et un joueur jouait sans avoir payé.
  *
- * Spec : docs/superpowers/specs/2026-09-27-pre-inscription-offres-design.md
+ * Spec : note interne 2026-09-27-pre-inscription-offres-design.md
  */
 export const MAX_PRE_REGISTRATION_COMMENT = 500;
 const OPEN: PreRegistrationStatus[] = ['PENDING', 'ACCEPTED'];

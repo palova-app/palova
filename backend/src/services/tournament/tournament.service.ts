@@ -24,7 +24,8 @@ import { defaultsToApply, mergeRefereeDefaults, normalizeRefereeDefaults, type R
 import { agendaCardStateHash, GENDER_CARD_LABEL } from '../cards/agendaCardState';
 import { courtBlockService } from '../reservation/courtBlock.service';
 import { ClubService } from '../club/club.service';
-import { MAX_RANK_POINTS, pairWeight } from '../tournamentDraw/pairWeight';
+import { FftRankingService, type FftRankHint } from '../fftRanking/fftRanking.service';
+import { MAX_RANK_POINTS, comparePairWeight, pairWeight } from '../tournamentDraw/pairWeight';
 
 type Sex = 'MALE' | 'FEMALE';
 
@@ -41,6 +42,24 @@ export const REGISTRATION_IMPORT_MAX_ROWS = 200;
  * transport. Aucun cycle d'import : `club.service` ne connaît pas les tournois.
  */
 const clubService = new ClubService();
+const fftRanking = new FftRankingService();
+
+/**
+ * ⚠️ Seul un rang CONFIRMÉ (par le joueur ou son club) s'écrit tout seul. Un rang trouvé par le
+ * nom n'est que proposé au J/A, dans le cockpit : un homonyme fausserait les têtes de série.
+ */
+const confirmedRank = (ranks: Map<string, FftRankHint>, userId: string): number | null => {
+  const hint = ranks.get(userId);
+  return hint?.confirmed ? hint.rank : null;
+};
+
+/** Rangs et poids à poser à la création d'un binôme ; rien à écrire si aucun rang n'est connu. */
+const newPairRanks = (ranks: Map<string, FftRankHint>, captainUserId: string, partnerUserId: string) => {
+  const captainRankPoints = confirmedRank(ranks, captainUserId);
+  const partnerRankPoints = confirmedRank(ranks, partnerUserId);
+  if (captainRankPoints === null && partnerRankPoints === null) return {};
+  return { captainRankPoints, partnerRankPoints, seedWeight: pairWeight(captainRankPoints, partnerRankPoints, null) };
+};
 
 export interface CreateTournamentInput {
   clubSportId: string;
@@ -217,7 +236,7 @@ export class TournamentService {
   async register(tournamentId: string, captainUserId: string, partnerUserId: string) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
-      select: { id: true, clubId: true, gender: true, openToWomen: true, status: true, registrationDeadline: true, maxTeams: true, requirePrepayment: true, drawStatus: true },
+      select: { id: true, clubId: true, gender: true, openToWomen: true, status: true, registrationDeadline: true, maxTeams: true, requirePrepayment: true, drawStatus: true, clubSport: { select: { sport: { select: { key: true } } } } },
     });
     if (!tournament) throw new Error('TOURNAMENT_NOT_FOUND');
     if (tournament.status !== 'PUBLISHED') throw new Error('TOURNAMENT_NOT_OPEN');
@@ -226,6 +245,7 @@ export class TournamentService {
 
     await this.resolveAndAssertEligible(tournament, captainUserId, partnerUserId);
 
+    const ranks = await fftRanking.tournamentRanks(tournament.clubSport?.sport.key, [captainUserId, partnerUserId]);
     const paid = tournament.requirePrepayment;
     const registration = await serializableTx(async (tx) => {
       await tx.$queryRaw`SELECT id FROM tournaments WHERE id = ${tournamentId} FOR UPDATE`;
@@ -236,6 +256,7 @@ export class TournamentService {
       return tx.tournamentRegistration.create({
         data: {
           tournamentId, captainUserId, partnerUserId, status,
+          ...newPairRanks(ranks, captainUserId, partnerUserId),
           ...(paid ? { paymentStatus: 'DUE', paymentDeadline: status === 'CONFIRMED' ? holdDeadline(now) : null } : {}),
         },
       });
@@ -312,15 +333,15 @@ export class TournamentService {
 
     const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
     /**
-     * Classement en points. ⚠️ **Même borne que la saisie à la main** (`MAX_RANK_POINTS`, que
+     * Rang fédéral. ⚠️ **Même borne que la saisie à la main** (`MAX_RANK_POINTS`, que
      * `updateDrawWeights` fait respecter) : sans elle, le serveur acceptait ici un nombre que
-     * le J/A n'aurait jamais pu taper, et cette paire restait tête de série n°1 pour toujours
-     * — le poids se lit dans la marge, personne ne relit un 7 chiffres.
+     * le J/A n'aurait jamais pu taper. Le rang 0 n'existe pas : gardé, il ferait d'un joueur
+     * non classé la tête de série n°1 (le plus petit poids passe devant).
      * ⚠️ **Hors bornes = ABSENCE, jamais zéro et jamais un refus de la ligne** : un classement
      * illisible ne doit pas coûter son binôme au club (même règle que le parseur client).
      */
     const num = (v: unknown) => (
-      typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= MAX_RANK_POINTS ? v : null
+      typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_RANK_POINTS ? v : null
     );
 
     let created = 0;
@@ -540,7 +561,7 @@ export class TournamentService {
   async changePartner(tournamentId: string, captainUserId: string, partnerUserId: string) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
-      select: { id: true, clubId: true, gender: true, openToWomen: true, status: true, registrationDeadline: true, drawStatus: true },
+      select: { id: true, clubId: true, gender: true, openToWomen: true, status: true, registrationDeadline: true, drawStatus: true, clubSport: { select: { sport: { select: { key: true } } } } },
     });
     if (!tournament) throw new Error('TOURNAMENT_NOT_FOUND');
     if (tournament.status !== 'PUBLISHED') throw new Error('TOURNAMENT_NOT_OPEN');
@@ -548,19 +569,25 @@ export class TournamentService {
     if (new Date() >= tournament.registrationDeadline) throw new Error('REGISTRATION_LOCKED');
 
     await this.resolveAndAssertEligible(tournament, captainUserId, partnerUserId);
+    const ranks = await fftRanking.tournamentRanks(tournament.clubSport?.sport.key, [partnerUserId]);
 
     const { updated, previous } = await serializableTx(async (tx) => {
       await tx.$queryRaw`SELECT id FROM tournaments WHERE id = ${tournamentId} FOR UPDATE`;
       const reg = await tx.tournamentRegistration.findFirst({
         where: { tournamentId, captainUserId, status: { not: 'CANCELLED' } },
-        select: { id: true, captain: { select: PLAYER_NAME }, partner: { select: PLAYER_NAME } },
+        select: { id: true, partnerUserId: true, captainRankPoints: true, captain: { select: PLAYER_NAME }, partner: { select: PLAYER_NAME } },
       });
       if (!reg) throw new Error('REGISTRATION_NOT_FOUND');
       await this.assertNoActiveRegistration(tx, tournamentId, [captainUserId, partnerUserId], reg.id);
       // Le nouveau coéquipier n'a pas reçu la convocation : la paire redevient « à prévenir ».
       // `convocationAt` est le brouillon du J/A, il ne sort pas vers un joueur.
+      // Le rang de l'ancien coéquipier part avec lui : le garder fausserait le poids de la paire.
+      const partnerRankPoints = confirmedRank(ranks, partnerUserId);
+      const rankData = reg.partnerUserId === partnerUserId ? {} : {
+        partnerRankPoints, seedWeight: pairWeight(reg.captainRankPoints ?? null, partnerRankPoints, null),
+      };
       const updated = await tx.tournamentRegistration.update({
-        where: { id: reg.id }, data: { partnerUserId, convocationSentFor: null, participationAnswer: null }, omit: { convocationAt: true },
+        where: { id: reg.id }, data: { partnerUserId, ...rankData, convocationSentFor: null, participationAnswer: null }, omit: { convocationAt: true },
       });
       return { updated, previous: reg };
     }, { timeout: 10_000 });
@@ -928,11 +955,8 @@ export class TournamentService {
       if (sa != null && sb != null) return sa - sb;
       if (sa != null) return -1;
       if (sb != null) return 1;
-      if (a.seedWeight != null || b.seedWeight != null) {
-        if (a.seedWeight == null) return 1;
-        if (b.seedWeight == null) return -1;
-        if (a.seedWeight !== b.seedWeight) return b.seedWeight - a.seedWeight;
-      }
+      const byWeight = comparePairWeight(a.seedWeight, b.seedWeight);
+      if (byWeight !== 0) return byWeight;
       return a.createdAt.getTime() - b.createdAt.getTime();
     });
 
@@ -1913,8 +1937,8 @@ export class TournamentService {
     const reg = await prisma.tournamentRegistration.findFirst({
       where: { id: regId, tournamentId, tournament: { clubId }, status: { not: 'CANCELLED' } },
       select: {
-        id: true, captainUserId: true, partnerUserId: true,
-        tournament: { select: { gender: true, openToWomen: true } },
+        id: true, captainUserId: true, partnerUserId: true, captainRankPoints: true, partnerRankPoints: true,
+        tournament: { select: { gender: true, openToWomen: true, clubSport: { select: { sport: { select: { key: true } } } } } },
         captain: { select: { firstName: true, lastName: true, email: true } },
         partner: { select: { firstName: true, lastName: true, email: true } },
       },
@@ -1974,6 +1998,13 @@ export class TournamentService {
       ? (await prisma.tournament.findUnique({ where: { id: tournamentId }, select: { requirePrepayment: true } }))?.requirePrepayment ?? false
       : false;
 
+    // Le rang du joueur remplacé part avec lui : le garder fausserait le poids de la paire.
+    const newRank = confirmedRank(
+      await fftRanking.tournamentRanks(reg.tournament.clubSport?.sport.key, [newUserId]), newUserId);
+    const rankData = side === 'CAPTAIN'
+      ? { captainRankPoints: newRank, seedWeight: pairWeight(newRank, reg.partnerRankPoints ?? null, null) }
+      : { partnerRankPoints: newRank, seedWeight: pairWeight(reg.captainRankPoints ?? null, newRank, null) };
+
     let release: { id: string; benchUserId: string; benchName: string } | null = null;
 
     await prisma.$transaction(async (tx) => {
@@ -2013,8 +2044,8 @@ export class TournamentService {
         where: { id: regId },
         // `convocationSentFor: null` : le remplaçant n'a pas reçu la convocation de la paire.
         data: side === 'CAPTAIN'
-          ? { captainUserId: newUserId, captainPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null }
-          : { partnerUserId: newUserId, partnerPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
+          ? { captainUserId: newUserId, ...rankData, captainPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null }
+          : { partnerUserId: newUserId, ...rankData, partnerPresence: 'PRESENT', convocationSentFor: null, participationAnswer: null },
       });
       await tx.tournamentBenchEntry.deleteMany({ where: { tournamentId, userId: newUserId } });
       await this.writeLog(tx, tournamentId, actorUserId, 'REPLACE', {
@@ -2055,7 +2086,7 @@ export class TournamentService {
   private async createPairedRegistration(clubId: string, tournamentId: string, userAId: string, userBId: string, actorUserId: string, logKind: 'PAIR' | 'ADD_LATE', fromBench: boolean) {
     const tournament = await prisma.tournament.findUnique({
       where: { id: tournamentId },
-      select: { id: true, clubId: true, gender: true, openToWomen: true, status: true, maxTeams: true, requirePrepayment: true, drawStatus: true },
+      select: { id: true, clubId: true, gender: true, openToWomen: true, status: true, maxTeams: true, requirePrepayment: true, drawStatus: true, clubSport: { select: { sport: { select: { key: true } } } } },
     });
     if (!tournament || tournament.clubId !== clubId) throw new Error('TOURNAMENT_NOT_FOUND');
     if (tournament.status !== 'PUBLISHED') throw new Error('TOURNAMENT_NOT_OPEN');
@@ -2072,6 +2103,7 @@ export class TournamentService {
     if (!userA.sex || !userB.sex) throw new Error('SEX_REQUIRED');
     this.assertGender(tournament.gender, userA.sex as Sex, userB.sex as Sex, tournament.openToWomen);
 
+    const ranks = await fftRanking.tournamentRanks(tournament.clubSport?.sport.key, [userAId, userBId]);
     const paid = tournament.requirePrepayment;
     const registration = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM tournaments WHERE id = ${tournamentId} FOR UPDATE`;
@@ -2082,6 +2114,7 @@ export class TournamentService {
       const created = await tx.tournamentRegistration.create({
         data: {
           tournamentId, captainUserId: userAId, partnerUserId: userBId, status,
+          ...newPairRanks(ranks, userAId, userBId),
           ...(paid ? { paymentStatus: 'DUE', paymentDeadline: status === 'CONFIRMED' ? holdDeadline(now) : null } : {}),
         },
       });

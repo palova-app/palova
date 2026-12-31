@@ -256,10 +256,10 @@ async function main() {
       const partner = pool[(cursor + 1) % pool.length];
       cursor += 2;
       // Classements fédéraux : sans eux, le poids de paire est nul partout et la liste des
-      // paires ne montre rien de son ordre de force. Décroissants pour que les têtes de série
+      // paires ne montre rien de son ordre de force. Des RANGS, donc croissants (petit = fort), pour que les têtes de série
       // soient lisibles, avec un pas irrégulier pour éviter les poids tous égaux.
-      const captainRankPoints = 4000 - i * 137 - (i % 3) * 21;
-      const partnerRankPoints = 3600 - i * 119 - (i % 5) * 33;
+      const captainRankPoints = 4000 + i * 1370 + (i % 3) * 210;
+      const partnerRankPoints = 3600 + i * 1190 + (i % 5) * 330;
       regsData.push({
         tournamentId: tournament.id,
         captainUserId: captain.id,

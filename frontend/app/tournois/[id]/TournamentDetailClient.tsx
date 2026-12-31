@@ -25,6 +25,7 @@ import { GroupChatEntryButton } from '@/components/chat/GroupChatEntryButton';
 import { GroupChatSheet } from '@/components/chat/GroupChatSheet';
 import { tournamentShareText, tournamentShareUrl } from '@/lib/agenda/agendaShare';
 import { MyRegistrationCard } from '@/components/tournament/MyRegistrationCard';
+import { MyFftRanking } from '@/components/fftRanking/MyFftRanking';
 import { ProfileCompletion } from '@/components/tournament/ProfileCompletion';
 import { PartnerField } from '@/components/tournament/PartnerField';
 import { waitlistPosition } from '@/lib/tournament/tournament';
@@ -341,6 +342,11 @@ export function TournamentDetailClient({ id }: { id: string }) {
           partner={partner} onSelectPartner={setPartner} onClearPartner={() => setPartner(null)}
           onChangePartner={changePartner} onCancel={cancel}
         />
+      )}
+
+      {/* Le rang part avec l'inscription : autant le trouver, ou le demander, avant de s'inscrire. */}
+      {token && !closed && !payStep && t.clubSport?.sport.key === 'padel' && profile?.sex && (
+        <MyFftRanking token={token} hideConfirmed />
       )}
 
       {/* Étape Stripe — paiement d'une inscription payante ou enregistrement carte (liste d'attente) */}

@@ -167,7 +167,7 @@ describe('OpenMatchesShowcase', () => {
 // cette section sans offrir aucun contrôle pour les défaire (mécanique « Selon vos critères /
 // Tout voir » du 2026-09-05, abandonnée). Le filet (mes propres parties) et l'état vide franc
 // restent — seule la mécanique d'héritage disparaît.
-// docs/superpowers/specs/2026-09-09-filtres-parties-trois-surfaces-design.md
+// note interne 2026-09-09-filtres-parties-trois-surfaces-design.md
 describe('OpenMatchesShowcase — sa propre barre de filtres', () => {
   const m1 = match({ id: 'a' });
   const m2 = match({ id: 'b' });

@@ -1,4 +1,4 @@
-import { FftAutoFetch, sourceUrls } from '../autoFetch';
+import { FftAutoFetch as RealFetch, rankingLinks, sourceUrls, type RankingLink } from '../autoFetch';
 import type { ParsedFftRanking } from '../pdfRanking';
 
 jest.mock('../pdfRanking', () => ({ parseFftRankingPdf: jest.fn() }));
@@ -19,6 +19,11 @@ function makeSvc(over: Record<string, jest.Mock> = {}) {
     ...over,
   };
 }
+/** Page illisible par défaut : les cas ci-dessous éprouvent le repli sur les adresses devinées. */
+const list = jest.fn<Promise<RankingLink[] | null>, []>();
+class FftAutoFetch extends RealFetch {
+  constructor(svc: any, dl: any, m: any) { super(svc, dl, m, list); }
+}
 const ok = jest.fn();
 const mail = jest.fn();
 const OCT_8 = new Date('2026-10-08T08:00:00Z'); // publication le 6 → J+2
@@ -28,6 +33,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   ok.mockResolvedValue({ ok: true, buf: Buffer.from('%PDF') });
   mail.mockResolvedValue(undefined);
+  list.mockResolvedValue(null);
   parse.mockImplementation(() => parsed('MALE'));
 });
 
@@ -40,18 +46,41 @@ describe('sourceUrls', () => {
   });
 });
 
-describe('FftAutoFetch.run', () => {
-  it('ne fait rien avant la date de publication', async () => {
-    const r = await new FftAutoFetch(makeSvc() as any, ok, mail).run(new Date('2026-10-05T08:00:00Z'));
-    expect(r.skipped).toBe('OUTSIDE_WINDOW');
-    expect(ok).not.toHaveBeenCalled();
+describe('rankingLinks', () => {
+  it('lit les fichiers de la page, suffixes compris, et ignore les autres sites', () => {
+    const html = `<a href="/wp-content/uploads/2026/09/classement_padel_2026-09_H-2.pdf">x</a>
+      <a href="https://padelmagazine.fr/wp-content/uploads/2026/12/classement_padel_2026-11_F.pdf">y</a>
+      <a href="https://ailleurs.fr/classement_padel_2026-12_H.pdf">z</a>`;
+    expect(rankingLinks(html, 'https://padelmagazine.fr/classement-padel/')).toEqual([
+      { month: '2026-09', sex: 'MALE', url: 'https://padelmagazine.fr/wp-content/uploads/2026/09/classement_padel_2026-09_H-2.pdf' },
+      { month: '2026-11', sex: 'FEMALE', url: 'https://padelmagazine.fr/wp-content/uploads/2026/12/classement_padel_2026-11_F.pdf' },
+    ]);
   });
-  it('ne fait rien au-delà de 20 jours, sauf forcé', async () => {
-    const late = new Date('2026-10-27T08:00:00Z');
-    expect((await new FftAutoFetch(makeSvc() as any, ok, mail).run(late)).skipped).toBe('OUTSIDE_WINDOW');
+});
+
+describe('FftAutoFetch.run', () => {
+  it('avant la date de publication, ne réclame que le mois précédent', async () => {
+    const svc = makeSvc({ completedFor: jest.fn().mockResolvedValue({ id: 'x' }) });
+    const r = await new FftAutoFetch(svc as any, ok, mail).run(new Date('2026-10-05T08:00:00Z'));
+    expect(r.month).toBe('2026-09');
     expect(ok).not.toHaveBeenCalled();
-    await new FftAutoFetch(makeSvc() as any, ok, mail).run(late, { force: true });
+    expect(list).not.toHaveBeenCalled();
+  });
+  it('continue de chercher après 20 jours tant que le mois manque', async () => {
+    await new FftAutoFetch(makeSvc() as any, ok, mail).run(new Date('2026-10-27T08:00:00Z'));
     expect(ok).toHaveBeenCalled();
+  });
+  it('rattrape novembre, publié seulement en décembre (cas réel)', async () => {
+    const url = 'https://padelmagazine.fr/wp-content/uploads/2026/12/classement_padel_2026-11_H.pdf';
+    list.mockResolvedValue([
+      { month: '2026-11', sex: 'MALE', url }, { month: '2026-10', sex: 'MALE', url: 'https://x/oct.pdf' },
+    ]);
+    parse.mockImplementation(() => ({ ...parsed('MALE'), month: '2026-11', exportedAt: '2026-12-01' }));
+    const svc = makeSvc({ latestCompleted: jest.fn().mockResolvedValue({ month: '2026-10', rowCount: 1 }) });
+    const r = await new FftAutoFetch(svc as any, ok, mail).run(new Date('2026-12-29T09:00:00Z'));
+    expect(ok.mock.calls).toEqual([[url]]);
+    expect(svc.importParsed).toHaveBeenCalledTimes(1);
+    expect(r.results[0]).toMatchObject({ ok: false, reason: 'NOT_PUBLISHED_YET', loadedMonth: '2026-11' });
   });
   it('importe chaque sexe manquant et note la tentative', async () => {
     parse.mockImplementationOnce(() => parsed('MALE')).mockImplementationOnce(() => parsed('FEMALE'));

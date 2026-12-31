@@ -21,7 +21,7 @@ export const frNumber = (n: number) => FR.format(n);
 /**
  * **Les paires engagées : chaque classement en face de SON joueur** (2026-09-23).
  *
- * La ligne se lit comme une addition : deux joueurs avec leurs points, puis le poids de la
+ * La ligne se lit comme une addition : deux joueurs avec leur rang, puis le poids de la
  * paire, qui est leur somme. Auparavant, les points des deux joueurs étaient ramassés en
  * « 4000 + 3600 » au bout de la ligne, loin des noms : on ne savait ni à qui ils étaient, ni
  * ce que voulait dire le grand nombre au-dessus.
@@ -33,6 +33,7 @@ export const frNumber = (n: number) => FR.format(n);
  * ⚠️ Un classement inconnu s'écrit « non classé », jamais « 0 » ni un tiret muet.
  * ⚠️ La jauge rend les poids COMPARABLES, elle n'ajoute rien au nombre : normalisée entre la
  * plus faible et la plus forte paire du tableau, jamais sur un maximum absolu.
+ * Le plus PETIT poids est la meilleure paire : c'est lui qui a la barre la plus longue.
  * ⚠️ Ma paire est l'objet de verre de l'écran — et le seul —, retrouvée par l'identifiant de
  * MON inscription, jamais par le nom.
  */
@@ -57,7 +58,7 @@ export function PairsTab({ participants, myRegId }: { participants: TournamentPa
   const maxW = weights.length ? Math.max(...weights) : 0;
   const minW = weights.length ? Math.min(...weights) : 0;
   /** Part de jauge, jamais nulle : la paire la plus faible garde une barre visible. */
-  const ratio = (w: number) => (maxW === minW ? 1 : 0.18 + 0.82 * ((w - minW) / (maxW - minW)));
+  const ratio = (w: number) => (maxW === minW ? 1 : 0.18 + 0.82 * ((maxW - w) / (maxW - minW)));
 
   const needle = q.trim().toLowerCase();
   const { confirmed, waitlist } = splitPairs(
@@ -75,9 +76,9 @@ export function PairsTab({ participants, myRegId }: { participants: TournamentPa
     gridTemplateColumns: '44px minmax(0, 1fr) 112px 24px 76px minmax(96px, 168px)',
   };
 
-  /** Les points d'UN joueur, sur sa ligne. */
+  /** Le rang d'UN joueur, sur sa ligne. */
   const points = (n: number | null | undefined): ReactNode => n != null
-    ? <span style={{ ...figure(th, 14, 500), color: th.textMute }}>{frNumber(n)}<span style={{ fontSize: 12, marginLeft: 3 }}>pts</span></span>
+    ? <span style={{ ...figure(th, 14, 500), color: th.textMute }}>{frNumber(n)}</span>
     : <span style={{ fontFamily: th.fontUI, fontSize: 12.5, fontStyle: 'italic', color: th.textMute }}>non classé</span>;
 
   const gauge = (w: number, dim: boolean, inline = false) => (
@@ -195,7 +196,7 @@ export function PairsTab({ participants, myRegId }: { participants: TournamentPa
       )}
 
       {/* En-tête de colonnes, sur grand écran seulement : il dit ce que sont les nombres. Sur
-          téléphone, chaque nombre porte son unité (« pts ») et le poids son libellé. */}
+          téléphone, le poids porte son libellé. */}
       {wide && showPoints && (
         <div aria-hidden="true" style={{ ...wideGrid, padding: '0 0 9px', borderBottom: `1px solid ${th.lineStrong}` }}>
           <span style={colHead}>N°</span>
@@ -221,7 +222,7 @@ export function PairsTab({ participants, myRegId }: { participants: TournamentPa
 
       {showPoints && (
         <p style={{ ...meta(th, 12.5), margin: '18px 0 0', lineHeight: 1.55, maxWidth: '65ch' }}>
-          Le poids d’une paire est la somme des classements de ses deux joueurs. Il décide de l’ordre
+          Le poids d’une paire est la somme des classements de ses deux joueurs : le plus petit est le plus fort. Il décide de l’ordre
           {drawn ? ' et a placé les têtes de série.' : ' et placera les têtes de série au tirage.'}
         </p>
       )}

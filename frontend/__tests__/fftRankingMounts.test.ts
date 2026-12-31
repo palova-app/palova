@@ -11,6 +11,10 @@ describe('le classement FFT est monté sur ses portes', () => {
     expect(src).toMatch(/import \{ MyFftRanking \} from '@\/components\/fftRanking\/MyFftRanking'/);
     expect(src).toMatch(/<MyFftRanking \/>/);
   });
+  it("fin d'inscription et page d'un tournoi", () => {
+    expect(read('app/register/page.tsx')).toMatch(/<MyFftRanking token=\{token\} \/>/);
+    expect(read('app/tournois/[id]/TournamentDetailClient.tsx')).toMatch(/<MyFftRanking token=\{token\} hideConfirmed \/>/);
+  });
   it('fiche membre › Niveau', () => {
     expect(read('app/admin/members/[userId]/page.tsx')).toMatch(/<MemberFftRanking clubId=\{clubId\} userId=\{userId\} \/>/);
   });

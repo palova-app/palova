@@ -651,7 +651,7 @@ const ALL_ENTRIES: HelpEntry[] = [
     question: 'Comment s’inscrivent les binômes ?',
     answer:
       'Un joueur s’inscrit **avec son partenaire** : il choisit un membre du club, et la paire compte pour une inscription. Si des frais sont demandés et que le paiement en ligne est actif, la place est tenue quelques minutes le temps du règlement.\n\n'
-      + 'Le classement en points de chaque joueur est porté par l’inscription : c’est lui qui donne le poids de la paire pour les têtes de série.',
+      + 'Le **rang** de chaque joueur, celui qu’affiche Ten’Up, est porté par l’inscription. Le poids de la paire est la somme des deux rangs : la paire au plus petit poids est tête de série n° 1.',
     roles: ['staff'],
   },
   {
@@ -700,7 +700,7 @@ const ALL_ENTRIES: HelpEntry[] = [
       'Dans le cockpit du tournoi, étape **Binômes** → **Importer un fichier**. Le fichier doit être un **CSV** '
       + '(depuis Excel : « Enregistrer sous… » puis « CSV UTF-8 »), une ligne par binôme, colonnes dans n’importe quel ordre.\n\n'
       + 'Les deux joueurs sous l’une ou l’autre forme — **Joueur 1** / **Joueur 2** (nom complet), ou **Prénom/Nom capitaine** '
-      + 'et **Prénom/Nom coéquipier**. Email et classement sont facultatifs ; le classement des DEUX joueurs donne le poids de la paire, '
+      + 'et **Prénom/Nom coéquipier**. Email et classement sont facultatifs ; le classement (le rang Ten’Up, pas les points) des DEUX joueurs donne le poids de la paire, '
       + 'donc les têtes de série.\n\n'
       + 'Un **aperçu** montre le découpage prénom / nom avant d’écrire quoi que ce soit, et le compte rendu nomme chaque ligne refusée '
       + 'avec son numéro **dans le tableur**.\n\n'

@@ -130,11 +130,15 @@ describe('parseRegistrationsCsv — ce qu’il exige, et ce qu’il n’exige pa
   });
 
   it('un classement illisible est une ABSENCE, jamais un zéro', () => {
-    // ⚠️ Zéro est un classement légitime ; « n/c » ne doit pas devenir zéro, sinon la paire
-    // remonte artificiellement dans les têtes de série.
+    // ⚠️ Le plus petit poids passe devant : un zéro ferait d'un non classé la tête de série n°1.
     const out = rows('Joueur 1;Classement joueur 1;Joueur 2\nA Un;n/c;B Deux\n');
     expect(out[0].captain.rankPoints).toBeNull();
-    expect(rows('Joueur 1;Classement joueur 1;Joueur 2\nA Un;0;B Deux\n')[0].captain.rankPoints).toBe(0);
+    expect(rows('Joueur 1;Classement joueur 1;Joueur 2\nA Un;0;B Deux\n')[0].captain.rankPoints).toBeNull();
+  });
+
+  it('ignore une colonne « Points » : des points ne sont pas des rangs', () => {
+    expect(rows('Joueur 1;Points 1;Joueur 2\nA Un;1220;B Deux\n')[0].captain.rankPoints).toBeNull();
+    expect(rows('Joueur 1;Rang 1;Joueur 2\nA Un;7982;B Deux\n')[0].captain.rankPoints).toBe(7982);
   });
 
   it('reconnaît un classeur Excel et dit quoi en faire', () => {
@@ -185,7 +189,6 @@ describe('la mécanique CSV est PARTAGÉE avec l’import des adhérents', () =>
     expect(importedPairWeight({ captain: player(300), partner: player(200) })).toBe(500);
     expect(importedPairWeight({ captain: player(300), partner: player(null) })).toBeNull();
     expect(importedPairWeight({ captain: player(null), partner: player(200) })).toBeNull();
-    expect(importedPairWeight({ captain: player(0), partner: player(0) })).toBe(0);
 
     expect(source(...PAIR_WEIGHT_SRC))
       .toContain('if (captainPts !== null && partnerPts !== null) return captainPts + partnerPts;');

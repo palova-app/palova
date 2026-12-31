@@ -92,7 +92,7 @@ export function OpenMatches({ club }: { club: ClubDetail }) {
   const [alertSheet, setAlertSheet] = useState<{ date: string; from: string; to: string } | null>(null);
   const [visibleCount, setVisibleCount] = useState(MATCH_PAGE_SIZE);
   // Panneau d'alertes : replié par défaut (contrairement au tiroir de filtres), clé
-  // localStorage dédiée — cf. docs/superpowers/specs/2026-08-03-alertes-recurrentes-design.md.
+  // localStorage dédiée — cf. note interne 2026-08-03-alertes-recurrentes-design.md.
   const [alertsOpen, setAlertsOpen] = useState(false);
   useEffect(() => { setAlertsOpen(loadPartiesAlertsOpenPref()); }, []);
   // Accusé de réception d'une création (même geste que la grille Réserver) : toast nommant la
@@ -298,7 +298,7 @@ export function OpenMatches({ club }: { club: ClubDetail }) {
               puisque cette rangée n'en a aucun). */}
           {/* Alertes ET Filtres ont chacun leur propre FiltersToggle — les alertes ne sont
               PAS des filtres de la liste, ce sont des abonnements à notification (email/push
-              hors session). docs/superpowers/specs/2026-08-03-alertes-recurrentes-design.md */}
+              hors session). note interne 2026-08-03-alertes-recurrentes-design.md */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end' }}>
             <div style={{ padding: '0 0 0 20px', flex: '1 1 auto', minWidth: 0 }}>
               <h1 style={{ fontFamily: th.fontDisplay, fontWeight: 600, fontSize: 26, color: th.text, margin: 0, letterSpacing: -0.4 }}>Parties ouvertes</h1>

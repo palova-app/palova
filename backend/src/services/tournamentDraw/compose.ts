@@ -1,3 +1,4 @@
+import { comparePairWeight } from './pairWeight';
 import { bracketSize, seedOrder } from './bracket';
 import type { Composition, DrawMode, Rng, TeamInput } from './types';
 
@@ -22,14 +23,11 @@ function shuffle<T>(arr: T[], rng: Rng): T[] {
   return a;
 }
 
-/** Tri de composition : poids saisi DESC (nulls derniers) → rating moyen DESC → ordre d'inscription. */
+/** Tri de composition : poids CROISSANT (somme des rangs, nulls derniers) → rating moyen DESC → ordre d'inscription. */
 export function seedTeams(teams: TeamInput[]): TeamInput[] {
   return [...teams].sort((a, b) => {
-    if (a.seedWeight != null || b.seedWeight != null) {
-      if (a.seedWeight == null) return 1;
-      if (b.seedWeight == null) return -1;
-      if (a.seedWeight !== b.seedWeight) return b.seedWeight - a.seedWeight;
-    }
+    const byWeight = comparePairWeight(a.seedWeight, b.seedWeight);
+    if (byWeight !== 0) return byWeight;
     if (a.avgRating !== b.avgRating) return b.avgRating - a.avgRating;
     return a.createdAt.getTime() - b.createdAt.getTime();
   });

@@ -17,9 +17,9 @@ const team = (overrides: Partial<TeamInput> = {}): TeamInput => ({
 });
 
 describe('seedTeams', () => {
-  it('trie par poids décroissant, puis rating moyen, puis ordre d’inscription', () => {
-    const byWeight = team({ regId: 'a', seedWeight: 900 });
-    const byWeightLow = team({ regId: 'b', seedWeight: 300 });
+  it('trie par poids croissant (somme des rangs), puis rating moyen, puis ordre d’inscription', () => {
+    const byWeight = team({ regId: 'a', seedWeight: 300 });
+    const byWeightLow = team({ regId: 'b', seedWeight: 900 });
     const byRating = team({ regId: 'c', seedWeight: null, avgRating: 1800 });
     const byCreated = team({ regId: 'd', seedWeight: null, avgRating: 1500, createdAt: new Date('2026-07-01T09:00:00Z') });
     const last = team({ regId: 'e', seedWeight: null, avgRating: 1500, createdAt: new Date('2026-07-02T09:00:00Z') });

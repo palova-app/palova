@@ -22,7 +22,7 @@ import { FiltersToggle } from '@/components/ui/FiltersToggle';
 // État initial : l'URL prime si elle porte au moins une des 5 clés mémorisées (lien
 // partageable, doit reproduire exactement ce qui a été partagé) ; sinon on restaure depuis
 // localStorage. `quand`/`du`/`au` (la fenêtre de dates) sont toujours lus depuis l'URL
-// seule, jamais mémorisés (docs/superpowers/specs/2026-07-27-memoriser-filtres-events-parties-design.md).
+// seule, jamais mémorisés (note interne 2026-07-27-memoriser-filtres-events-parties-design.md).
 // Calculé en initialiseur paresseux de useState (pas dans un useEffect après montage) : un
 // remontage client-side (navigation SPA vers une autre page puis retour sur /events) recrée
 // l'état dès le tout premier rendu, sans repasser par un rendu intermédiaire à vide qu'un

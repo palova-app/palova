@@ -11,7 +11,7 @@ export function MemberFftRanking({ clubId, userId }: { clubId: string; userId: s
   if (!token) return null;
   return (
     <FftRankingPanel audience="club" load={load}
-      confirm={(league) => api.adminConfirmMemberFftRanking(clubId, userId, league, token)}
-      reject={(league) => api.adminRejectMemberFftRanking(clubId, userId, league, token)} />
+      confirm={(league, nameKey) => api.adminConfirmMemberFftRanking(clubId, userId, league, token, nameKey)}
+      reject={(league, nameKey) => api.adminRejectMemberFftRanking(clubId, userId, league, token, nameKey)} />
   );
 }

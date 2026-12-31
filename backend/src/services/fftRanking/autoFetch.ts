@@ -2,19 +2,50 @@ import type { Sex } from '@prisma/client';
 import { sendMail } from '../../email/mailer';
 import { operatorContactEmail } from '../../utils/operator';
 import { FftRankingService } from './fftRanking.service';
-import { publicationFor, monthOf, daysSince, nextMonth } from './fftCalendar';
+import { publicationFor, monthOf, monthsBefore, daysSince, nextMonth } from './fftCalendar';
 import { parseFftRankingPdf } from './pdfRanking';
 import { rankingRejection } from './importGuards';
 
-export const FFT_FETCH_WINDOW_DAYS = 20;
 export const FFT_ALERT_AFTER_DAYS = 7;
 export const FFT_MAX_PDF_BYTES = 50 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 60_000;
 /** ⚠️ Source tierce (Padel Magazine) : réglable sans déployer. Elle tombera avec un accès FFT officiel. */
 const DEFAULT_SOURCE = 'https://padelmagazine.fr/wp-content/uploads';
+/** La page qui LISTE les fichiers. Elle fait foi : le nom et le dossier des fichiers varient. */
+const DEFAULT_PAGE = 'https://padelmagazine.fr/classement-padel/';
 const SEXES: Sex[] = ['MALE', 'FEMALE'];
 
-/** Le dossier est celui du mois de MISE EN LIGNE, qui peut suivre le mois du classement. */
+export type RankingLink = { month: string; sex: Sex; url: string };
+
+/**
+ * Les PDF annoncés par la page. ⚠️ On ne devine plus l'adresse : septembre 2026 était en
+ * « _H-2.pdf », et novembre n'est arrivé qu'en décembre — la mise à jour s'est arrêtée sans bruit.
+ * Seuls les liens du même site sont suivis.
+ */
+export function rankingLinks(html: string, pageUrl: string): RankingLink[] {
+  const origin = new URL(pageUrl).origin;
+  const out = new Map<string, RankingLink>();
+  for (const [, href, month, letter] of html.matchAll(/href=["']([^"']*classement_padel_(\d{4}-\d{2})_([HF])(?:-\d+)?\.pdf)["']/g)) {
+    const url = new URL(href, pageUrl);
+    if (url.origin !== origin) continue;
+    out.set(url.href, { month, sex: letter === 'H' ? 'MALE' : 'FEMALE', url: url.href });
+  }
+  return [...out.values()];
+}
+
+/** `null` = page illisible ou vide : on retombe alors sur les adresses devinées. */
+export async function readRankingPage(page = process.env.FFT_RANKING_SOURCE_PAGE || DEFAULT_PAGE): Promise<RankingLink[] | null> {
+  try {
+    const res = await fetch(page, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const links = rankingLinks(await res.text(), page);
+    return links.length ? links : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Repli quand la page ne répond pas. Le dossier est celui du mois de MISE EN LIGNE, qui peut suivre le mois du classement. */
 export function sourceUrls(month: string, sex: Sex, base = process.env.FFT_RANKING_SOURCE_URL || DEFAULT_SOURCE): string[] {
   const file = `classement_padel_${month}_${sex === 'MALE' ? 'H' : 'F'}.pdf`;
   return [month, nextMonth(month)].map((folder) => `${base.replace(/\/$/, '')}/${folder.replace('-', '/')}/${file}`);
@@ -37,49 +68,63 @@ export async function downloadPdf(url: string): Promise<Download> {
 }
 
 export type FetchReport = {
+  /** Le dernier mois dû, d'après le calendrier de publication. */
   month: string;
-  skipped?: 'OUTSIDE_WINDOW';
-  results: { sex: Sex; ok: boolean; reason?: string; url?: string; already?: boolean }[];
+  /** `loadedMonth` : un mois plus ancien a été rattrapé, le mois dû manque encore. */
+  results: { sex: Sex; ok: boolean; reason?: string; url?: string; already?: boolean; loadedMonth?: string }[];
 };
 
 type Svc = Pick<FftRankingService, 'completedFor' | 'latestCompleted' | 'importParsed' | 'logFetch' | 'alertAlreadySent' | 'markAlertSent'>;
 
 /**
- * Chargement automatique du classement FFT : à partir de la date de publication du mois
- * (calendrier officiel) et pendant 20 jours. Rien n'est écrit si un contrôle refuse le fichier.
+ * Chargement automatique du classement FFT, chaque jour, tant que le dernier mois publié manque.
+ * ⚠️ Aucune fenêtre de jours : la source met parfois un mois à publier. À défaut du mois dû, on
+ * prend le plus récent qu'on n'a pas encore. Rien n'est écrit si un contrôle refuse le fichier.
  */
 export class FftAutoFetch {
   constructor(
     private svc: Svc = new FftRankingService(),
     private download: (url: string) => Promise<Download> = downloadPdf,
     private mail: typeof sendMail = sendMail,
+    private listLinks: () => Promise<RankingLink[] | null> = readRankingPage,
   ) {}
 
   async run(now = new Date(), opts: { force?: boolean } = {}): Promise<FetchReport> {
-    const month = monthOf(now);
+    const current = monthOf(now);
+    // Avant la date de publication, le mois dû est encore le précédent.
+    const published = opts.force || daysSince(publicationFor(current).date, now) >= 0;
+    const month = published ? current : monthsBefore(current, 1);
     const pub = publicationFor(month);
     const age = daysSince(pub.date, now);
-    // Avant la publication, aller chercher un fichier qui n'existe pas encore remplirait le journal pour rien.
-    if (!opts.force && (age < 0 || age > FFT_FETCH_WINDOW_DAYS)) return { month, skipped: 'OUTSIDE_WINDOW', results: [] };
 
     const results: FetchReport['results'] = [];
+    let links: RankingLink[] | null | undefined; // lue une seule fois, et seulement s'il manque un mois
     for (const sex of SEXES) {
       if (await this.svc.completedFor(month, sex)) { results.push({ sex, ok: true, already: true }); continue; }
       const previous = await this.svc.latestCompleted(sex);
-      let last: FetchReport['results'][number] = { sex, ok: false, reason: 'NO_SOURCE' };
-      for (const url of sourceUrls(month, sex)) {
+      if (links === undefined) links = await this.listLinks();
+      const candidates = links
+        ? links.filter((l) => l.sex === sex && l.month <= month && (!previous || l.month > previous.month))
+          .sort((a, b) => b.month.localeCompare(a.month))
+        : sourceUrls(month, sex).map((url) => ({ month, sex, url }));
+
+      let last: FetchReport['results'][number] = { sex, ok: false, reason: 'NOT_PUBLISHED_YET' };
+      for (const { month: fileMonth, url } of candidates) {
         const dl = await this.download(url);
         let reason: string | null = dl.ok ? null : dl.reason;
         if (dl.ok) {
           try {
             const parsed = parseFftRankingPdf(dl.buf);
-            reason = rankingRejection(parsed, { month, sex: sex as 'MALE' | 'FEMALE', previousTotal: previous?.rowCount ?? null });
+            reason = rankingRejection(parsed, { month: fileMonth, sex: sex as 'MALE' | 'FEMALE', previousTotal: previous?.rowCount ?? null });
             if (!reason) await this.svc.importParsed(parsed, url, null);
           } catch (e) { reason = (e as Error).message || 'PARSE_ERROR'; }
         }
-        await this.svc.logFetch({ month, sex, url, ok: !reason, reason: reason ?? undefined });
-        last = { sex, ok: !reason, reason: reason ?? undefined, url };
-        if (!reason) break;
+        await this.svc.logFetch({ month: fileMonth, sex, url, ok: !reason, reason: reason ?? undefined });
+        if (!reason) {
+          last = fileMonth === month ? { sex, ok: true, url } : { sex, ok: false, reason: 'NOT_PUBLISHED_YET', url, loadedMonth: fileMonth };
+          break;
+        }
+        last = { sex, ok: false, reason, url };
       }
       results.push(last);
     }

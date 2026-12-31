@@ -1,7 +1,7 @@
 # Tester l'installation PWA (icône web app)
 
 > Fonctionnalité : manifest dynamique par hôte + icône par club + entrée « Installer l'application » dans le menu profil.
-> Spec : `docs/superpowers/specs/2026-06-12-pwa-install-design.md`
+> Spec : `note interne 2026-06-12-pwa-install-design.md`
 
 ## 0. Pré-requis
 

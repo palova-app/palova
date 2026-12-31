@@ -13,7 +13,7 @@ export const PUSH_GRANTED_EVENT = 'palova:push-granted';
 
 /**
  * L'invitation à activer les notifications — RENDU UNIQUE, posé aux cinq points de montage
- * décrits par docs/superpowers/specs/2026-09-13-demande-activation-push-design.md.
+ * décrits par note interne 2026-09-13-demande-activation-push-design.md.
  *
  * ⚠️ Une ligne dans le FLUX, jamais un calque : elle n'interrompt rien, elle n'a pas de « non »
  * à offrir, et elle disparaît d'elle-même dès que le push est activé. C'est ce qui rend le

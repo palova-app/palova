@@ -1,5 +1,5 @@
 import { Router, Response, NextFunction } from 'express';
-import { leagueOf } from '../fftRanking';
+import { leagueOf, nameKeyOf } from '../fftRanking';
 import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
@@ -126,7 +126,7 @@ router.post('/members/:userId/fft-ranking/confirm', async (req: ClubScopedReques
   try {
     const userId = asString(req.params.userId);
     await fftRanking.assertClubMember(req.membership!.clubId, userId);
-    await fftRanking.confirm(userId, leagueOf(req.body), { userId: req.user!.id, source: 'CLUB' });
+    await fftRanking.confirm(userId, leagueOf(req.body), { userId: req.user!.id, source: 'CLUB' }, nameKeyOf(req.body));
     res.json({ ok: true });
   } catch (e) { handleError(e, res, next); }
 });
@@ -135,7 +135,7 @@ router.post('/members/:userId/fft-ranking/reject', async (req: ClubScopedRequest
   try {
     const userId = asString(req.params.userId);
     await fftRanking.assertClubMember(req.membership!.clubId, userId);
-    await fftRanking.reject(userId, leagueOf(req.body), { userId: req.user!.id, source: 'CLUB' });
+    await fftRanking.reject(userId, leagueOf(req.body), { userId: req.user!.id, source: 'CLUB' }, nameKeyOf(req.body));
     res.json({ ok: true });
   } catch (e) { handleError(e, res, next); }
 });

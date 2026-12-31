@@ -28,7 +28,7 @@ import { alertHourBounds, type AlertHourBounds } from '@/lib/match/matchAlerts';
 //   2. mes propres parties passent toujours (le filet) ;
 //   3. si rien ne correspond, on le dit avec un état vide franc — une section qui s'efface en
 //      silence est une panne qu'on ne diagnostique jamais.
-// docs/superpowers/specs/2026-09-09-filtres-parties-trois-surfaces-design.md
+// note interne 2026-09-09-filtres-parties-trois-surfaces-design.md
 
 export function OpenMatchesShowcase({ matches, timezone, club, token, myLevel, isMember, viewerSide, levelEnabled, sportOptions, offPeakHours, now, alertHours }: {
   /** TOUTES les parties à venir du club — la coupe à 6 se fait ICI, après filtrage (couper

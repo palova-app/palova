@@ -115,3 +115,86 @@ describe('badgeFor', () => {
     expect(await svc.badgeFor('p')).toBeNull();
   });
 });
+
+describe('trouver la fiche à l’inscription', () => {
+  const line = (nameKey: string, rank: number, league = 'OCCITANIE') => ({
+    rank, lastName: 'X', firstName: 'Y', nationality: 'FRA', league, tournaments: 3, evolution: '=', nameKey,
+  });
+  const player = (over: object = {}) => ({
+    id: 'p', sex: 'MALE', firstName: 'Paul', lastName: 'Martin', fftLink: null, fftRejections: [],
+    clubMemberships: [{ club: { region: 'Occitanie' } }], ...over,
+  }) as any;
+  beforeEach(() => {
+    prismaMock.fftRankingImport.findFirst.mockResolvedValue(imp());
+    prismaMock.user.findUnique.mockResolvedValue(player());
+    prismaMock.fftPlayerLink.findUnique.mockResolvedValue(null);
+  });
+
+  it('nom unique dans la région du club : trouvé sans rien demander, mais pas affiché en public', async () => {
+    prismaMock.fftRankingEntry.findMany.mockResolvedValue([line('martin|paul', 40)] as any);
+    expect((await svc.stateFor('p')).state).toMatchObject({ kind: 'LINKED', confirmedBy: 'AUTO', entry: { rank: 40 } });
+    expect(await svc.badgeFor('p')).toBeNull();
+  });
+  it('nom introuvable : propose les noms proches, la région du joueur d’abord', async () => {
+    prismaMock.fftRankingEntry.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      line('martin|paulin', 5, 'BRETAGNE'), line('martin|jacques', 1), line('martin lopez|paul', 900),
+    ] as any);
+    expect((await svc.stateFor('p')).state).toMatchObject({
+      kind: 'CANDIDATES', near: true,
+      candidates: [{ nameKey: 'martin lopez|paul', confirmable: true }, { nameKey: 'martin|paulin', confirmable: true }],
+    });
+  });
+  it('ne repropose pas un nom proche déjà refusé', async () => {
+    prismaMock.user.findUnique.mockResolvedValue(player({ fftRejections: [{ nameKey: 'martin lopez|paul', league: 'OCCITANIE' }] }));
+    prismaMock.fftRankingEntry.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([line('martin lopez|paul', 900)] as any);
+    expect((await svc.stateFor('p')).state.kind).toBe('NOT_FOUND');
+  });
+  it('confirme un nom proche, jamais la fiche de quelqu’un d’autre', async () => {
+    prismaMock.fftRankingEntry.findMany.mockResolvedValue([{ league: 'OCCITANIE' }] as any);
+    const me = { userId: 'p', source: 'PLAYER' as const };
+    await svc.confirm('p', 'OCCITANIE', me, 'martin lopez|paul');
+    expect(prismaMock.fftPlayerLink.upsert.mock.calls[0][0].create).toMatchObject({ nameKey: 'martin lopez|paul' });
+    await expect(svc.confirm('p', 'OCCITANIE', me, 'durand|luc')).rejects.toThrow('FFT_CANDIDATE_NOT_FOUND');
+  });
+});
+
+describe('ranksFor — les rangs des joueurs d’un tournoi', () => {
+  const user = (id: string, lastName: string, over: object = {}) => ({
+    id, sex: 'MALE', firstName: 'Paul', lastName, fftLink: null, fftRejections: [], ...over,
+  });
+  const entry = (nameKey: string, rank: number, league = 'OCCITANIE') => ({
+    rank, lastName: 'X', firstName: 'Paul', nationality: 'FRA', league, tournaments: 3, evolution: '=', nameKey,
+  });
+  beforeEach(() => { prismaMock.fftRankingImport.findFirst.mockResolvedValue(imp()); });
+
+  it('distingue la fiche confirmée du rang trouvé par le nom, et se tait entre deux homonymes', async () => {
+    prismaMock.user.findMany.mockResolvedValue([
+      user('lie', 'Martin', { fftLink: { sex: 'MALE', nameKey: 'martin|paul', league: 'OCCITANIE', confirmedBy: 'PLAYER' } }),
+      user('nom', 'Durand'), user('double', 'Petit'), user('absent', 'Rien'),
+    ] as any);
+    prismaMock.fftRankingEntry.findMany.mockResolvedValue([
+      entry('martin|paul', 7982), entry('martin|paul', 50000, 'BRETAGNE'),
+      entry('durand|paul', 35831), entry('petit|paul', 10), entry('petit|paul', 20, 'BRETAGNE'),
+    ] as any);
+    const out = await svc.ranksFor(['lie', 'nom', 'double', 'absent']);
+    expect(out.get('lie')).toEqual({ rank: 7982, league: 'OCCITANIE', confirmed: true, month: '2026-08' });
+    expect(out.get('nom')).toMatchObject({ rank: 35831, confirmed: false });
+    expect(out.has('double')).toBe(false);
+    expect(out.has('absent')).toBe(false);
+  });
+
+  it('« ce n’est pas moi » n’est jamais reproposé', async () => {
+    prismaMock.user.findMany.mockResolvedValue([
+      user('u', 'Durand', { fftRejections: [{ nameKey: 'durand|paul', league: 'OCCITANIE' }] }),
+    ] as any);
+    prismaMock.fftRankingEntry.findMany.mockResolvedValue([entry('durand|paul', 35831)] as any);
+    expect((await svc.ranksFor(['u'])).size).toBe(0);
+  });
+
+  it('padel seulement, et une panne ne bloque jamais l’inscription', async () => {
+    expect((await svc.tournamentRanks('tennis', ['u'])).size).toBe(0);
+    expect(prismaMock.user.findMany).not.toHaveBeenCalled();
+    prismaMock.user.findMany.mockRejectedValue(new Error('panne'));
+    expect((await svc.tournamentRanks('padel', ['u'])).size).toBe(0);
+  });
+});

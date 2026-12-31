@@ -333,7 +333,7 @@ describe('DiscoverMatches', () => {
 // (usePartiesFilters({ scope: 'discover' }), lib/match/partiesFilter.ts) — cf. Task 6 du plan
 // 2026-09-09-filtres-parties-trois-surfaces. L'ancien tiroir maison (FacetGroup/FacetChip,
 // filterNationalMatches) est supprimé ; ce qui reste propre à cette surface est vérifié ici.
-// docs/superpowers/specs/2026-09-09-filtres-parties-trois-surfaces-design.md
+// note interne 2026-09-09-filtres-parties-trois-surfaces-design.md
 describe('DiscoverMatches — sa propre barre de filtres', () => {
   const mParis = makeMatch({ id: 'paris', club: { ...makeMatch().club, name: 'Padel Paris', city: 'Paris' } });
   const mLyon = makeMatch({ id: 'lyon', club: { ...makeMatch().club, name: 'Padel Lyon', city: 'Lyon' } });

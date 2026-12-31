@@ -2,7 +2,7 @@
 
 Application de réservation de terrains de padel. Backend API séparé du frontend Next.js.
 
-> **Ce fichier est court exprès** : démarrage, contraintes techniques, invariants transverses. Ce que fait chaque fonctionnalité, ses décisions et ses pièges (les ⚠️) vivent dans [`docs/fonctionnalites/`](docs/fonctionnalites/), un fichier par domaine — **le lire avant de toucher au domaine**. L'historique complet (rationale, tests) reste dans `docs/superpowers/specs/*` et `docs/superpowers/plans/*`. **Une nouvelle fonctionnalité s'écrit dans le fichier de son domaine, pas ici** ; ce fichier ne grossit que pour un piège qui traverse tout le code.
+> **Ce fichier est court exprès** : démarrage, contraintes techniques, invariants transverses. Ce que fait chaque fonctionnalité, ses décisions et ses pièges (les ⚠️) vivent dans [`docs/fonctionnalites/`](docs/fonctionnalites/), un fichier par domaine — **le lire avant de toucher au domaine**. L'historique complet (rationale, tests) reste dans des notes internes, non publiées. **Une nouvelle fonctionnalité s'écrit dans le fichier de son domaine, pas ici** ; ce fichier ne grossit que pour un piège qui traverse tout le code.
 
 ## Démarrage
 
@@ -23,7 +23,7 @@ npm run dev
 
 > **Mise en ligne (depuis le 2026-08-08)** : push sur `main` → la CI vérifie → **`preprod.palova.fr` se redéploie toute seule** → on essaie là → **puis seulement** `deploy/deploy.sh` en prod. Routine en une page : `docs/routine-mise-en-ligne.md` ; détail technique : `docs/ci-preprod-hetzner.md`.
 
-> **Parcours navigateur (depuis le 2026-09-30)** : après chaque redéploiement de la préprod, le job « Parcours navigateur » joue 5 parcours Playwright (`e2e/`) sur le club de test `e2e`, remis à zéro par `backend/scripts/e2eReset.ts` (⚠️ refuse de tourner sans `E2E_RESET_ALLOWED=1`, posée en préprod SEULEMENT). ⚠️ `deploy.sh` refuse une version dont ce job n'a pas réussi (`deploy/check-e2e.sh` ; le NOM du job est un contrat ; `FORCE_DEPLOY=1` pour passer outre). ⚠️ La version de l'image Playwright du job doit rester égale à `@playwright/test` de `e2e/package.json`. ⚠️ Renommer un libellé d'écran peut casser un parcours : c'est voulu, corriger le parcours dans le même commit. Spec/plan : `docs/superpowers/{specs,plans}/2026-09-30-parcours-navigateur-preprod*`.
+> **Parcours navigateur (depuis le 2026-09-30)** : après chaque redéploiement de la préprod, le job « Parcours navigateur » joue 5 parcours Playwright (`e2e/`) sur le club de test `e2e`, remis à zéro par `backend/scripts/e2eReset.ts` (⚠️ refuse de tourner sans `E2E_RESET_ALLOWED=1`, posée en préprod SEULEMENT). ⚠️ `deploy.sh` refuse une version dont ce job n'a pas réussi (`deploy/check-e2e.sh` ; le NOM du job est un contrat ; `FORCE_DEPLOY=1` pour passer outre). ⚠️ La version de l'image Playwright du job doit rester égale à `@playwright/test` de `e2e/package.json`. ⚠️ Renommer un libellé d'écran peut casser un parcours : c'est voulu, corriger le parcours dans le même commit. Spec/plan : `note interne 2026-09-30-parcours-navigateur-preprod*`.
 
 ## Contraintes techniques critiques
 

@@ -19,7 +19,7 @@ describe('FftRankingPanel', () => {
   it('propose le candidat et confirme', async () => {
     const { confirm, load } = setup({ ranking, state: { kind: 'CANDIDATES', reconfirm: false, candidates: [cand('OCCITANIE', 40)] } });
     fireEvent.click(await screen.findByRole('button', { name: "C'est moi — MARTIN Paul, OCCITANIE" }));
-    await waitFor(() => expect(confirm).toHaveBeenCalledWith('OCCITANIE'));
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith('OCCITANIE', undefined));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
   });
   it('dit pourquoi un homonyme ne se confirme pas', async () => {
@@ -43,6 +43,19 @@ describe('FftRankingPanel', () => {
     confirm.mockRejectedValueOnce(new Error('FFT_LINK_OWNED_BY_PLAYER'));
     fireEvent.click(await screen.findByRole('button', { name: "C'est moi — MARTIN Paul, OCCITANIE" }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Le joueur a confirmé lui-même/);
+  });
+  it('trouvé tout seul : le joueur confirme ou refuse', async () => {
+    const { confirm } = setup({ ranking, state: { kind: 'LINKED', confirmedBy: 'AUTO', entry: cand('OCCITANIE', 40) } });
+    expect(await screen.findByText(/Trouvé automatiquement/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ce n'est pas moi/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: "C'est moi — MARTIN Paul, OCCITANIE" }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith('OCCITANIE'));
+  });
+  it('nom approchant : la fiche choisie part avec son nom', async () => {
+    const { confirm } = setup({ ranking, state: { kind: 'CANDIDATES', reconfirm: false, near: true, candidates: [{ ...cand('OCCITANIE', 40), nameKey: 'martin lopez|paul' }] } });
+    expect(await screen.findByText(/ces fiches s’en approchent/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /C'est moi/ }));
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith('OCCITANIE', 'martin lopez|paul'));
   });
   it('demande le sexe quand il manque', async () => {
     setup({ ranking: null, state: { kind: 'SEX_REQUIRED' } });

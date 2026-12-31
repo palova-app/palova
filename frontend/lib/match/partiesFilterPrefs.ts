@@ -1,7 +1,7 @@
 // Mémorise les 4 filtres de /parties (niveau, type de partie, genre, disponibilité) en
 // localStorage, global (pas par club).
-// docs/superpowers/specs/2026-07-27-memoriser-filtres-events-parties-design.md
-// docs/superpowers/specs/2026-07-29-parties-liste-unique-design.md
+// note interne 2026-07-27-memoriser-filtres-events-parties-design.md
+// note interne 2026-07-29-parties-liste-unique-design.md
 
 import { TIME_OF_DAY_VALUES, type TimeOfDay } from '@/lib/match/partiesWhen';
 
@@ -120,7 +120,7 @@ export function savePartiesFiltersOpenPref(scope: PartiesFilterScope, open: bool
 // et non scopée par portée — les alertes ne vivent que sur /parties) — les deux se
 // replient/déplient indépendamment. Replié par DÉFAUT
 // (contrairement au tiroir de filtres) : c'est tout l'objet de la refonte du 2026-08-03
-// (docs/superpowers/specs/2026-08-03-alertes-recurrentes-design.md) — sortir les alertes du
+// (note interne 2026-08-03-alertes-recurrentes-design.md) — sortir les alertes du
 // flux, le badge du bouton suffit à signaler leur existence.
 const ALERTS_OPEN_KEY = 'palova:parties-alerts-open';
 

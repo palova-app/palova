@@ -1,0 +1,24 @@
+name: Proposer une idée / Suggest an idea
+description: Une amélioration ou une nouvelle fonction. / An improvement or a new feature.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Quel est le besoin ? / What is the need?
+      description: Qui est gêné, et dans quelle situation ? / Who is affected, and when?
+    validations:
+      required: true
+  - type: textarea
+    id: idee
+    attributes:
+      label: Votre idée / Your idea
+  - type: dropdown
+    id: pour
+    attributes:
+      label: Pour qui ? / For whom?
+      options:
+        - Joueurs / Players
+        - Clubs
+        - Ceux qui installent Palova / Self-hosters
+        - Développeurs / Developers
