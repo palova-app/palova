@@ -1842,7 +1842,7 @@ describe('ClubService — listMembers (enrichi)', () => {
 
   it('mappe l\'abonnement club actif (+ objet subscription pour le cycle de vie sur la ligne)', async () => {
     prismaMock.subscription.findMany.mockResolvedValue([{
-      id: 'sub-1', userId: 'u1', planId: 'plan-1', expiresAt: new Date('2027-01-01T00:00:00Z'),
+      id: 'sub-1', userId: 'u1', planId: 'plan-1', expiresAt: new Date('2099-01-01T00:00:00Z'),
       periodPriceSnapshot: '39.00', sportKeys: ['padel'], plan: { name: 'Premium' },
       periodMonths: 1, status: 'ACTIVE',
     }] as any);
@@ -1851,7 +1851,7 @@ describe('ClubService — listMembers (enrichi)', () => {
     expect(rows[0].subscriptionPlan).toBe('Premium');
     expect(rows[0].subscription).toEqual({
       id: 'sub-1', planId: 'plan-1', planName: 'Premium',
-      expiresAt: '2027-01-01T00:00:00.000Z', periodPriceSnapshot: '39.00', sportKeys: ['padel'],
+      expiresAt: '2099-01-01T00:00:00.000Z', periodPriceSnapshot: '39.00', sportKeys: ['padel'],
       periodMonths: 1, monthlyRevenueCents: 3900,
     });
     expect(rows[1].hasActiveSubscription).toBe(false);

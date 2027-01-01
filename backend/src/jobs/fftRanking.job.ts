@@ -1,7 +1,7 @@
 import { cronOnce } from './cronLock';
 import { FftAutoFetch } from '../services/fftRanking/autoFetch';
 
-/** Inférieur à la période (24 h), supérieur à la durée (deux PDF de 17 Mo + 136 000 lignes). */
+/** Inférieur à la période (24 h), supérieur à la durée. */
 export const FFT_JOB_TTL_SECONDS = 1800;
 
 /** Chaque jour à 10 h : ne fait réellement quelque chose que si le dernier mois publié manque. */

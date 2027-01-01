@@ -11,7 +11,6 @@
   - ⚠️ **Une réponse perdue à la création peut laisser deux codes valables** sur le même créneau (Neop n'offre ni clé anti-doublon ni liste) : accepté, ils expirent avec le créneau.
   - ⚠️ **Perdre `ACCESS_ENCRYPTION_KEY`** rend illisibles les mots de passe et les codes : chaque gérant devrait ressaisir le sien.
   - Un joueur qui rejoint après coup voit le code dans sa réservation et ses rappels, sans email à part. Un joueur parti connaît encore le code : il n'y en a qu'un par réservation.
-  - Essai sans matériel : `scripts/essai-code-porte.ps1` (base, ports et serrure à part ; `-Supprimer` efface tout).
 - **Sélecteur sport multi-sports + modale page unique + confirmer-puis-organiser** ✅ `ClubReserve`/`BookingModal` actuels. `note interne 2026-06-23-reserver-selecteur-sport-multi*`, `2026-06-24-reserver-modale-page-unique*`, `2026-07-07-reserver-confirmer-puis-organiser*`.
 - **Vue cartes polies + vue grille** ✅ bascule ☰/⊞ mémorisée par club, mêmes données. `note interne 2026-07-07-reserver-cartes-polies-vue-grille*`.
 - **Niveau réservé au padel** ✅ `sportHasLevels(sportKey) = (sportKey==='padel')`, gardé aussi côté serveur (défense en profondeur).

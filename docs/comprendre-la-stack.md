@@ -168,7 +168,7 @@ Docker fait tourner **Postgres et Redis**, rien d'autre. Les deux programmes,
 eux, tournent directement, chacun dans son terminal :
 
 ```bash
-docker-compose-v1.exe up -d       # la base + Redis
+docker compose up -d       # la base + Redis
 cd backend  && npm run dev        # la cuisine   → localhost:3001
 cd frontend && npm run dev        # la salle     → localhost:3000
 ```
@@ -189,9 +189,9 @@ Stripe, mot de passe de la base…) qui ne sont **jamais** écrits dans le code.
 
 ## 7. Comment une modification arrive en ligne
 
-Quatre barrières, dans cet ordre. Aucune n'est facultative.
+Trois barrières, dans cet ordre. Aucune n'est facultative.
 
-1. **Les tests, sur le poste.** 276 fichiers de tests backend, 461 côté frontend.
+1. **Les tests, sur le poste.** Près de mille fichiers de tests, côté serveur et côté site.
    Ils rejouent les règles : *« un créneau chevauchant doit être refusé »*,
    *« un score forgé ne doit jamais produire un niveau invalide »*.
 
@@ -200,13 +200,10 @@ Quatre barrières, dans cet ordre. Aucune n'est facultative.
    **migrations rejouées sur une base vierge** — pour prouver qu'un serveur neuf
    peut se construire à partir de zéro.
 
-3. **La préproduction.** `preprod.palova.fr` se redéploie **toute seule** dès que
-   la CI est verte. C'est une copie complète de Palova, où l'on essaie pour de
-   vrai, avec des vrais clics.
+3. **La production**, et seulement là : `deploy/deploy.sh`, lancé à la main, puis un tour
+   sur le vrai site.
 
-4. **La production**, et seulement là : `deploy/deploy.sh`, lancé à la main.
-
-> Le raccourci qui coûte cher : sauter l'étape 3. Un test vérifie qu'une règle
+> Le raccourci qui coûte cher : sauter ce dernier tour. Un test vérifie qu'une règle
 > est juste ; il ne vérifie jamais qu'un écran est **utilisable**.
 
 ---
@@ -232,7 +229,7 @@ qui le rend difficile à voir.
 **Le silence.** La panne la plus dangereuse ici n'est pas l'écran d'erreur, c'est
 l'alerte qui ne part pas, l'email qui n'est jamais envoyé, le compteur qui
 compte à côté. Personne ne s'en plaint — donc personne ne le découvre. D'où les
-tests, la préprod, et la supervision qui prévient avant les clubs.
+tests, et la supervision qui prévient avant les clubs.
 
 ---
 
@@ -283,6 +280,6 @@ problème est plus haut.
 > décisions, deux mémoires les servent — Postgres pour ce qui doit durer, Redis
 > pour ce qui doit aller vite. Un portier (Caddy) tient l'entrée, cinq boîtes
 > Docker tiennent sur une machine en Allemagne, et rien ne part en ligne sans
-> avoir passé les tests puis la préproduction.
+> avoir passé les tests.
 >
 > Tout le reste n'est que du détail — mais beaucoup de détails.

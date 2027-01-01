@@ -2,7 +2,7 @@
 
 Banque de photos utilisées comme couverture par défaut d'un club (cartes de l'annuaire
 `/clubs`) tant qu'il n'a pas importé sa propre photo. Une photo est attribuée de façon
-déterministe à chaque club (hash du slug) — voir `frontend/lib/clubCover.ts` (`coverPhoto`).
+déterministe à chaque club (hash du slug) — voir `frontend/lib/club/clubCover.ts` (`coverPhoto`).
 
 **Source :** [Pexels](https://www.pexels.com) — **Licence Pexels** : usage libre, y compris
 commercial, **sans attribution requise** ni inscription. <https://www.pexels.com/license/>
@@ -23,4 +23,4 @@ commercial, **sans attribution requise** ni inscription. <https://www.pexels.com
 | court-12.jpg | 32832523 | https://www.pexels.com/photo/32832523/ |
 
 Pour remplacer/ajouter des photos : déposer des JPEG ~1200×600 ici et mettre à jour la
-liste `COVER_PHOTOS` dans `frontend/lib/clubCover.ts`.
+liste `COVER_PHOTOS` dans `frontend/lib/club/clubCover.ts`.

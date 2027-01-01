@@ -17,7 +17,7 @@ describe('lecture', () => {
     await svc.completedFor('2026-11', 'MALE');
     for (const [arg] of prismaMock.fftRankingImport.findFirst.mock.calls) {
       expect(arg!.where).toMatchObject({
-        completedAt: { not: null }, importedAt: { gte: new Date('2026-12-31T00:00:00Z') }, NOT: { sourceLabel: { contains: 'padelmagazine.fr' } },
+        completedAt: { not: null }, importedAt: { gte: new Date('2026-12-31T00:00:00Z') }, NOT: { sourceLabel: { contains: 'ancienne-source.example' } },
       });
     }
   });

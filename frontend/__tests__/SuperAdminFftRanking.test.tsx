@@ -49,15 +49,18 @@ describe('/superadmin/classement-fft', () => {
     platformFftCompleteImport.mockResolvedValue({ rowCount: 1 });
     renderPage();
     await screen.findByText(/120.628 joueurs/);
+    // La liste ne propose que les mois récents : un mois écrit en dur finit par en sortir.
+    const now = new Date();
+    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const csv = ['sexe;rang;nom;prenom;nationalite;ligue;points;evolution;tournois;exporte_le',
       "H;1;DUPONT;Paul;FRA;OCCITANIE;10;'=;2;2026-09-04"].join('\n');
-    fireEvent.change(screen.getByLabelText('Mois du classement'), { target: { value: '2026-09' } });
+    fireEvent.change(screen.getByLabelText('Mois du classement'), { target: { value: month } });
     const file = new File([csv], 'fft.csv', { type: 'text/csv' });
     Object.defineProperty(file, 'text', { value: () => Promise.resolve(csv) });
     fireEvent.change(screen.getByLabelText('Fichier CSV du classement'), { target: { files: [file] } });
     await waitFor(() => expect(platformFftCompleteImport).toHaveBeenCalledWith('imp', 'tok'));
     expect(platformFftBeginImport).toHaveBeenCalledWith(
-      { month: '2026-09', sex: 'MALE', total: 1, exportedAt: '2026-09-04', sourceLabel: 'fft.csv' }, 'tok');
+      { month, sex: 'MALE', total: 1, exportedAt: '2026-09-04', sourceLabel: 'fft.csv' }, 'tok');
     expect(platformFftAppendRows.mock.calls[0][1][0]).toMatchObject({ lastName: 'DUPONT', evolution: '=' });
   });
   it('refuse un import sans mois choisi', async () => {

@@ -20,7 +20,7 @@ export const FFT_LATE_AFTER_DAYS = 7;
 export const READABLE_IMPORT = {
   completedAt: { not: null },
   importedAt: { gte: new Date('2026-12-31T00:00:00Z') },
-  NOT: { sourceLabel: { contains: 'padelmagazine.fr' } },
+  NOT: { sourceLabel: { contains: 'ancienne-source.example' } },
 };
 
 export type FftRankingMeta = { month: string; publishedAt: string; publishedOfficial: boolean; exportedAt: string | null };

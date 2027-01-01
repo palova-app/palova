@@ -3,7 +3,7 @@
 > Générés par les seeds `backend/prisma/seed-*.ts`. Pour (re)créer/rafraîchir **tout** le jeu de démo :
 > ```bash
 > # 1. Docker (PostgreSQL + Redis) doit tourner
-> "C:\Program Files\Docker\Docker\resources\bin\docker-compose-v1.exe" up -d
+> docker compose up -d
 > # 2. depuis backend/, dans l'ordre :
 > npm run db:seed:demo          # clubs + membres + tournois
 > npm run db:seed:events        # events / animations

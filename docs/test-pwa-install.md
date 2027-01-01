@@ -9,7 +9,7 @@ Les trois services lancés :
 
 ```bash
 # 1. Postgres + Redis
-"C:\Program Files\Docker\Docker\resources\bin\docker-compose-v1.exe" up -d
+docker compose up -d
 # 2. Backend (dossier backend/)
 npm run dev
 # 3. Frontend (dossier frontend/)

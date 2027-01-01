@@ -8,7 +8,7 @@ Application de réservation de terrains de padel. Backend API séparé du fronte
 
 ```bash
 # 1. Démarrer PostgreSQL + Redis (Docker)
-"C:\Program Files\Docker\Docker\resources\bin\docker-compose-v1.exe" up -d
+docker compose up -d
 
 # 2. Backend (dans un terminal, dossier backend/)
 npm run dev
@@ -18,12 +18,6 @@ npm run dev
 npm run dev
 # → http://localhost:3000
 ```
-
-> **IMPORTANT — Docker** : La version installée (20.10.23) n'a pas le plugin `compose`. Toujours utiliser `docker-compose-v1.exe`, jamais `docker compose`.
-
-> **Mise en ligne (depuis le 2026-08-08)** : push sur `main` → la CI vérifie → **`preprod.palova.fr` se redéploie toute seule** → on essaie là → **puis seulement** `deploy/deploy.sh` en prod. Routine en une page : `docs/routine-mise-en-ligne.md` ; détail technique : `docs/ci-preprod-hetzner.md`.
-
-> **Parcours navigateur (depuis le 2026-09-30)** : après chaque redéploiement de la préprod, le job « Parcours navigateur » joue 5 parcours Playwright (`e2e/`) sur le club de test `e2e`, remis à zéro par `backend/scripts/e2eReset.ts` (⚠️ refuse de tourner sans `E2E_RESET_ALLOWED=1`, posée en préprod SEULEMENT). ⚠️ `deploy.sh` refuse une version dont ce job n'a pas réussi (`deploy/check-e2e.sh` ; le NOM du job est un contrat ; `FORCE_DEPLOY=1` pour passer outre). ⚠️ La version de l'image Playwright du job doit rester égale à `@playwright/test` de `e2e/package.json`. ⚠️ Renommer un libellé d'écran peut casser un parcours : c'est voulu, corriger le parcours dans le même commit. Spec/plan : `note interne 2026-09-30-parcours-navigateur-preprod*`.
 
 ## Contraintes techniques critiques
 
@@ -55,7 +49,7 @@ La base dev a une dérive connue vs les migrations Prisma. Ne JAMAIS `prisma mig
 ⚠️ **Jour absent = fermé** — l'absence est la seule représentation du fermé (pas de jour présent mais vide).
 ⚠️ Toute écriture d'horaires (club **ou** terrain) doit appeler `invalidateClubAvailability`.
 ⚠️ `dayBounds` traite « 24:00 » par `plus({ days: 1 })`, **jamais** `plus({ minutes: 1440 })` — un jour de changement d'heure ne fait pas 1440 minutes.
-⚠️ `Resource.openHour`/`closeHour` ne sont plus la SOURCE des grilles, mais restent leur **repli** : `resolveWeeklyHours` (le seul point d'entrée des deux consommateurs) retombe dessus quand la semaine résolue est **totalement vide**. Sans ce filet, un environnement migré mais pas encore **rempli** (`scripts/backfillWeeklyHours.ts`, one-shot, à jouer sur CHAQUE base) ferme ses sept jours d'un coup — plus un créneau affiché ni réservable, et rien ne l'explique ; idem pour tout club créé depuis (aucun des 2 chemins de création ne pose `weeklyHours`). ⚠️ Le repli ne se déclenche **que** sur la semaine vide : reboucher les trous d'une semaine réglée rouvrirait un jour fermé exprès.
+⚠️ `Resource.openHour`/`closeHour` ne sont plus la SOURCE des grilles, mais restent leur **repli** : `resolveWeeklyHours` (le seul point d'entrée des deux consommateurs) retombe dessus quand la semaine résolue est **totalement vide**. Sans ce filet, un environnement migré mais pas encore **rempli** (`backend/src/scripts/backfillWeeklyHours.ts`, one-shot, à jouer sur CHAQUE base) ferme ses sept jours d'un coup — plus un créneau affiché ni réservable, et rien ne l'explique ; idem pour tout club créé depuis (aucun des 2 chemins de création ne pose `weeklyHours`). ⚠️ Le repli ne se déclenche **que** sur la semaine vide : reboucher les trous d'une semaine réglée rouvrirait un jour fermé exprès.
 ⚠️ Le miroir client `frontend/lib/booking/openingHours.ts` est gardé aligné par un test qui **lit le fichier backend** (`frontend/__tests__/lib/booking/openingHours.test.ts`, modèle `scoreFormat.test.ts`).
 
 ## Données de test (déjà seedées)
@@ -99,7 +93,6 @@ npm test             # tests React Testing Library
 
 # Vérifier que ça tourne
 curl http://localhost:3001/health
-curl "http://localhost:3001/api/courts?clubId=club-demo"
 ```
 
 ## Fonctionnalités livrées — un fichier par domaine
@@ -117,23 +110,10 @@ curl "http://localhost:3001/api/courts?clubId=club-demo"
 | Logique métier clé (détail des invariants), perfs rush de minuit | [`logique-metier.md`](docs/fonctionnalites/logique-metier.md) |
 | Bugs connus et résolus | [`bugs-resolus.md`](docs/fonctionnalites/bugs-resolus.md) |
 
-## Parked — specs/plans committés, PAS ENCORE exécutés
-
-Ne pas exécuter sans feu vert explicite d'Emil (règle permanente : après une spec validée, toujours s'arrêter avant `writing-plans`/exécution sauf accord explicite).
-
-- **Contacter le J/A** — déjà marqué ✅ ci-dessus (implémenté, à ne pas confondre avec la table de marque, elle aussi ✅ désormais).
-- **Contrôle d'accès Akiles** (sur `feat/alertes-parties-ouvertes`) — OAuth + code fixe.
-- **Parties hors club / CommunityMatch** (`bc752df`) — palova.fr only, compte obligatoire.
-- **Découvrir v2** — ⚠️ dépassé, en fait déjà implémenté (cf. fusion accueil du 2026-07-24).
-- **Partie membre — messages ciblés** (plan 2, fiche 360 déjà faite et reskinée) — sa Task 8 doit s'adapter au reskin « carte de joueur ».
-- **`/decouvrir` v2 bis** — filtres repliables partout, mémorisés, compteur unique, cartes club 272px — rien codé.
-- **Carte d'agenda « billet »** teintée au club — rien codé.
-
 ## À implémenter (pas encore fait)
 
-- Authentification réelle (JWT login/register) — actuellement `DEMO_TOKEN = 'demo-token'` hardcodé dans courts/[id]/page.tsx
 - Gestion admin du club (créneaux, tarifs) au-delà de l'existant
 - Tournois & events — blocage **automatique** de terrains. ⚠️ Le geste MANUEL existe depuis le 2026-09-03 (section « Terrains » des deux modales d'épreuve) et le planning pose N terrains d'un coup depuis le 2026-09-13 : ce qui reste, c'est l'automatisme — délibérément écarté, un automatisme qui ferme des courts sans qu'on l'ait demandé. (Les tableaux/scores TMC sont livrés, cf. « Tableaux TMC » ; poules et consolante volontairement hors périmètre.)
 - Club-house — cherche-partenaire
 - Caisse — consommation de package lors d'un déplacement de résa
-- i18n / mondialisation — rien codé, cadrage par brainstorming à faire (voir mémoire `i18n-global-strategy`)
+- i18n / mondialisation — rien codé, cadrage par brainstorming à faire

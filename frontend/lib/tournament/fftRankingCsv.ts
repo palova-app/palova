@@ -12,7 +12,7 @@ const unFormula = (s: string) => (/^'[=+\-@]/.test(s) ? s.slice(1) : s);
 const INT = /^\d+$/;
 
 /**
- * Lit le CSV produit par backend/scripts/fftRankingPdfToCsv.ts (repli manuel).
+ * Lit le CSV du classement importé à la main.
  * ⚠️ Mécanique CSV PARTAGÉE avec l'import des adhérents : deux découpeurs n'accepteraient
  * plus les mêmes fichiers.
  */

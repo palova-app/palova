@@ -20,7 +20,7 @@ function recentMonths(now = new Date()): string[] {
 }
 
 const CSV_ERR = {
-  COLUMNS: 'Colonnes manquantes : utilisez le CSV produit par backend/scripts/fftRankingPdfToCsv.ts.',
+  COLUMNS: 'Colonnes manquantes : attendu sexe, rang, nom, prenom, nationalite, ligue, points, evolution, tournois, exporte_le.',
   EMPTY: 'Fichier vide.',
 } as const;
 
@@ -103,7 +103,7 @@ export default function SuperAdminFftRankingPage() {
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h2 style={{ ...text, fontSize: 18, margin: 0 }}>Chargement automatique</h2>
-        <p style={mute}>À l’arrêt : aucune source fiable. Les fichiers utilisés jusqu’au 31 décembre 2026 portaient des rangs faux, ils ne sont plus affichés nulle part.</p>
+        <p style={mute}>Aucune source n’est fournie : importez un CSV ci-dessous.</p>
         <div><Btn onClick={fetchNow} disabled={!!busy}>Aller chercher maintenant</Btn></div>
         {report && (
           <ul style={{ ...text, margin: 0 }}>
@@ -123,7 +123,7 @@ export default function SuperAdminFftRankingPage() {
 
       <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <h2 style={{ ...text, fontSize: 18, margin: 0 }}>Import à la main (repli)</h2>
-        <p style={mute}>CSV produit par <code>backend/scripts/fftRankingPdfToCsv.ts</code>. Réimporter un mois le remplace.</p>
+        <p style={mute}>Colonnes du CSV : sexe, rang, nom, prenom, nationalite, ligue, points, evolution, tournois, exporte_le. Réimporter un mois le remplace.</p>
         <label style={mute}>
           Mois du classement{' '}
           <select aria-label="Mois du classement" value={month} onChange={(e) => setMonth(e.target.value)}

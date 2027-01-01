@@ -1,36 +1,36 @@
 # Audit local des sessions HttpOnly
 
-Suite Chromium séparée des cinq parcours de préproduction. Elle crée un club masqué et trois comptes temporaires, dont un super-admin, puis supprime ses propres données et sa photo privée. Aucun compte existant n'est modifié. PostgreSQL doit être local et SESSION_AUDIT_ALLOWED=1 est obligatoire. Les dépendances backend sont nécessaires (Prisma avec adaptateur PostgreSQL, bcrypt et JWT).
+Suite Chromium séparée des cinq parcours habituels. Elle crée un club masqué et trois comptes temporaires, dont un super-admin, puis supprime ses propres données et sa photo privée. Aucun compte existant n'est modifié. PostgreSQL doit être local et SESSION_AUDIT_ALLOWED=1 est obligatoire. Les dépendances backend sont nécessaires (Prisma avec adaptateur PostgreSQL, bcrypt et JWT).
 
 Préparer les dépendances backend, frontend et e2e, PostgreSQL/Redis locaux et Chromium. Les ports 3002, 3003, 5580 et 8080 doivent être disponibles. Le serveur d'origine étrangère sur 5580 est démarré et arrêté par la suite.
 
-Dans un terminal PowerShell depuis backend/ :
+Dans un terminal depuis backend/ :
 
-```powershell
-$env:PORT='3003'
-$env:FRONTEND_ROOT_DOMAINS='palova.test,palova2.test,localhost'
+```bash
+export PORT=3003
+export FRONTEND_ROOT_DOMAINS='palova.test,palova2.test,localhost'
 node -r ts-node/register src/app.ts
 ```
 
 Dans un deuxième terminal depuis frontend/ :
 
-```powershell
-$env:NEXT_PUBLIC_ROOT_DOMAINS='palova.test,palova2.test,localhost'
-$env:NEXT_PUBLIC_API_URL='http://localhost:3003'
+```bash
+export NEXT_PUBLIC_ROOT_DOMAINS='palova.test,palova2.test,localhost'
+export NEXT_PUBLIC_API_URL='http://localhost:3003'
 node node_modules/next/dist/bin/next dev --port 3002 --webpack
 ```
 
 Dans un troisième terminal depuis la racine :
 
-```powershell
-$env:BACKEND_PORT='3003'
-$env:FRONTEND_PORT='3002'
+```bash
+export BACKEND_PORT=3003
+export FRONTEND_PORT=3002
 docker compose -f deploy/local/docker-compose.caddy.yml up -d
-$env:SESSION_AUDIT_ALLOWED='1'
+export SESSION_AUDIT_ALLOWED=1
 npm --prefix e2e run test:session
 ```
 
-Sur le poste Windows de la recette, le binaire compose disponible est C:/Program Files/Docker/Docker/resources/bin/docker-compose-v1.exe ; il peut remplacer docker compose. Chromium résout lui-même les deux racines et leurs sous-domaines vers 127.0.0.1 : aucune modification du fichier hosts n'est nécessaire.
+Chromium résout lui-même les deux racines et leurs sous-domaines vers 127.0.0.1 : aucune modification du fichier hosts n'est nécessaire.
 
 Arrêter les deux processus avec Ctrl+C puis uniquement cette stack Caddy avec docker compose -f deploy/local/docker-compose.caddy.yml down. Garder PostgreSQL/Redis et les serveurs habituels du projet.
 
@@ -58,13 +58,13 @@ Cette suite ne valide pas TLS/Secure en production, le tunnel carte Stripe ni le
 
 Un proxy de fixture sur 8443 utilise un certificat auto-signé et transmet le schéma HTTPS au backend. Il sert un document statique de test et relaie les API réelles. Le test contrôle les cookies Secure/HttpOnly/SameSite, le partage avec le club et leur absence en HTTP ; il ne teste pas la confiance du certificat de production.
 
-Depuis la racine, avec OpenSSL installé (remplacer le binaire et son fichier de configuration selon le poste) :
+Depuis la racine, avec OpenSSL installé :
 
-```powershell
-New-Item -ItemType Directory -Force e2e/test-results/local-tls | Out-Null
-& 'C:/Program Files/Git/usr/bin/openssl.exe' req -config 'C:/Program Files/Git/usr/ssl/openssl.cnf' -x509 -newkey rsa:2048 -nodes -keyout e2e/test-results/local-tls/key.pem -out e2e/test-results/local-tls/cert.pem -days 1 -subj '/CN=palova.test' -addext 'subjectAltName=DNS:palova.test,DNS:*.palova.test,DNS:palova2.test'
-$env:SESSION_AUDIT_ALLOWED='1'
-$env:SESSION_AUDIT_HTTPS='1'
+```bash
+mkdir -p e2e/test-results/local-tls
+openssl req -x509 -newkey rsa:2048 -nodes -keyout e2e/test-results/local-tls/key.pem -out e2e/test-results/local-tls/cert.pem -days 1 -subj '/CN=palova.test' -addext 'subjectAltName=DNS:palova.test,DNS:*.palova.test,DNS:palova2.test'
+export SESSION_AUDIT_ALLOWED=1
+export SESSION_AUDIT_HTTPS=1
 npm --prefix e2e run test:session -- --grep HTTPS
 ```
 

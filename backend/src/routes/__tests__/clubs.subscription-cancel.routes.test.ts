@@ -60,7 +60,7 @@ it('un engagement en cours refuse l’arrêt anticipé, avec un code explicable'
   // Le joueur ne peut pas franchir son engagement de sa propre initiative (canForce: false).
   // Le 409 doit être LISIBLE : sans mappage, ce refus légitime sortirait en 500 opaque.
   prismaMock.subscription.findUnique.mockResolvedValue({
-    ...SUB, commitmentEndsAt: new Date('2027-06-01T00:00:00Z'),
+    ...SUB, commitmentEndsAt: new Date('2099-06-01T00:00:00Z'),
   } as never);
 
   const res = await request(app).post(url).set('Authorization', bearer())
@@ -76,7 +76,7 @@ it('la sortie libre lève l’engagement sans intervention du club', async () =>
   // commercial — donc pas de cancelIsEarly.
   prismaMock.subscription.findUnique.mockResolvedValue({
     ...SUB,
-    commitmentEndsAt: new Date('2027-06-01T00:00:00Z'),
+    commitmentEndsAt: new Date('2099-06-01T00:00:00Z'),
     freeExitSince: new Date('2026-06-01T00:00:00Z'),
   } as never);
 

@@ -1,163 +1,51 @@
-# Palova / Palova — Stack technique complet
+# Les choix techniques de Palova
 
-Application de réservation de terrains de padel : **zéro double-réservation** + **temps réel**.
-Architecture découplée : un frontend Next.js et une API Express, plus PostgreSQL et Redis.
+Un site (Next.js) parle à une API (Express), qui s'appuie sur PostgreSQL et Redis. Pour une explication
+sans vocabulaire technique : [Comprendre Palova sans être développeur](comprendre-la-stack.md).
 
 ```
-┌──────────────────┐      HTTPS / SSE      ┌──────────────────┐
-│   Frontend        │ ───────────────────▶ │   Backend API     │
-│   Next.js 16      │                       │   Express 5       │
-│   React 19        │ ◀─────────────────── │   TypeScript      │
-│   (port 3000)     │     JSON / events     │   (port 3001)     │
-└──────────────────┘                       └────────┬─────────┘
-                                                     │
-                                  ┌──────────────────┼──────────────────┐
-                                  ▼                                      ▼
-                         ┌────────────────┐                    ┌────────────────┐
-                         │  PostgreSQL 16  │                    │   Redis 7       │
-                         │  (port 5432)    │                    │   (port 6379)   │
-                         │  données métier │                    │  verrous 10 min │
-                         └────────────────┘                    └────────────────┘
+navigateur ──▶ Caddy (HTTPS) ──▶ site Next.js (3000)
+                     └─────────▶ API Express (3001) ──▶ PostgreSQL (données)
+                                                   └──▶ Redis (verrous, caches)
 ```
 
----
+Les versions exactes sont dans `backend/package.json` et `frontend/package.json`.
 
-## 1. Backend — API REST (`backend/`)
+## L'API (`backend/`)
 
-Serveur Node.js / Express en TypeScript. Port **3001**.
+| Besoin | Choix | Pourquoi |
+|---|---|---|
+| Serveur | Node.js 22.12+, Express 5, TypeScript | même langage que le site |
+| Base | PostgreSQL 16, Prisma 7 | transactions strictes ; l'adaptateur `PrismaPg` est obligatoire en Prisma 7 |
+| Verrous, caches | Redis 7 (ioredis) | bloque un créneau pendant le paiement, relie plusieurs serveurs entre eux |
+| Temps réel | Server-Sent Events | suffit pour prévenir les pages ouvertes, plus simple que des WebSockets |
+| Tâches planifiées | node-cron, avec un verrou Redis | une seule exécution même avec plusieurs serveurs |
+| Paiement | Stripe Connect | l'argent va directement au club |
+| Mails | n'importe quel service SMTP (nodemailer) | pas de dépendance à un fournisseur |
+| Images | sharp | redimensionne et retire les données cachées des photos |
 
-| Domaine | Technologie | Version | Rôle |
-|---------|-------------|---------|------|
-| Runtime | Node.js | 20+ | Exécution |
-| Langage | TypeScript | ^6.0 | Typage statique |
-| Framework HTTP | Express | ^5.2 | Routing, middlewares |
-| ORM | Prisma | ^7.8 | Schéma, requêtes, migrations |
-| Driver adapter | @prisma/adapter-pg | ^7.8 | **Obligatoire en Prisma 7** (PrismaPg) |
-| Driver PostgreSQL | pg | ^8.21 | Connexion bas niveau |
-| Cache / verrous | ioredis | ^5.11 | Verrou de réservation (SET NX EX) |
-| Auth | jsonwebtoken | ^9.0 | Tokens JWT (7 j) |
-| Hash mots de passe | bcrypt | ^6.0 | Stockage sécurisé |
-| Tâches planifiées | node-cron | ^4.2 | Nettoyage des holds expirés (1×/min) |
-| CORS | cors | ^2.8 | Autorisation du frontend |
-| Config | dotenv | ^17.4 | Variables d'environnement |
+Le détail : [README de l'API](../backend/README.md).
 
-**Tests** : Jest 30 + ts-jest + supertest (Prisma & Redis mockés).
-**Dev** : nodemon + ts-node.
+## Le site (`frontend/`)
 
-### Modèle de données (PostgreSQL via Prisma)
-`Club` ─< `Court` ─< `Reservation` >─ `User`. Colonnes temporelles en `TIMESTAMPTZ`.
-Enums : `Role` (CLIENT / CLUB_ADMIN), `ReservationStatus` (PENDING / CONFIRMED / CANCELLED).
+| Besoin | Choix | Pourquoi |
+|---|---|---|
+| Pages | Next.js 16 (App Router), React 19 | pages rapides et lisibles par les moteurs de recherche |
+| Styles | Tailwind CSS 4, plus un thème maison (`lib/theme/`) | mode jour et nuit, couleurs propres à chaque club |
+| Application installable | `public/sw.js`, écrit à la main | `next-pwa` ne marche pas avec le moteur de construction de Next 16 |
+| Éditeur de texte | Tiptap | mails et annonces des clubs |
 
-### Logique critique
-- **Anti double-réservation à 2 niveaux** : verrou Redis `SET NX` (10 min) au *hold*, puis transaction PostgreSQL **Serializable + SELECT FOR UPDATE** à la confirmation.
-- **Temps réel** : Server-Sent Events (SSE) — `slot_held` / `slot_confirmed` / `slot_released`.
-- **Job cron** in-process : annule les `PENDING` expirés chaque minute.
+À savoir avec Next.js 16 : `params` est une promesse dans les pages serveur, et `middleware.ts` s'appelle `proxy.ts`.
 
----
+## Tests
 
-## 2. Frontend — Application web (`frontend/`)
+Jest des deux côtés, avec base et Redis simulés ; une série sur une vraie base pour les réservations
+simultanées ; cinq parcours Playwright dans un vrai navigateur ([`e2e/`](../e2e/README.md)).
 
-App Next.js (App Router) en TypeScript. Port **3000**.
+## Où l'héberger
 
-| Domaine | Technologie | Version | Rôle |
-|---------|-------------|---------|------|
-| Framework | Next.js | 16.2.6 | App Router, RSC, Turbopack |
-| UI | React | 19.2.4 | Composants |
-| Langage | TypeScript | ^5 | Typage |
-| Styles | Tailwind CSS | ^4 | Utilitaires (+ inline styles thémés) |
-| PostCSS | @tailwindcss/postcss | ^4 | Build CSS |
-| Polices | next/font (Google) | — | Cormorant Garamond, Hanken Grotesk, JetBrains Mono |
-| PWA | next-pwa | ^5.6 | **Installé mais désactivé** (incompatible Turbopack) |
-| Temps réel | EventSource (SSE natif) | — | Flux de disponibilités |
+Une seule petite machine suffit : c'est ce que fait le [guide d'installation](INSTALLER.md), avec cinq
+conteneurs (Caddy, site, API, PostgreSQL, Redis).
 
-**Tests** : Jest 30 + React Testing Library.
-**Lint** : ESLint 9 + eslint-config-next.
-
-### Design system « Palova » (`frontend/lib`, `frontend/components/ui`)
-- **2 thèmes** : `floodlit` (sombre, défaut) et `daylight` (clair), bascule persistée (localStorage).
-- Accent lime `#d6ff3f`. Système porté depuis la maquette `frontend/design/` (prototype React autonome, hors build).
-- `lib/theme.ts`, `lib/ThemeProvider.tsx`, `components/ui/{Icon,atoms,Screen}.tsx`.
-
-### Notes Next.js 16 (breaking changes)
-- **Turbopack** = bundler par défaut.
-- `params` des pages serveur = `Promise` → `await params`.
-- `middleware.ts` renommé `proxy.ts`.
-- `next lint` supprimé → ESLint direct.
-
----
-
-## 3. Infrastructure locale
-
-| Service | Image | Port | Données |
-|---------|-------|------|---------|
-| PostgreSQL | `postgres:16` | 5432 | palova / palovauser / palovapass |
-| Redis | `redis:7` | 6379 | verrous éphémères |
-
-Orchestration : `docker-compose.yml`.
-> ⚠ Docker Desktop 20.10.23 n'a pas le plugin `compose` → utiliser `docker-compose-v1.exe`.
-
----
-
-## 4. Variables d'environnement
-
-**Backend** (`backend/.env`)
-| Variable | Rôle |
-|----------|------|
-| `DATABASE_URL` | Connexion PostgreSQL |
-| `REDIS_HOST` / `REDIS_PORT` | Connexion Redis |
-| `JWT_SECRET` | Signature des tokens (**obligatoire**) |
-| `PORT` | Port API (défaut 3001) |
-| `FRONTEND_URL` | Origine autorisée CORS |
-| `NODE_ENV` | `development` / `production` |
-
-**Frontend** (`frontend/.env.local`)
-| Variable | Rôle |
-|----------|------|
-| `NEXT_PUBLIC_API_URL` | URL publique de l'API backend |
-
----
-
-## 5. Contrôle de version
-- Git, branche `main`, remote GitHub : `https://github.com/votre-compte/padelslot`
-- `.env` et secrets ignorés (`.gitignore`).
-
----
-
-## 6. Hébergement — recommandations
-
-### Contraintes à respecter (elles orientent le choix)
-1. **SSE (temps réel)** = connexions HTTP longue durée → il faut un **serveur Node persistant**, pas du serverless pur (les fonctions serverless coupent les connexions / bufferisent). ❌ API backend sur Vercel/Lambda.
-2. **Redis** indispensable (verrous de réservation) → Redis managé requis.
-3. **Cron in-process** (`node-cron`) → le backend ne doit **pas** scale-to-zero, sinon le nettoyage ne tourne pas. (Alternative : déporter le cron sur un scheduler de la plateforme.)
-4. **PostgreSQL** managé → n'importe lequel (Prisma 7 + adapter-pg compatible).
-
-### Option recommandée — Split « best-of-breed »
-| Composant | Plateforme | Pourquoi |
-|-----------|-----------|----------|
-| Frontend Next.js | **Vercel** | Hébergeur de référence pour Next.js (build, CDN, preview). Le frontend n'a pas de SSE serveur, donc serverless OK. |
-| Backend Express + cron | **Railway** ou **Render** (Web Service persistant) | Serveur Node always-on : SSE + cron OK. |
-| PostgreSQL | **Neon** ou la base managée de Railway/Render | Postgres managé, branches, backups. |
-| Redis | **Upstash** ou le Redis de Railway/Render | Redis managé (ioredis compatible, TLS). |
-
-### Option la plus simple — Tout chez un seul PaaS
-- **Railway** : un seul projet = frontend + backend + PostgreSQL + Redis. Excellente DX, services persistants (SSE + cron OK), variables partagées. **Le plus rapide pour démarrer.**
-- **Render** : équivalent (Web Services + Managed Postgres + Key Value/Redis + Background Workers). Bon plan gratuit pour tester.
-
-### Option « conteneurs / contrôle » (tu as déjà un Docker)
-- **Fly.io** : déploie tes conteneurs près des utilisateurs, Postgres + Redis dispo. Plus de contrôle, un peu plus d'ops.
-- **VPS** (Hetzner, DigitalOcean, Scaleway) : `docker-compose up` sur une machine. Le moins cher à l'échelle, mais tu gères tout (TLS, reverse-proxy, mises à jour, sauvegardes).
-
-### Recommandation finale
-- **Pour aller vite / projet en cours** : **Railway** pour les 4 composants (ou Render). Zéro friction.
-- **Pour la prod sérieuse** : **Vercel (front) + Railway/Render (back + Postgres + Redis)**, ou **Fly.io** si tu veux maîtriser les conteneurs.
-
-### Checklist avant de déployer
-- [ ] Générer un vrai `JWT_SECRET` (long, aléatoire) en prod.
-- [ ] `FRONTEND_URL` = domaine du frontend déployé (CORS).
-- [ ] `NEXT_PUBLIC_API_URL` = URL publique de l'API.
-- [ ] Lancer les migrations Prisma au déploiement (`prisma migrate deploy`).
-- [ ] Build backend : `npm run build` puis `npm start` (pas `ts-node` en prod).
-- [ ] Redis en TLS si Upstash (adapter l'URL/options ioredis).
-- [ ] Vérifier que le service backend **ne scale pas à zéro** (pour le cron) — sinon déporter le nettoyage.
-- [ ] Remplacer le `UTC_OFFSET=2` codé en dur par `club.timezone` avant d'ouvrir à d'autres fuseaux.
-```
+Pour tout autre hébergement, l'API a besoin d'un serveur **allumé en permanence** : les connexions en
+temps réel et les tâches planifiées ne survivent pas à un hébergement qui s'endort entre deux visites.

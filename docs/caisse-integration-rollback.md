@@ -31,14 +31,14 @@ Pour la revue locale habituelle sur la base fictive `palova`, le lanceur
 `demo` et `padel-arena-paris`, et neutralise les envois externes et Stripe.
 Depuis `backend`, préparer une fois le schéma, puis enregistrer la migration :
 
-```powershell
+```bash
 node -r ts-node/register/transpile-only scripts/serveCashReviewLocal.cjs --prepare
 npx prisma migrate resolve --applied 20261018160000_cash_session_history
 ```
 
 Après arrêt du backend local déjà présent sur le port 3001, démarrer :
 
-```powershell
+```bash
 node -r ts-node/register/transpile-only scripts/serveCashReviewLocal.cjs
 ```
 
@@ -50,13 +50,11 @@ toute base autre que `palova` sur `localhost` ou `127.0.0.1`.
 Pour les autres environnements, la configuration normale est la suivante.
 
 Dans l'environnement du processus backend, `PALOVA_CASH_UI` contient un objet JSON
-indexé par **identifiant interne de club**, pas par slug. Exemple PowerShell,
-à adapter à un club de test :
+indexé par **identifiant interne de club**, pas par slug. Exemple
+à adapter à un club de test, depuis `backend/` :
 
-```powershell
-$env:PALOVA_CASH_UI = '{"club-test-id":{"common":true,"sales":true,"day":true}}'
-Set-Location C:\ProjetsIA\05_PERSO\RESERVE\palova\backend
-npm run dev
+```bash
+PALOVA_CASH_UI='{"club-test-id":{"common":true,"sales":true,"day":true}}' npm run dev
 ```
 
 La même valeur peut être enregistrée dans le `.env` local du backend, non versionné :

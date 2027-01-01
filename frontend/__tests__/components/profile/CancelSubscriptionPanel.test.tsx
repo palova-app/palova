@@ -30,15 +30,15 @@ it('arrête en trois interactions : ouvrir, choisir, confirmer', async () => {
 it('explique l’engagement sans jamais cacher la sortie', () => {
   // Le bouton n'est pas masqué sous engagement : on explique la borne, on ne dissimule pas
   // la possibilité d'arrêter (art. L215-1-1 — la résiliation en ligne doit rester simple).
-  wrap({ ...SUB, commitmentEndsAt: '2027-01-01T00:00:00.000Z', cancelFloor: '2027-01-01T00:00:00.000Z' });
+  wrap({ ...SUB, commitmentEndsAt: '2099-01-01T00:00:00.000Z', cancelFloor: '2099-01-01T00:00:00.000Z' });
   fireEvent.click(screen.getByRole('button', { name: /Arrêter mon abonnement/i }));
-  expect(screen.getByText(/engagé jusqu’au 1 janvier 2027/i)).toBeInTheDocument();
+  expect(screen.getByText(/engagé jusqu’au 1 janvier 2099/i)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Confirmer l’arrêt/i })).toBeEnabled();
 });
 
 it('la sortie libre annonce un arrêt sans frais', () => {
   wrap({
-    ...SUB, commitmentEndsAt: '2027-01-01T00:00:00.000Z',
+    ...SUB, commitmentEndsAt: '2099-01-01T00:00:00.000Z',
     freeExitSince: '2026-06-01T00:00:00.000Z', cancelFloor: '2026-07-01T00:00:00.000Z',
   });
   fireEvent.click(screen.getByRole('button', { name: /Arrêter mon abonnement/i }));

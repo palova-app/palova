@@ -337,7 +337,7 @@ frontend/
     <h3>Sur le poste (développement)</h3>
     <p>Docker fait tourner <strong>Postgres et Redis</strong>, rien d'autre. Les deux programmes, eux,
       tournent directement, chacun dans son terminal :</p>
-<pre><code>docker-compose-v1.exe up -d       <span class="cm"># la base + Redis</span>
+<pre><code>docker compose up -d       <span class="cm"># la base + Redis</span>
 cd backend  &amp;&amp; npm run dev        <span class="cm"># la cuisine  → localhost:3001</span>
 cd frontend &amp;&amp; npm run dev        <span class="cm"># la salle    → localhost:3000</span></code></pre>
     <p>Chaque fichier sauvegardé se recharge tout seul, en une seconde.</p>
@@ -353,21 +353,19 @@ cd frontend &amp;&amp; npm run dev        <span class="cm"># la salle    → loc
 
   <section>
     <h2><span class="num">7</span>Comment une modification arrive en ligne</h2>
-    <p>Quatre barrières, dans cet ordre. Aucune n'est facultative.</p>
+    <p>Trois barrières, dans cet ordre. Aucune n'est facultative.</p>
     <ol class="steps">
-      <li><strong>Les tests, sur le poste.</strong> 276 fichiers de tests backend, 461 côté frontend. Ils
+      <li><strong>Les tests, sur le poste.</strong> Près de mille fichiers de tests, côté serveur et côté site. Ils
         rejouent les règles : « un créneau chevauchant doit être refusé », « un score forgé ne doit jamais
         produire un niveau invalide ».</li>
       <li><strong>La CI</strong>, à chaque <code>push</code> sur GitHub. Trois vérifications en parallèle : le
         backend (compilation + tests), le frontend (compilation + tests), et les <strong>migrations rejouées
         sur une base vierge</strong> — pour prouver qu'un serveur neuf peut se construire à partir de zéro.</li>
-      <li><strong>La préproduction.</strong> <code>preprod.palova.fr</code> se redéploie <strong>toute seule</strong>
-        dès que la CI est verte. C'est une copie complète de Palova, où l'on essaie pour de vrai, avec de vrais clics.</li>
-      <li><strong>La production</strong>, et seulement là : <code>deploy/deploy.sh</code>, lancé à la main.</li>
+      <li><strong>La production</strong>, et seulement là : <code>deploy/deploy.sh</code>, lancé à la main, puis un tour sur le vrai site.</li>
     </ol>
     <div class="todo">
       <b>Le raccourci qui coûte cher</b>
-      <p style="margin:0">Sauter l'étape 3. Un test vérifie qu'une règle est juste ; il ne vérifie jamais
+      <p style="margin:0">Sauter ce dernier tour. Un test vérifie qu'une règle est juste ; il ne vérifie jamais
         qu'un écran est <strong>utilisable</strong>.</p>
     </div>
   </section>
@@ -392,7 +390,7 @@ cd frontend &amp;&amp; npm run dev        <span class="cm"># la salle    → loc
     <p class="big">Le silence</p>
     <p>La panne la plus dangereuse ici n'est pas l'écran d'erreur, c'est l'alerte qui ne part pas, l'email
       jamais envoyé, le compteur qui compte à côté. Personne ne s'en plaint — donc personne ne le découvre.
-      D'où les tests, la préprod, et la supervision qui prévient avant les clubs.</p>
+      D'où les tests, et la supervision qui prévient avant les clubs.</p>
   </section>
 
   <section>
@@ -447,7 +445,7 @@ cd frontend &amp;&amp; npm run dev        <span class="cm"># la salle    → loc
       <p>Une salle (Next.js) montre les écrans, une cuisine (Node) prend toutes les décisions, deux mémoires
         les servent — Postgres pour ce qui doit durer, Redis pour ce qui doit aller vite.</p>
       <p>Un portier (Caddy) tient l'entrée, cinq boîtes Docker tiennent sur une machine en Allemagne, et rien
-        ne part en ligne sans avoir passé les tests puis la préproduction.</p>
+        ne part en ligne sans avoir passé les tests.</p>
       <p>Tout le reste n'est que du détail — mais beaucoup de détails.</p>
     </blockquote>
   </section>
