@@ -12,6 +12,17 @@ export const FFT_ROWS_PER_CALL = 500;
 export const FFT_RETENTION_MONTHS = 12;
 export const FFT_LATE_AFTER_DAYS = 7;
 
+/**
+ * Les seuls classements LUS. ⚠️ Tout ce qui a été chargé avant le 2026-12-31, à la main compris,
+ * vient de fichiers aux rangs faux : on ne l'affiche plus, et aucun tournoi ne s'en sert. Les lignes
+ * restent en base, rien n'est effacé. TOUTE lecture d'un import passe par ce filtre.
+ */
+export const READABLE_IMPORT = {
+  completedAt: { not: null },
+  importedAt: { gte: new Date('2026-12-31T00:00:00Z') },
+  NOT: { sourceLabel: { contains: 'padelmagazine.fr' } },
+};
+
 export type FftRankingMeta = { month: string; publishedAt: string; publishedOfficial: boolean; exportedAt: string | null };
 export type FftBadge = Pick<FftEntryView, 'rank' | 'league' | 'tournaments' | 'evolution'> & FftRankingMeta;
 /** Le rang d'un joueur vu depuis un tournoi. `confirmed` = fiche confirmée, ou trouvée sans doute possible (`AUTO`) ; sinon, simple proposition. */
@@ -97,11 +108,11 @@ export class FftRankingService {
 
   // ── Lecture ─────────────────────────────────────────────────────────────────────────
   latestCompleted(sex: Sex) {
-    return prisma.fftRankingImport.findFirst({ where: { sex, completedAt: { not: null } }, orderBy: { month: 'desc' } });
+    return prisma.fftRankingImport.findFirst({ where: { sex, ...READABLE_IMPORT }, orderBy: { month: 'desc' } });
   }
 
   completedFor(month: string, sex: Sex) {
-    return prisma.fftRankingImport.findFirst({ where: { month, sex, completedAt: { not: null } } });
+    return prisma.fftRankingImport.findFirst({ where: { month, sex, ...READABLE_IMPORT } });
   }
 
   private meta(imp: { month: string; publishedAt: Date; publishedOfficial: boolean; fftExportedAt: Date | null }): FftRankingMeta {

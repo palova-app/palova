@@ -9,10 +9,13 @@ import { rankingRejection } from './importGuards';
 export const FFT_ALERT_AFTER_DAYS = 7;
 export const FFT_MAX_PDF_BYTES = 50 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 60_000;
-/** ⚠️ Source tierce (Padel Magazine) : réglable sans déployer. Elle tombera avec un accès FFT officiel. */
-const DEFAULT_SOURCE = 'https://padelmagazine.fr/wp-content/uploads';
-/** La page qui LISTE les fichiers. Elle fait foi : le nom et le dossier des fichiers varient. */
-const DEFAULT_PAGE = 'https://padelmagazine.fr/classement-padel/';
+/**
+ * ⚠️ AUCUNE source par défaut depuis le 2026-12-31 : les fichiers utilisés jusque-là portaient des
+ * rangs FAUX (14 490e au lieu de 8 013e, écart sur les 7 joueurs comparés à Ten'Up). Avant d'en
+ * brancher une autre (`FFT_RANKING_SOURCE_PAGE` ou `FFT_RANKING_SOURCE_URL`), comparer des RANGS à
+ * Ten'Up, pas seulement le nombre de joueurs.
+ */
+export const hasFftSource = (): boolean => !!(process.env.FFT_RANKING_SOURCE_PAGE || process.env.FFT_RANKING_SOURCE_URL);
 const SEXES: Sex[] = ['MALE', 'FEMALE'];
 
 export type RankingLink = { month: string; sex: Sex; url: string };
@@ -34,7 +37,8 @@ export function rankingLinks(html: string, pageUrl: string): RankingLink[] {
 }
 
 /** `null` = page illisible ou vide : on retombe alors sur les adresses devinées. */
-export async function readRankingPage(page = process.env.FFT_RANKING_SOURCE_PAGE || DEFAULT_PAGE): Promise<RankingLink[] | null> {
+export async function readRankingPage(page = process.env.FFT_RANKING_SOURCE_PAGE): Promise<RankingLink[] | null> {
+  if (!page) return null;
   try {
     const res = await fetch(page, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
     if (!res.ok) return null;
@@ -46,7 +50,8 @@ export async function readRankingPage(page = process.env.FFT_RANKING_SOURCE_PAGE
 }
 
 /** Repli quand la page ne répond pas. Le dossier est celui du mois de MISE EN LIGNE, qui peut suivre le mois du classement. */
-export function sourceUrls(month: string, sex: Sex, base = process.env.FFT_RANKING_SOURCE_URL || DEFAULT_SOURCE): string[] {
+export function sourceUrls(month: string, sex: Sex, base = process.env.FFT_RANKING_SOURCE_URL): string[] {
+  if (!base) return [];
   const file = `classement_padel_${month}_${sex === 'MALE' ? 'H' : 'F'}.pdf`;
   return [month, nextMonth(month)].map((folder) => `${base.replace(/\/$/, '')}/${folder.replace('-', '/')}/${file}`);
 }
@@ -87,6 +92,7 @@ export class FftAutoFetch {
     private download: (url: string) => Promise<Download> = downloadPdf,
     private mail: typeof sendMail = sendMail,
     private listLinks: () => Promise<RankingLink[] | null> = readRankingPage,
+    private hasSource: () => boolean = hasFftSource,
   ) {}
 
   async run(now = new Date(), opts: { force?: boolean } = {}): Promise<FetchReport> {
@@ -96,6 +102,8 @@ export class FftAutoFetch {
     const month = published ? current : monthsBefore(current, 1);
     const pub = publicationFor(month);
     const age = daysSince(pub.date, now);
+    // Rien à chercher, et personne à alerter chaque mois : l'écran super-admin dit qu'il manque une source.
+    if (!this.hasSource()) return { month, results: SEXES.map((sex) => ({ sex, ok: false, reason: 'NO_SOURCE' })) };
 
     const results: FetchReport['results'] = [];
     let links: RankingLink[] | null | undefined; // lue une seule fois, et seulement s'il manque un mois

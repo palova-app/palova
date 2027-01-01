@@ -1,4 +1,5 @@
 import type { Config } from 'jest';
+import { esmTransform } from './jest.esm';
 
 /**
  * Tests sur une VRAIE base Postgres (`npm run test:integration`), à part de la suite unitaire.
@@ -14,6 +15,7 @@ import type { Config } from 'jest';
  */
 const config: Config = {
   preset: 'ts-jest',
+  ...esmTransform,
   testEnvironment: 'node',
   rootDir: 'src',
   testMatch: ['**/__integration__/**/*.int.test.ts'],

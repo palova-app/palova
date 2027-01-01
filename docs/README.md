@@ -47,9 +47,8 @@ Commencez par [CONTRIBUTING](../CONTRIBUTING.md) et [CLAUDE.md](../CLAUDE.md) (c
 - [Calcul des indicateurs du club](espace-club-indicateurs.md)
 
 ## Comment tourne palova.fr
-Ces pages décrivent **notre** serveur. Elles peuvent donner des idées ; pour installer le vôtre,
-suivez plutôt le [guide d'installation](INSTALLER.md).
-- [Déploiement](DEPLOY.md), [sauvegardes](sauvegardes.md), [surveillance](supervision.md)
+[Le déploiement de **notre** serveur](DEPLOY.md). Pour installer le vôtre, suivez plutôt le
+[guide d'installation](INSTALLER.md).
 
 ---
 Une « note interne » citée dans un document ou un commentaire est une note de conception non publiée.

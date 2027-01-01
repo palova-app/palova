@@ -5,7 +5,7 @@
 # Ce que ça surveille : disque, mémoire, charge, processeur, et les 5 conteneurs.
 # Ce que ça ne surveille PAS : que le site réponde depuis l'extérieur — c'est le rôle
 # d'UptimeRobot ; et que la sauvegarde tourne — c'est celui de backup-watchdog.sh.
-# Vue d'ensemble : docs/supervision.md
+# Vue d'ensemble : note interne « supervision »
 #
 # Prérequis : apt-get install -y monit
 # Usage     : bash deploy/setup-monit.sh [adresse@destinataire]

@@ -1,7 +1,9 @@
 import type { Config } from 'jest';
+import { esmTransform } from './jest.esm';
 
 const config: Config = {
   preset: 'ts-jest',
+  ...esmTransform,
   testEnvironment: 'node',
   rootDir: 'src',
   // Pose FONTCONFIG_PATH avant la création des workers : c'est le seul moment où fontconfig

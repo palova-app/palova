@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Test de restauration d'une sauvegarde Palova — « une sauvegarde non testée n'est pas
-# une sauvegarde » (docs/sauvegardes.md §6). À lancer depuis le POSTE (git bash), pas sur la VM :
+# une sauvegarde » (note interne « sauvegardes » §6). À lancer depuis le POSTE (git bash), pas sur la VM :
 # le but est justement de prouver qu'un dump se restaure ailleurs que là où il est né.
 #
 # Ce que le script vérifie, dans cet ordre — chaque étape est plus exigeante que la précédente :
@@ -166,7 +166,7 @@ if diff -u "$WORK/fp_prod.txt" "$WORK/fp_restore.txt" > "$WORK/diff.txt"; then
   echo "[4/4] Contenu IDENTIQUE à la prod (lignes + md5, table par table)"
   echo
   echo "OK — restauration prouvée sur $TABLES tables / $ROWS lignes."
-  echo "Penser à dater ce test en bas de docs/sauvegardes.md."
+  echo "Penser à dater ce test en bas de note interne « sauvegardes »."
 else
   echo "[4/4] ECART detecte entre la prod et le restauré :" >&2
   head -40 "$WORK/diff.txt" >&2

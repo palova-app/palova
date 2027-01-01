@@ -10,6 +10,19 @@ const imp = (over: object = {}) => ({
 }) as any;
 const row = { rank: 1, lastName: 'MARTIN', firstName: 'Paul', rawName: 'MARTIN Paul', nationality: 'FRA', league: 'OCCITANIE', points: 10, evolution: '=', tournaments: 2 };
 
+describe('lecture', () => {
+  it('ne lit jamais les anciens fichiers aux rangs faux', async () => {
+    prismaMock.fftRankingImport.findFirst.mockResolvedValue(null);
+    await svc.latestCompleted('MALE');
+    await svc.completedFor('2026-11', 'MALE');
+    for (const [arg] of prismaMock.fftRankingImport.findFirst.mock.calls) {
+      expect(arg!.where).toMatchObject({
+        completedAt: { not: null }, importedAt: { gte: new Date('2026-12-31T00:00:00Z') }, NOT: { sourceLabel: { contains: 'padelmagazine.fr' } },
+      });
+    }
+  });
+});
+
 describe('import', () => {
   it("remplace le mois × sexe et date la publication d'après le calendrier", async () => {
     prismaMock.fftRankingImport.create.mockResolvedValue(imp({ completedAt: null }));

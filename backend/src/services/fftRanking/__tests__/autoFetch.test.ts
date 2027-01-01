@@ -1,4 +1,4 @@
-import { FftAutoFetch as RealFetch, rankingLinks, sourceUrls, type RankingLink } from '../autoFetch';
+import { FftAutoFetch as RealFetch, rankingLinks, readRankingPage, sourceUrls, type RankingLink } from '../autoFetch';
 import type { ParsedFftRanking } from '../pdfRanking';
 
 jest.mock('../pdfRanking', () => ({ parseFftRankingPdf: jest.fn() }));
@@ -22,7 +22,7 @@ function makeSvc(over: Record<string, jest.Mock> = {}) {
 /** Page illisible par défaut : les cas ci-dessous éprouvent le repli sur les adresses devinées. */
 const list = jest.fn<Promise<RankingLink[] | null>, []>();
 class FftAutoFetch extends RealFetch {
-  constructor(svc: any, dl: any, m: any) { super(svc, dl, m, list); }
+  constructor(svc: any, dl: any, m: any) { super(svc, dl, m, list, () => true); }
 }
 const ok = jest.fn();
 const mail = jest.fn();
@@ -58,7 +58,21 @@ describe('rankingLinks', () => {
   });
 });
 
+describe('sans source réglée', () => {
+  it('ne cherche rien, n’invente aucune adresse et n’écrit à personne', async () => {
+    const svc = makeSvc();
+    const r = await new RealFetch(svc as any, ok, mail, list).run(OCT_14);
+    expect(r.results.map((x) => x.reason)).toEqual(['NO_SOURCE', 'NO_SOURCE']);
+    expect(ok).not.toHaveBeenCalled();
+    expect(mail).not.toHaveBeenCalled();
+    expect(sourceUrls('2026-12', 'MALE')).toEqual([]);
+    expect(await readRankingPage()).toBeNull();
+  });
+});
+
 describe('FftAutoFetch.run', () => {
+  beforeAll(() => { process.env.FFT_RANKING_SOURCE_URL = 'https://source.test/up'; });
+  afterAll(() => { delete process.env.FFT_RANKING_SOURCE_URL; });
   it('avant la date de publication, ne réclame que le mois précédent', async () => {
     const svc = makeSvc({ completedFor: jest.fn().mockResolvedValue({ id: 'x' }) });
     const r = await new FftAutoFetch(svc as any, ok, mail).run(new Date('2026-10-05T08:00:00Z'));

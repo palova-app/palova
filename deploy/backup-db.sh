@@ -18,7 +18,7 @@
 #   chmod +x deploy/backup-db.sh
 #   crontab -e   →   0 3 * * *  /root/palova/deploy/backup-db.sh >> /var/log/palova-backup.log 2>&1
 #
-# Voir docs/sauvegardes.md §3 pour le dispositif complet (hors-site, supervision, restore).
+# Voir note interne « sauvegardes » §3 pour le dispositif complet (hors-site, supervision, restore).
 set -Eeuo pipefail
 
 # Répertoire du repo : dérivé de la position du script (robuste au chemin de clone).
@@ -103,7 +103,7 @@ find "$BACKUP_DIR" -name 'palova-*.age'             -mtime +"$RETENTION_DAYS" -d
 # ---------------------------------------------------------------------------
 # 4. Chiffrement optionnel (age) — actif seulement si AGE_RECIPIENT est défini.
 #    Produit des copies .age transitoires ; la clé PRIVÉE vit au coffre, jamais
-#    sur la VM (voir docs/sauvegardes.md §3 niveau 3 et §5).
+#    sur la VM (voir note interne « sauvegardes » §3 niveau 3 et §5).
 # ---------------------------------------------------------------------------
 SHIP_FILES=("$DB_FILE")
 if [ -f "$UP_FILE" ]; then SHIP_FILES+=("$UP_FILE"); fi

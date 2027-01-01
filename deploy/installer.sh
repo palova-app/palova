@@ -194,7 +194,7 @@ else
     echo "SITE_USER="
     echo "SITE_PASS="
     echo
-    echo "# Copie des sauvegardes ailleurs que sur ce serveur : voir docs/sauvegardes.md"
+    echo "# Copie des sauvegardes ailleurs que sur ce serveur : voir docs/INSTALLER.md, partie 7"
     echo "OFFSITE_SCP_DEST="
     echo "OFFSITE_SCP_PORT=23"
     echo "OFFSITE_RCLONE_REMOTE="
