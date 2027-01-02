@@ -6,14 +6,34 @@ jest.mock('../../services/fftRanking/fftRanking.service', () => ({
   FftRankingService: jest.fn().mockImplementation(() => ({ stateFor, confirm, reject })),
 }));
 jest.mock('../../middleware/auth', () => ({
-  authMiddleware: (req: any, _res: any, next: any) => { req.user = { id: 'p1' }; next(); },
+  authMiddleware: (req: any, _res: any, next: any) => {
+    req.user = { id: 'p1' };
+    if (req.headers['x-demo']) req.demoView = { clubId: 'demo' };
+    next();
+  },
 }));
+const listFftRanking = jest.fn();
+jest.mock('../../services/fftRanking/rankingList', () => ({ listFftRanking: (q: unknown) => listFftRanking(q) }));
 
 import fftRankingRouter from '../fftRanking';
 
 const app = () => { const a = express(); a.use(express.json()); a.use('/api/fft-ranking', fftRankingRouter); return a; };
 
 beforeEach(() => jest.clearAllMocks());
+
+describe('/api/fft-ranking/list', () => {
+  it('passe les filtres au service', async () => {
+    listFftRanking.mockResolvedValue({ rows: [] });
+    const res = await request(app()).get('/api/fft-ranking/list?sex=FEMALE&q=martin&page=2');
+    expect(res.status).toBe(200);
+    expect(listFftRanking).toHaveBeenCalledWith({ sex: 'FEMALE', q: 'martin', page: '2' });
+  });
+  it('reste fermé au compte de la démo, ouvert à tous', async () => {
+    const res = await request(app()).get('/api/fft-ranking/list').set('x-demo', '1');
+    expect(res.status).toBe(403);
+    expect(listFftRanking).not.toHaveBeenCalled();
+  });
+});
 
 describe('/api/fft-ranking/me', () => {
   it("rend l'état du joueur connecté", async () => {

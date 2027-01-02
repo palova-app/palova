@@ -18,7 +18,7 @@ import { FiltersToggle } from '@/components/ui/FiltersToggle';
 import { useIsDesktop } from '@/lib/hooks/useIsDesktop';
 import { MatchAlertSheet } from '@/components/match/MatchAlertSheet';
 import { MatchAlertsPanel } from '@/components/match/MatchAlertsPanel';
-import { LeaderboardLink } from '@/components/match/LeaderboardLink';
+import { RankCourt } from '@/components/playerRank/RankCourt';
 import { todayInTz, alertRowLabel, alertHourBounds } from '@/lib/match/matchAlerts';
 import { type WhenFilterState } from '@/lib/match/partiesWhen';
 import {
@@ -371,7 +371,7 @@ export function OpenMatches({ club }: { club: ClubDetail }) {
             </div>
           )}
 
-          {/* ⚠️ **Un LIEN, pas la liste.** Le classement a sa page (`/classement`) depuis le
+          {/* ⚠️ **Un LIEN (le terrain), pas la liste.** Le classement a sa page (`/classement`) depuis le
               2026-08-11 ; il a été essayé en onglet d'ici, puis au fond de « Mon profil ›
               Niveau », puis déplié ici même — à chaque fois une liste de N joueurs posée dans
               une page qui avait déjà son sujet. Ne pas la redéplier : cette rangée est l'une
@@ -382,7 +382,7 @@ export function OpenMatches({ club }: { club: ClubDetail }) {
               est ouverte aux clubs sans padel, un lien non gaté enverrait un joueur de tennis
               sur /classement, qui le renvoie aussitôt à l'accueil. */}
           {token && levelEnabled && (
-            <div style={{ marginTop: 26 }}><LeaderboardLink clubName={club.name} /></div>
+            <RankCourt token={token} club={club} style={{ marginTop: 26 }} />
           )}
         </div>
       </div>

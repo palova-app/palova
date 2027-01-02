@@ -10,17 +10,17 @@ import { clubHasPadel } from '@/lib/booking/sport';
 import { Screen } from '@/components/ui/Screen';
 import { ClubNav } from '@/components/layout/ClubNav';
 import { ClubFallback } from '@/components/club/ClubFallback';
+import { RankCourt } from '@/components/playerRank/RankCourt';
 import { Leaderboard } from '@/components/match/Leaderboard';
 
 // /classement = la maison du classement du club, décidée le 2026-08-11.
 //
-// ⚠️ **Il n'est plus rendu nulle part ailleurs.** Il a vécu dans un onglet de `/parties`, puis
+// ⚠️ **Page PUBLIQUE du classement.** Pour le joueur connecté, la même liste est aussi sur sa page
+// Niveau (`/me/niveau`, depuis le 2027-01-01), et nulle part ailleurs. Elle a vécu dans un onglet de `/parties`, puis
 // au fond de « Mon profil › Niveau », puis en pied de `/parties` : trois surfaces qui avaient
 // déjà un sujet, et où une liste de N joueurs arrivait toujours en intruse. Il a maintenant sa
-// page, et TROIS portes qui y mènent — le Club-house (section « Classement du club »,
-// autrefois posée sous le podium « Top du mois », retiré le 2026-08-11), `/parties`, et
-// la tuile « Ma place » du profil. Ne pas ré-incruster la liste dans l'une de ces trois : elles
-// portent des liens, pas le contenu.
+// page. Ne pas ré-incruster la liste dans le Club-house ni `/parties` : ils portent le terrain,
+// pas le contenu.
 //
 // ⚠️ Mêmes bornes que `/parties`, et pour les mêmes raisons : padel uniquement (le système de
 // niveau l'est), et un club qui a coupé le classement n'a pas de page de classement. Un accès
@@ -60,6 +60,7 @@ export function ClassementClient() {
           <p style={{ fontFamily: th.fontUI, fontSize: 14, color: th.textMute, lineHeight: 1.5, margin: '8px 0 16px' }}>
             Les joueurs de {club.name} classés par niveau. Seuls ceux qui l’ont accepté y figurent.
           </p>
+          {token && <RankCourt token={token} club={club} active="level" style={{ marginBottom: 18 }} />}
           <Leaderboard club={club} viewerUserId={viewerUserId || null} />
         </div>
       </div>

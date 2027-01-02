@@ -7,14 +7,14 @@ export class DataExportService {
     const [
       profile, memberships, reservations, participations, tournamentRegs, eventRegs,
       payments, packages, subscriptions, ratings, follows, friendships, alerts,
-      dmSent, matchMessages, prefs, acceptances,
+      dmSent, matchMessages, prefs, acceptances, declaredRanks,
     ] = await Promise.all([
       prisma.user.findUnique({ where: { id: userId }, select: {
         id: true, email: true, firstName: true, lastName: true, phone: true, sex: true,
         birthDate: true, avatarUrl: true, locale: true, createdAt: true,
         address: true, postalCode: true, city: true,
         showInLeaderboard: true, autoMatchProposals: true, acceptsFriendRequests: true, acceptsDirectMessages: true,
-        statsVisibility: true,
+        statsVisibility: true, shareDeclaredRank: true, rankGoal: true,
       } }),
       prisma.clubMembership.findMany({ where: { userId }, select: { clubId: true, status: true, membershipNo: true, createdAt: true } }),
       prisma.reservation.findMany({ where: { userId }, select: { id: true, startTime: true, endTime: true, status: true, totalPrice: true, resource: { select: { name: true } } } }),
@@ -39,6 +39,7 @@ export class DataExportService {
       prisma.openMatchMessage.findMany({ where: { userId }, select: { reservationId: true, body: true, createdAt: true } }),
       prisma.notificationPreference.findMany({ where: { userId }, select: { category: true, channel: true, enabled: true } }),
       prisma.legalAcceptance.findMany({ where: { userId }, select: { document: true, version: true, context: true, acceptedAt: true } }),
+      prisma.playerDeclaredRank.findMany({ where: { userId }, orderBy: { month: 'asc' }, select: { month: true, rank: true } }),
     ]);
     return {
       generatedAt: new Date().toISOString(),
@@ -47,7 +48,7 @@ export class DataExportService {
       payments, packages, subscriptions, ratings,
       follows, friendships, matchAlerts: alerts,
       messagesSent: { direct: dmSent, openMatch: matchMessages },
-      notificationPreferences: prefs, legalAcceptances: acceptances,
+      notificationPreferences: prefs, legalAcceptances: acceptances, declaredRanks,
     };
   }
 }

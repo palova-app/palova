@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, assetUrl, MyProfile, MyRating, MemberPackage, Subscription, MyPayment, MyClubMembership, Sport, PlayerMembership, ManagedClub } from '@/lib/api';
-import { usePlayerCard } from '@/lib/hooks/usePlayerCard';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { dangerBanner } from '@/lib/theme/theme';
 import { useAuth } from '@/lib/hooks/useAuth';
@@ -18,7 +17,6 @@ import { SetProfileField } from '@/components/profile/shared';
 import { ProfileHero } from '@/components/profile/ProfileHero';
 import { ProfileIdentity } from '@/components/profile/tabs/ProfileIdentity';
 import { ProfileClubs } from '@/components/profile/tabs/ProfileClubs';
-import { ProfileLevel } from '@/components/profile/tabs/ProfileLevel';
 import { ProfilePreferences } from '@/components/profile/tabs/ProfilePreferences';
 import { ProfileConfidentialite } from '@/components/profile/tabs/ProfileConfidentialite';
 import { ProfileWallet } from '@/components/profile/tabs/ProfileWallet';
@@ -61,11 +59,8 @@ export default function MyProfilePage() {
 
   const [sports, setSports] = useState<Sport[]>([]);
 
-  // Niveau (lecture + action de calibrage, hors brouillon).
+  // Pastille de niveau du hero (le reste du niveau vit sur /me/niveau).
   const [rating, setRating] = useState<MyRating | null>(null);
-  const [calibrating, setCalibrating] = useState(false);
-  const [ratingBusy, setRatingBusy] = useState(false);
-  const [ratingSport, setRatingSport] = useState('padel');
 
   // Portefeuille (lecture, hors brouillon).
   const [walletPackages, setWalletPackages] = useState<MemberPackage[]>([]);
@@ -78,7 +73,12 @@ export default function MyProfilePage() {
 
   useEffect(() => { if (ready && !token) router.replace('/login'); }, [ready, token, router]);
   useEffect(() => { api.getSports().then(setSports).catch(() => {}); }, []);
-  useEffect(() => { setTab(parseProfileTab(window.location.search)); }, []);
+  useEffect(() => {
+    const asked = parseProfileTab(window.location.search);
+    // Le niveau a sa page : les anciens liens (mails, favoris) y arrivent.
+    if (asked === 'niveau') router.replace('/me/niveau'); else setTab(asked);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -116,21 +116,11 @@ export default function MyProfilePage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Niveau du sport affiché (réglage + calibrage). L'onglet Niveau porte le réglage ET ce
-  // qu'il produit. Club sans classement : ni l'onglet ni la pastille du hero ne les affichent
-  // — une requête pour des données jamais rendues.
+  // Club sans classement : ni l'onglet ni la pastille ne s'affichent, donc pas de requête.
   useEffect(() => {
     if (!token || !levelEnabled) return;
-    api.getMyRating(token, ratingSport).then(setRating).catch(() => {});
-    setCalibrating(false);
-  }, [token, ratingSport, levelEnabled]);
-
-  // MA fiche, lue par le hook de la fiche joueur — bilan, courbe et historique cherchable.
-  // ⚠️ C'est ce qui garantit que les deux écrans ne peuvent plus diverger : avant, cette page
-  // agrégeait mes matchs côté navigateur pendant que ma fiche lisait l'agrégat serveur, et les
-  // deux ne se ressemblaient ni en chiffres ni en dessin. Le serveur autorise toujours la
-  // lecture de soi-même, quel que soit mon réglage de confidentialité.
-  const myCard = usePlayerCard(levelEnabled ? (server?.id ?? null) : null, token);
+    api.getMyRating(token, 'padel').then(setRating).catch(() => {});
+  }, [token, levelEnabled]);
 
   // Éditer efface un échec d'enregistrement et le flash de succès.
   const set: SetProfileField = (k, v) => {
@@ -227,15 +217,6 @@ export default function MyProfilePage() {
     finally { setUploading(false); }
   };
 
-  const handleCalibrate = async (selfLevel: number | null) => {
-    if (!token) return;
-    setRatingBusy(true);
-    try {
-      setRating(await api.calibrateRating(selfLevel, token, ratingSport));
-      setCalibrating(false);
-    } finally { setRatingBusy(false); }
-  };
-
   if (!ready || !token) return null;
 
   // Onglets réellement rendus — pas d'onglet mort. Via le hook, jamais `club?.…` en direct :
@@ -251,6 +232,7 @@ export default function MyProfilePage() {
   const activeTab: ProfileTabKey = tabs.some((t) => t.key === tab) ? tab : 'identite';
 
   const changeTab = (k: ProfileTabKey) => {
+    if (k === 'niveau') { router.push('/me/niveau'); return; }
     setTab(k);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', k);
@@ -314,26 +296,6 @@ export default function MyProfilePage() {
                 <ProfileClubs
                   memberships={memberships} managedClubs={managedClubs} token={token}
                   onLeft={onLeftClub}
-                />
-              )}
-              {activeTab === 'niveau' && (
-                <ProfileLevel
-                  sports={sports} ratingSport={ratingSport} onRatingSport={setRatingSport}
-                  rating={rating}
-                  levelPoints={myCard.profile?.levelPoints ?? []}
-                  stats={myCard.profile?.stats ?? null}
-                  matches={myCard.profile?.matches ?? []}
-                  matchesTotal={myCard.profile?.matchesTotal ?? 0}
-                  hasMoreMatches={myCard.profile?.hasMoreMatches ?? false}
-                  onLoadMoreMatches={myCard.onLoadMore} loadingMoreMatches={myCard.loadingMore}
-                  matchQuery={myCard.search} onMatchQuery={myCard.onSearch}
-                  // Sur l'app d'un club, dire que l'agrégat dépasse ce club (le niveau aussi).
-                  statsScopeLabel={slug ? 'tous vos clubs' : undefined}
-                  calibrating={calibrating} ratingBusy={ratingBusy}
-                  onStartCalibrate={() => setCalibrating(true)} onCalibrate={handleCalibrate}
-                  club={slug ? (club ?? null) : null} viewerUserId={draft?.id ?? null}
-                  statsVisibility={draft?.statsVisibility ?? 'PALOVA'}
-                  onOpenPrivacy={() => changeTab('confidentialite')}
                 />
               )}
               {activeTab === 'preferences' && <ProfilePreferences profile={draft} set={set} />}

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useTheme } from '@/lib/theme/ThemeProvider';
 import { cardStyle } from '@/components/clubhouse/SectionHeader';
@@ -20,7 +21,7 @@ const ERR: Record<string, string> = {
  * (fiche membre). ⚠️ Le club ne défait jamais un lien que le joueur a posé lui-même, et un
  * homonyme de la même ligue ne se confirme pas (seule la licence les départagera).
  */
-export function FftRankingPanel({ audience, load, confirm, reject, setSex, hideConfirmed }: {
+export function FftRankingPanel({ audience, load, confirm, reject, setSex, hideConfirmed, listHref }: {
   /** Le titre suit l'écran hôte : kicker des cartes du profil, titre de section côté club. */
   audience: 'self' | 'club';
   load: () => Promise<FftRankingState>;
@@ -30,6 +31,8 @@ export function FftRankingPanel({ audience, load, confirm, reject, setSex, hideC
   setSex?: (sex: 'MALE' | 'FEMALE') => Promise<unknown>;
   /** Page d'un tournoi : une fiche déjà confirmée n'a plus rien à demander. */
   hideConfirmed?: boolean;
+  /** Porte vers le tableau national. */
+  listHref?: string;
 }) {
   const { th } = useTheme();
   const [data, setData] = useState<FftRankingState | null>(null);
@@ -131,6 +134,11 @@ export function FftRankingPanel({ audience, load, confirm, reject, setSex, hideC
       )}
 
       {error && <p role="alert" style={{ ...dangerBanner(th), margin: 0 }}>{error}</p>}
+      {listHref && (
+        <Link href={listHref} style={{ ...text, fontSize: 13.5, fontWeight: 600, color: th.accentInk, textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          Voir tout le classement
+        </Link>
+      )}
     </section>
   );
 }

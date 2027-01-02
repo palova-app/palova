@@ -72,7 +72,7 @@ export function LevelGridBoard() {
           </span>
         </span>
         <Link
-          href="/me/profile?tab=niveau"
+          href="/me/niveau"
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 7, textDecoration: 'none',
             background: th.accent, color: th.onAccent, borderRadius: 999, padding: '10px 18px',

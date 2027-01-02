@@ -45,6 +45,24 @@ export function fftEvolutionLabel(evo: string): string {
   return `${m[1] === '+' ? '↑' : '↓'} ${n} place${n > 1 ? 's' : ''}`;
 }
 
+/** Le fichier source écrit les ligues en capitales et coupe les plus longues. Inconnue : telle quelle. */
+const LEAGUES: Record<string, string> = {
+  'OCCITANIE': 'Occitanie', 'PROVENCE ALPES CO...': 'Provence-Alpes-Côte d’Azur', 'NOUVELLE AQUITAINE': 'Nouvelle-Aquitaine',
+  'ILE DE FRANCE': 'Île-de-France', 'AUVERGNE RHONE-AL...': 'Auvergne-Rhône-Alpes', 'HAUTS DE FRANCE': 'Hauts-de-France',
+  'PAYS DE LA LOIRE': 'Pays de la Loire', 'CENTRE VAL DE LOIRE': 'Centre-Val de Loire', 'REUNION - MAYOTTE': 'Réunion - Mayotte',
+  'BOURGOGNE FRANCH...': 'Bourgogne-Franche-Comté', 'GRAND EST': 'Grand Est', 'BRETAGNE': 'Bretagne',
+  'GUADELOUPE ST MAR...': 'Guadeloupe - Saint-Martin', 'MARTINIQUE': 'Martinique', 'NORMANDIE': 'Normandie', 'CORSE': 'Corse',
+  'Z-DIVERS FFT': 'Autres (FFT)', 'GUYANE': 'Guyane', 'NOUVELLE CALEDONIE': 'Nouvelle-Calédonie',
+};
+export const fftLeagueLabel = (league: string): string => LEAGUES[league] ?? league;
+
+/** Les points d'une courbe `w`×`h` ; monter = progresser, donc le PETIT rang est en haut. */
+export function fftTrendPoints(ranks: number[], w: number, h: number): [number, number][] {
+  if (ranks.length < 2) return [];
+  const min = Math.min(...ranks), max = Math.max(...ranks);
+  return ranks.map((r, i) => [(i * w) / (ranks.length - 1), max === min ? h / 2 : ((r - min) * h) / (max - min)]);
+}
+
 /** La ligne principale ne se lit jamais seule : « 1 212e » sans son nom ne veut rien dire. */
 export function fftRankSentence(rank: number): string {
   return `${fftRankLabel(rank)} au classement FFT`;

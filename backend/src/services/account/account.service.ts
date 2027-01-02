@@ -70,10 +70,12 @@ export class AccountService {
           email: `deleted-${userId}@deleted.palova.invalid`,
           phone: null, avatarUrl: null, birthDate: null, sex: null, locale: null,
           address: null, postalCode: null, city: null,
+          rankGoal: null, shareDeclaredRank: false,
           password: randomPassword, isSuperAdmin: false, deletedAt: new Date(),
         },
       });
       await tx.pushSubscription.deleteMany({ where: { userId } });
+      await tx.playerDeclaredRank.deleteMany({ where: { userId } });
     });
 
     // Tout token existant doit être refusé immédiatement (deletedAt posé),

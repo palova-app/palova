@@ -19,6 +19,7 @@ jest.mock('@/components/platform/home/DiscoverSections', () => ({
 jest.mock('@/components/match/ResultsToConfirm', () => ({ ResultsToConfirm: () => <div data-testid="results-confirm" /> }));
 jest.mock('@/components/match/ResultsToRecord', () => ({ ResultsToRecord: () => <div data-testid="results-record" /> }));
 jest.mock('@/components/platform/home/HomeAgenda', () => ({ HomeAgenda: () => <div data-testid="agenda" /> }));
+jest.mock('@/components/playerRank/RankCourt', () => ({ RankCourt: () => <div data-testid="my-padel" /> }));
 jest.mock('@/components/fftRanking/MyFftRanking', () => ({ MyFftRanking: () => <div data-testid="fft" /> }));
 jest.mock('@/components/platform/home/WalletCard', () => ({ WalletCard: () => <div data-testid="wallet" /> }));
 // L'accès au back-office est une ICÔNE D'EN-TÊTE (comme sur un hôte club), plus un bandeau

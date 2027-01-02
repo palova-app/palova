@@ -93,7 +93,44 @@ Sans Stripe, tout marche sauf le paiement en ligne : les joueurs réservent et p
 
 Votre installation n'ajoute aucun frais Palova. Stripe facture les siens au club.
 
-## 7. Les sauvegardes
+## 7. Le classement FFT de padel (facultatif)
+
+Sans rien charger, chaque joueur peut déjà saisir son rang lui-même : il est affiché comme
+« déclaré ». Pour montrer le classement complet, chargez-le **une fois par mois**. Palova ne fournit
+ni le fichier, ni de source automatique.
+
+> Ce fichier contient des noms de personnes. Assurez-vous d'avoir le droit de l'utiliser, et
+> mentionnez-le dans votre politique de confidentialité (partie 4).
+
+1. Préparez un fichier CSV avec les colonnes ci-dessous, sur le modèle de
+   [l'exemple](exemples/classement-fft.csv) (joueurs inventés). Dans Excel : « Enregistrer sous », puis
+   « CSV UTF-8 ». Hommes et femmes peuvent être dans le même fichier.
+2. Connectez-vous avec le compte administrateur et ouvrez
+   `https://<domaine>/superadmin/classement-fft`.
+3. Dans « Import à la main », choisissez le **mois du classement**, puis le fichier. Gardez la page
+   ouverte jusqu'à la fin.
+
+| Colonne | Contenu |
+|---|---|
+| `sexe` | `H` ou `F` |
+| `rang` | nombre entier, obligatoire |
+| `nom`, `prenom` | comme sur la licence |
+| `nationalite` | `FRA`… ou vide |
+| `ligue` | toujours écrite de la même façon, d'une ligne et d'un mois à l'autre |
+| `points` | nombre entier ; `0` si vous ne les avez pas |
+| `evolution` | places gagnées ou perdues (`+3`, `-2`), ou vide |
+| `tournois` | nombre entier ; `0` si vous ne l'avez pas |
+| `exporte_le` | date du fichier, `AAAA-MM-JJ` ; cette colonne peut manquer |
+
+À savoir :
+
+- Chargez la **liste entière**, pas seulement vos membres : le nombre total de classés en dépend.
+- Palova rapproche les joueurs par leur nom. En cas de doute ou d'homonyme, c'est le joueur qui
+  confirme sa fiche. Il faut que son sexe soit renseigné dans son profil.
+- Recharger un mois le remplace. Les douze derniers mois sont gardés, pour les courbes.
+- « Ligne 12 illisible » : à cette ligne, le sexe n'est pas `H` ou `F`, ou un nombre manque.
+
+## 8. Les sauvegardes
 
 Chaque nuit à 3 h, la base et les images sont copiées dans `/root/backups`, gardées 14 jours. Pour
 sauvegarder tout de suite :
@@ -121,7 +158,7 @@ $DC exec -T backend tar xzf - -C /app < /root/backups/palova-uploads-AAAA-MM-JJ-
 Sur un serveur neuf : récupérez le code, remettez l'ancien `.env.prod` dans `/opt/palova`, lancez
 `deploy/installer.sh`, puis restaurez.
 
-## 8. Les mises à jour
+## 9. Les mises à jour
 
 ```bash
 cd /opt/palova && sudo bash deploy/mettre-a-jour.sh
@@ -130,7 +167,7 @@ cd /opt/palova && sudo bash deploy/mettre-a-jour.sh
 Le script sauvegarde, récupère la dernière version, la construit puis redémarre. Le site est coupé
 quelques secondes. Si la construction échoue, l'ancienne version reste en ligne.
 
-## 9. La licence, le nom et le logo
+## 10. La licence, le nom et le logo
 
 - Le code est sous licence **AGPL-3.0**. Un lien « Code source » est affiché en bas des pages : il
   mène au dépôt public de Palova. **Si vous modifiez le code**, publiez vos modifications et mettez

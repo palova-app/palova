@@ -17,8 +17,6 @@ import { Leaderboard } from '@/components/match/Leaderboard';
 import { Icon } from '@/components/ui/Icon';
 import { CardKicker } from '@/components/profile/CardKicker';
 import { useProfileStyles } from '@/components/profile/shared';
-import { MyFftRanking } from '@/components/fftRanking/MyFftRanking';
-import { clubHasPadel } from '@/lib/booking/sport';
 
 // Mon niveau ET ce qui le produit : le réglage (calibrage, fiabilité, provenance), puis les
 // chiffres de jeu et la courbe, puis (hôte club) le classement DU CLUB — ex-onglet « Classement »
@@ -143,7 +141,7 @@ export function ProfileLevel({
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <p style={{ fontFamily: th.fontUI, fontSize: 14, color: th.text, margin: 0 }}>
-            Niveau en cours de calibrage — joue tes premiers matchs et ton niveau s’affinera tout seul.
+            Niveau en cours de calibrage — jouez vos premiers matchs et votre niveau s’affinera tout seul.
           </p>
           {rating && <ReliabilityMeter pct={rating.reliability} />}
           <button type="button" onClick={onStartCalibrate} style={{ ...linkBtn, alignSelf: 'flex-start' }}>
@@ -152,6 +150,17 @@ export function ProfileLevel({
         </div>
       )}
     </section>
+
+    {/* ⚠️ La liste ENTIÈRE, juste sous mon niveau (demande du 2027-01-01) : on vient ici voir le
+        classement, pas un lien vers lui. Jamais sur la plateforme : pas de club, pas de liste. */}
+    {!calibrating && club && (
+      <section aria-label="Classement du club" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2 style={{ fontFamily: th.fontDisplay, fontSize: 20, fontWeight: 600, letterSpacing: -0.3, color: th.text, margin: '10px 0 0' }}>
+          Classement de {club.name}
+        </h2>
+        <Leaderboard club={club} viewerUserId={viewerUserId} embedded />
+      </section>
+    )}
 
     {showPlay && stats && stats.played > 0 && (
       <section style={card} aria-label="Bilan">
@@ -236,21 +245,6 @@ export function ProfileLevel({
           query={matchQuery}
           onQueryChange={onMatchQuery}
         />
-      </section>
-    )}
-
-    {/* Classement FFT : padel seulement ; sur l'hôte plateforme (pas de club), toujours. */}
-    {(!club || clubHasPadel(club)) && <MyFftRanking />}
-
-    {/* ⚠️ **Ma place, pas la ladder** (2026-08-11). La liste complète des joueurs du club vit
-        sur `/parties` : c'est du contenu de CLUB, sa place est là où l'on cherche avec qui
-        jouer. Ici ne reste que le fait qui me concerne — mon rang — avec la sortie vers elle.
-        Jamais sur la plateforme (pas de club = pas de classement). Masqué pendant le calibrage
-        plein écran. */}
-    {!calibrating && club && (
-      <section style={card} aria-label="Ma place au classement">
-        <CardKicker>Ma place · {club.name}</CardKicker>
-        <Leaderboard club={club} viewerUserId={viewerUserId} variant="mine" />
       </section>
     )}
     </>

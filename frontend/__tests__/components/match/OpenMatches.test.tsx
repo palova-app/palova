@@ -635,13 +635,12 @@ describe('OpenMatches', () => {
   // ⚠️ Le classement a sa page depuis le 2026-08-11. Il a été essayé en onglet d'ici, puis
   // déplié en pied de cette liste : à chaque fois une table de N joueurs dans une page qui
   // avait déjà son sujet. Ici, une PORTE — pas la liste.
-  it('mène au classement du club sans en dérouler la liste', async () => {
+  it('mène à la page Niveau sans dérouler le classement', async () => {
     mocked.getOpenMatches.mockResolvedValue([] as never);
     render(<ThemeProvider><OpenMatches club={club} /></ThemeProvider>);
-    const lien = await screen.findByRole('link', { name: /Classement du club/i });
-    expect(lien).toHaveAttribute('href', '/classement');
+    const lien = await screen.findByRole('link', { name: /Niveau Palova/i });
+    expect(lien).toHaveAttribute('href', '/me/niveau');
     expect(screen.queryByTestId('lb-name')).toBeNull();
-    expect(mocked.getClubLeaderboard).not.toHaveBeenCalled();
   });
 
   it('visiteur anonyme : pas de porte vers le classement (elle exige un compte)', async () => {
@@ -649,7 +648,7 @@ describe('OpenMatches', () => {
     mocked.getOpenMatches.mockResolvedValue([] as never);
     render(<ThemeProvider><OpenMatches club={club} /></ThemeProvider>);
     await screen.findByText('Aucune partie ouverte pour le moment.');
-    expect(screen.queryByRole('link', { name: /Classement du club/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Niveau Palova/i })).toBeNull();
   });
 
   it('un échec réseau affiche un message distinct de « aucune partie » + un bouton Réessayer', async () => {

@@ -19,6 +19,7 @@ import { HomeHero } from '@/components/platform/home/HomeHero';
 import { HomeAgenda } from '@/components/platform/home/HomeAgenda';
 import { LocalActivityExamples } from '@/components/platform/home/LocalActivityExamples';
 import { WalletCard } from '@/components/platform/home/WalletCard';
+import { RankCourt } from '@/components/playerRank/RankCourt';
 import { MyFftRanking } from '@/components/fftRanking/MyFftRanking';
 import { ManagedClubsIcon } from '@/components/platform/home/ManagedClubsIcon';
 
@@ -111,6 +112,7 @@ export function PalovaHome() {
   // /me/matches, où le joueur va justement gérer ses parties.
   const intro = token ? (
     <div style={{ padding: '14px 20px 4px' }}>
+      <RankCourt token={token} style={{ marginBottom: 14 }} />
       <HomeAgenda items={upcoming} now={now} />
       <div style={{ marginTop: 18 }}><MyFftRanking /></div>
     </div>

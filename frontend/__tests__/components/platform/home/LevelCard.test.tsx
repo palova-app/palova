@@ -19,25 +19,25 @@ function membership(slug: string, status: PlayerMembership['status'] = 'ACTIVE')
 }
 
 describe('LevelCard', () => {
-  it('sans club (aucune adhésion active) : lien plateforme /me/profile?tab=niveau', async () => {
+  it('sans club (aucune adhésion active) : lien plateforme /me/niveau', async () => {
     mocked.getMyRating.mockResolvedValue({ calibrated: true, level: 6, tier: 'Confirmé', isProvisional: false, reliability: 93, matchesPlayed: 17 } as never);
     render(<ThemeProvider><LevelCard token="tok" memberships={[]} /></ThemeProvider>);
     expect(await screen.findByText(/17 matchs joués/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ma progression/ })).toHaveAttribute('href', '/me/profile?tab=niveau');
+    expect(screen.getByRole('link', { name: /Ma progression/ })).toHaveAttribute('href', '/me/niveau');
   });
 
   it('avec une adhésion active : lien vers le premier club (résultats club-scopés autrement absents)', async () => {
     mocked.getMyRating.mockResolvedValue({ calibrated: true, level: 6, tier: 'Confirmé', isProvisional: false, reliability: 93, matchesPlayed: 17 } as never);
     render(<ThemeProvider><LevelCard token="tok" memberships={[membership('padel-arena')]} /></ThemeProvider>);
     expect(await screen.findByText(/17 matchs joués/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ma progression/ })).toHaveAttribute('href', clubUrl('padel-arena', '/me/profile?tab=niveau'));
+    expect(screen.getByRole('link', { name: /Ma progression/ })).toHaveAttribute('href', clubUrl('padel-arena', '/me/niveau'));
   });
 
   it('une adhésion BLOCKED n\'est pas retenue comme « premier club »', async () => {
     mocked.getMyRating.mockResolvedValue({ calibrated: true, level: 6, tier: 'Confirmé', isProvisional: false, reliability: 93, matchesPlayed: 17 } as never);
     render(<ThemeProvider><LevelCard token="tok" memberships={[membership('bloque', 'BLOCKED'), membership('padel-arena')]} /></ThemeProvider>);
     expect(await screen.findByText(/17 matchs joués/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ma progression/ })).toHaveAttribute('href', clubUrl('padel-arena', '/me/profile?tab=niveau'));
+    expect(screen.getByRole('link', { name: /Ma progression/ })).toHaveAttribute('href', clubUrl('padel-arena', '/me/niveau'));
   });
 
   it('pas de rating (level null) → rien', async () => {

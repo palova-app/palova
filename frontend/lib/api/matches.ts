@@ -1,7 +1,7 @@
 // Appels de l'API — matches. Extraits de `lib/api.ts` le 2026-10-13, recopiés tels quels ;
 // ils sont regroupés dans l'objet `api` par `lib/api/index.ts`.
 import { BASE_URL, authHeader, request } from './client';
-import { MatchThread, MyMatch, FftRankingState, MatchToRecord, MatchToConfirm, ClubMatch, PlayerMembership, JoinTarget, OpenMatch, OpenMatchMessage, OpenMatchThread, MatchAlert, CreateMatchAlertBody, SlotAlert, CreateSlotAlertBody, CreateClubBody, ClubAdminDetail, MyWalletEntry, MyProfile, MyRating, RatingPoint, ClubLeaderboard, ClubMatchStats, ReportReason } from './types';
+import { MyPadel, FftSheet, PadelResult, MatchThread, MyMatch, FftRankingState, FftRankingList, MatchToRecord, MatchToConfirm, ClubMatch, PlayerMembership, JoinTarget, OpenMatch, OpenMatchMessage, OpenMatchThread, MatchAlert, CreateMatchAlertBody, SlotAlert, CreateSlotAlertBody, CreateClubBody, ClubAdminDetail, MyWalletEntry, MyProfile, MyRating, RatingPoint, ClubLeaderboard, ClubMatchStats, ReportReason } from './types';
 
 export const matchesApi = {
   // --- Résultats de matchs (Lot 2) ---
@@ -128,6 +128,23 @@ export const matchesApi = {
       { method: 'POST', body: JSON.stringify({ reason, detail }) }, token),
 
   // --- Niveau Glicko-2 ---
+  getMyPadel: (token: string) => request<MyPadel>('/api/me/padel', {}, token),
+  getMyFftSheet: (token: string) => request<{ sheet: FftSheet | null }>('/api/me/padel/sheet', {}, token),
+  getMyPadelResults: (token: string) => request<PadelResult[]>('/api/me/padel/results', {}, token),
+  saveMyRank: (body: { month: string; rank: number; confirmed: boolean }, token: string) =>
+    request<MyPadel>('/api/me/padel/ranks', { method: 'PUT', body: JSON.stringify(body) }, token),
+  deleteMyRank: (month: string, token: string) => request<MyPadel>(`/api/me/padel/ranks/${month}`, { method: 'DELETE' }, token),
+  saveMyPadelSettings: (body: { goal?: number | null; shared?: boolean }, token: string) =>
+    request<MyPadel>('/api/me/padel/settings', { method: 'PATCH', body: JSON.stringify(body) }, token),
+  /** Le tableau national, joueur connecté seulement. */
+  getFftRankingList: (f: { sex: 'MALE' | 'FEMALE'; month?: string; league?: string; q?: string; page?: number }, token: string) => {
+    const qs = new URLSearchParams({ sex: f.sex });
+    if (f.month) qs.set('month', f.month);
+    if (f.league) qs.set('league', f.league);
+    if (f.q) qs.set('q', f.q);
+    if (f.page && f.page > 1) qs.set('page', String(f.page));
+    return request<FftRankingList>(`/api/fft-ranking/list?${qs}`, {}, token);
+  },
   getMyFftRanking: (token: string) => request<FftRankingState>('/api/fft-ranking/me', {}, token),
   confirmMyFftRanking: (league: string, token: string, nameKey?: string) =>
     request<{ ok: true }>('/api/fft-ranking/me/confirm', { method: 'POST', body: JSON.stringify({ league, nameKey }) }, token),

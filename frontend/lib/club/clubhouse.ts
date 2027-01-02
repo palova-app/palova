@@ -65,7 +65,7 @@ export const SECTION_DEFS: { key: ClubHouseSectionKey; label: string; hint?: str
   // ⚠️ La clé `top` (podium « Top du mois ») a été RETIRÉE le 2026-08-11. Elle reste dans les
   // configs déjà stockées : elle y est simplement ignorée (clé inconnue), et disparaît à la
   // première sauvegarde. Ne pas la ressusciter sans décision produit.
-  { key: 'ranking', label: 'Classement du club', hint: 'Lien vers le classement par niveau' },
+  { key: 'ranking', label: 'Classement du club', hint: 'Niveau et place du joueur, toujours en haut de page' },
   { key: 'offers', label: 'Offres du club' },
   { key: 'clubCard', label: 'Le club', hint: 'Présentation et photos' },
   { key: 'sponsors', label: 'Partenaires', hint: 'Rivière de logos' },

@@ -6,10 +6,18 @@ import path from 'path';
 const read = (p: string) => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
 
 describe('le classement FFT est monté sur ses portes', () => {
-  it('profil › Niveau', () => {
-    const src = read('components/profile/tabs/ProfileLevel.tsx');
-    expect(src).toMatch(/import \{ MyFftRanking \} from '@\/components\/fftRanking\/MyFftRanking'/);
-    expect(src).toMatch(/<MyFftRanking \/>/);
+  it('page Niveau : ma fiche, et le tableau national directement dessous', () => {
+    const src = read('components/playerRank/LevelPage.tsx');
+    expect(src).toMatch(/<MyFftRanking withList=\{false\} /);
+    expect(src).toMatch(/<FftRankingTable token=\{token\} \/>/);
+  });
+  it.each(['components/platform/PalovaHome.tsx', 'components/clubhouse/ClubHouse.tsx', 'components/match/OpenMatches.tsx',
+    'app/classement/ClassementClient.tsx', 'components/playerRank/LevelPage.tsx',
+  ])('le terrain (niveau et rang FFT) est sur %s', (file) => {
+    expect(read(file)).toMatch(/<RankCourt [^>]*token=\{token\}/);
+  });
+  it('« Mon niveau » : menu du profil', () => {
+    expect(read('components/layout/ProfileMenu.tsx')).toMatch(/go\('\/me\/niveau'\)/);
   });
   it("fin d'inscription et page d'un tournoi", () => {
     expect(read('app/register/page.tsx')).toMatch(/<MyFftRanking token=\{token\} \/>/);

@@ -146,7 +146,7 @@ export function ProfileMenu({ direction = 'down', align = 'right', mobileExtras 
   const who = profile ? playerLabel(profile) : '';
   const tooltip = profile ? [who, profile.email, level ? `niveau ${level.level.toFixed(1)}` : null].filter(Boolean).join(' · ') || undefined : undefined;
   // Lien « Progression » du menu : même repli que l'ex-carte « Mon niveau » — premier club
-  // actif (pas la plateforme), /me/profile?tab=niveau y affiche aussi les stats club-scopées.
+  // actif (pas la plateforme), /me/niveau y affiche aussi les stats club-scopées.
   const firstClubSlug = myClubs.find((m) => m.status === 'ACTIVE')?.slug ?? null;
 
   const go = (href: string) => { setOpen(false); router.push(href); };
@@ -256,7 +256,7 @@ export function ProfileMenu({ direction = 'down', align = 'right', mobileExtras 
               souligné isolé dans le coin : badge + palier + chevron, survol cohérent avec les
               MenuItem du bas du menu. */}
           {level && (
-            <a {...clubLinkProps(firstClubSlug, '/me/profile?tab=niveau')}
+            <a {...clubLinkProps(firstClubSlug, '/me/niveau')}
               aria-label={`Ma progression — niveau ${level.level.toFixed(1)}, ${level.tier}`}
               onMouseEnter={(e) => (e.currentTarget.style.background = th.surface2)}
               onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
@@ -363,6 +363,9 @@ export function ProfileMenu({ direction = 'down', align = 'right', mobileExtras 
           {/* Liens */}
           <div style={{ paddingTop: 6 }}>
             <MenuItem th={th} icon="user" label={incomplete ? 'Mon profil · incomplet' : 'Mon profil'} onClick={() => go('/me/profile')} />
+            {(!club || (club.clubSports ?? []).some((cs) => cs.sport.key === 'padel')) && (
+              <MenuItem th={th} icon="ball" label="Mon niveau" onClick={() => go('/me/niveau')} />
+            )}
             {slug && <MenuItem th={th} icon="clock" label="Mes demandes" onClick={() => go('/me/demandes')} />}
             {slug && <MenuItem th={th} icon="users" label="Mes amis" onClick={() => go('/me/friends')} />}
             {slug && <MenuItem th={th} icon="chat" label="Messages" onClick={() => go('/me/messages')} />}

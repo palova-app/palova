@@ -20,7 +20,7 @@ import {
 } from '@/lib/level/leaderboard';
 
 // Classement des joueurs du club par niveau. Content-only (pas de Screen/ClubNav ni padding
-// de page — embarqué dans une carte de `/me/profile` › onglet Niveau, hôte club uniquement).
+// de page) : rendu sur `/classement` (publique) et sur la page Niveau `/me/niveau`.
 //
 // Ne porte QUE du contenu de club : la ladder, ma place dedans, et l'opt-in pour y figurer.
 // Mes stats personnelles (niveau, forme, sets, partenaire favori) vivent plus haut dans le
@@ -30,15 +30,14 @@ import {
  * pour y entrer. Volontairement compact (un en-tête, pas un tableau de bord) — le détail
  * est à un lien d'ici.
  */
-function MyRankCard({ me, totalRanked, tier, onOptIn, optingIn, linkHref, linkLabel }: {
+function MyRankCard({ me, totalRanked, tier, onOptIn, optingIn, linkHref }: {
   me: LeaderboardMe;
   totalRanked: number;
   tier: string | null;
   onOptIn: () => void;
   optingIn: boolean;
-  /** Où mène la sortie de la tuile : la ladder depuis mon profil, mes stats depuis la ladder. */
-  linkHref: string;
-  linkLabel: string;
+  /** Vers mes stats. */
+  linkHref: string | null;
 }) {
   const { th } = useTheme();
   const wash: React.CSSProperties = {
@@ -59,12 +58,12 @@ function MyRankCard({ me, totalRanked, tier, onOptIn, optingIn, linkHref, linkLa
             </span>
           )}
         </span>
-        <a href={linkHref} style={{
+        {linkHref && <a href={linkHref} style={{
           marginLeft: 'auto', fontFamily: th.fontUI, fontSize: 13, fontWeight: 700,
           color: th.text, textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap',
         }}>
-          {linkLabel}
-        </a>
+          Voir mes stats →
+        </a>}
       </div>
     );
   }
@@ -102,17 +101,16 @@ function MyRankCard({ me, totalRanked, tier, onOptIn, optingIn, linkHref, linkLa
     );
   }
   // Opté, assez de matchs, assez d'adversaires, et pourtant pas classé. La ladder, elle, a son
-  // état vide pour le dire — mais la tuile sert AUSSI seule (variante « ma place », dans mon
-  // profil), où rendre `null` laisserait une carte vide. Une phrase, donc, toujours.
+  // état vide pour le dire, mais pas quand d'autres y sont. Une phrase, donc, toujours.
   return (
     <div style={wash}>
       <span style={line}>Vous n’êtes pas encore classé dans ce club.</span>
-      <a href={linkHref} style={{
+      {linkHref && <a href={linkHref} style={{
         marginLeft: 'auto', fontFamily: th.fontUI, fontSize: 13, fontWeight: 700,
         color: th.text, textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap',
       }}>
-        {linkLabel}
-      </a>
+        Voir mes stats →
+      </a>}
     </div>
   );
 }
@@ -150,14 +148,11 @@ function DeltaChip({ delta }: { delta?: number | null }) {
 // seul le rendu de la ladder est plafonné.
 const LEADERBOARD_PAGE_SIZE = 20;
 
-export function Leaderboard({ club, viewerUserId, variant = 'full' }: {
+export function Leaderboard({ club, viewerUserId, embedded = false }: {
   club: ClubDetail;
   viewerUserId: string | null;
-  /** `full` = la ladder du club (sur /parties). `mine` = ma seule place dedans, avec la
-   *  sortie vers la ladder (dans « Mon profil › Niveau »). Le classement est du contenu de
-   *  CLUB : il vit là où l'on cherche avec qui jouer, pas dans les réglages de mon compte —
-   *  mon profil n'en garde que le fait qui me concerne. */
-  variant?: 'full' | 'mine';
+  /** Posé sur la page Niveau : mes stats sont déjà autour, pas de lien pour y aller. */
+  embedded?: boolean;
 }) {
   const { th } = useTheme();
   const { token, ready } = useAuth();
@@ -241,11 +236,6 @@ export function Leaderboard({ club, viewerUserId, variant = 'full' }: {
   if (!ready || loading) {
     return <div style={{ padding: '12px 0', textAlign: 'center', ...muted }}>Chargement…</div>;
   }
-  // ⚠️ `variant="mine"` (la tuile « Ma place » du profil) n'a rien à dire sans session : elle
-  // vit dans /me, donc ce cas n'arrive pas, mais elle ne doit surtout pas afficher la ladder.
-  if (!token && variant === 'mine') {
-    return <div style={{ padding: '12px 0', textAlign: 'center', ...muted }}>Connectez-vous pour voir votre place.</div>;
-  }
   if (error || !data) {
     return (
       <div style={{ padding: '12px 0', textAlign: 'center', ...muted }}>
@@ -283,8 +273,6 @@ export function Leaderboard({ club, viewerUserId, variant = 'full' }: {
   // ⚠️ `me` est `null` pour un VISITEUR SANS COMPTE (la page est publique depuis le 2026-08-11) :
   // il n'a pas de place à situer, et l'inviter à cocher un réglage qu'il ne peut pas atteindre
   // serait un cul-de-sac. On ne rend alors pas la carte du tout — la liste se suffit.
-  // ⚠️ Ça ne contredit pas « la tuile ne rend jamais null » : cette règle vise `variant="mine"`,
-  // servie SEULE dans le profil, donc toujours à quelqu'un de connecté.
   const myRank = me === null ? null : (
     <MyRankCard
       me={me}
@@ -292,12 +280,9 @@ export function Leaderboard({ club, viewerUserId, variant = 'full' }: {
       tier={entries.find((e) => e.userId === viewerUserId)?.tier ?? null}
       onOptIn={optIn}
       optingIn={optingIn}
-      linkHref={variant === 'mine' ? '/classement' : '/me/profile?tab=niveau'}
-      linkLabel={variant === 'mine' ? 'Voir le classement →' : 'Voir mes stats →'}
+      linkHref={embedded ? null : '/me/niveau'}
     />
   );
-
-  if (variant === 'mine') return myRank;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>

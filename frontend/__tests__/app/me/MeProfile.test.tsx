@@ -2,8 +2,9 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import MyProfilePage from '../../../app/me/profile/page';
 import { ThemeProvider } from '../../../lib/theme/ThemeProvider';
 
+const mockPush = jest.fn(), mockReplace = jest.fn();
 jest.mock('next/navigation', () => ({
-  useRouter: () => ({ push: jest.fn(), replace: jest.fn(), back: jest.fn() }),
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
 }));
 
 let clubCtx: {
@@ -22,6 +23,7 @@ jest.mock('../../../lib/api', () => ({
     getMyPaymentMethod: jest.fn(), removeMyPaymentMethod: jest.fn(),
     getAccountDeletionSummary: jest.fn(), deleteMyAccount: jest.fn(),
     updateMyProfile: jest.fn(), updateMyClubMembership: jest.fn(), uploadMyAvatar: jest.fn(),
+    getMyPadel: jest.fn().mockResolvedValue({ current: { month: '2026-12' }, ranks: [] }),
     getMyRating: jest.fn().mockResolvedValue(null), getRatingHistory: jest.fn().mockResolvedValue([]),
     getMyClubMatchStats: jest.fn(), calibrateRating: jest.fn(), changePassword: jest.fn(), exportMyData: jest.fn(),
     // Bilan + courbe de l'onglet Niveau : c'est l'endpoint de la FICHE JOUEUR, lu sur soi —
@@ -451,150 +453,15 @@ describe('Page Mon profil — onglets + SaveBar', () => {
   // joueur (elles ont quitté l'onglet « Stats » de /parties, où elles surmontaient un classement
   // de club en mélangeant les portées).
   //
-  // ⚠️ **Le bilan et la courbe viennent de l'endpoint de la FICHE JOUEUR, lu sur soi** — c'est
-  // l'invariant que ce test garde : tant que la page interroge cette route avec MON id, ce que
-  // je lis sur ma page est, par construction, ce que mon partenaire lit sur ma fiche. Le jour
-  // où quelqu'un réintroduit un agrégat local, cette assertion tombe.
-  it('l’onglet Niveau lit la fiche joueur sur soi : bilan + progression, sans répéter le niveau', async () => {
-    api.getMyRating.mockResolvedValue({ calibrated: true, level: 5.2, tier: 'Intermédiaire', isProvisional: false, reliability: 80 });
-    api.getSports.mockResolvedValue([PADEL]);
-    api.getPlayerProfile.mockResolvedValue(mkMyProfileCard(mkAggregate(), [
-      { playedAt: '2026-06-01T10:00:00.000Z', level: 4.4 },
-      { playedAt: '2026-07-01T10:00:00.000Z', level: 5.2 },
-    ]));
-    wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    expect(await screen.findByRole('region', { name: 'Bilan' })).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Progression' })).toBeInTheDocument();
-    // Les blocs de la fiche, pas un panneau maison : anneau (« 2 matchs joués ») et pastilles V/D.
-    expect(screen.getByText('2 V')).toBeInTheDocument();
-    expect(screen.getByText('0 D')).toBeInTheDocument();
-    expect(api.getPlayerProfile).toHaveBeenCalledWith('u1', 'session-cookie', 10, '');
-    // Le hero du panneau supprimé ne doit pas revenir : `LevelBadge` porte déjà le niveau.
-    expect(screen.queryByText(/Votre niveau/)).toBeNull();
-    // Les deux sources qui faisaient diverger les deux écrans ne sont plus lues du tout.
-    expect(api.getMyClubMatchStats).not.toHaveBeenCalled();
-    expect(api.getMyMatches).not.toHaveBeenCalled();
-  });
 
-  // Le lien manquait : la fiche existait pour tout le monde sauf pour son propriétaire. Il est
-  // posé au pied du bilan, avec la phrase qui dit qui le voit — « qui voit ça ? » et « qu'est-ce
-  // qu'ils voient ? » sont la même question.
-  it('l’onglet Niveau mène à ma propre fiche, sous les chiffres qu’elle expose', async () => {
-    api.getMyRating.mockResolvedValue({ calibrated: true, level: 5.2, tier: 'Intermédiaire', isProvisional: false, reliability: 80 });
-    api.getPlayerProfile.mockResolvedValue(mkMyProfileCard(mkAggregate()));
+  it('l’onglet Niveau mène à la page Niveau, comme l’ancienne adresse', async () => {
     wrap();
     await screen.findByRole('region', { name: 'Informations' });
     goTab('Niveau');
-    const bilan = await screen.findByRole('region', { name: 'Bilan' });
-    expect(within(bilan).getByRole('link', { name: /Voir ma fiche/ })).toHaveAttribute('href', '/joueurs/u1');
-  });
-
-  // Les partenaires et adversaires n'existaient QUE sur la fiche d'un autre : sur ma page, la
-  // moitié la plus utile du bilan était invisible.
-  it('l’onglet Niveau porte mes partenaires et adversaires, à la première personne', async () => {
-    api.getMyRating.mockResolvedValue({ calibrated: true, level: 5.2, tier: 'Intermédiaire', isProvisional: false, reliability: 80 });
-    api.getPlayerProfile.mockResolvedValue(mkMyProfileCard(mkAggregate({
-      partners: [PEER('p1', 'Ines', 4, 3)],
-      opponents: [PEER('o1', 'Karim', 3, 1)],
-    })));
+    expect(mockPush).toHaveBeenCalledWith('/me/niveau');
+    window.history.replaceState(null, '', '/me/profile?tab=niveau');
     wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    expect(await screen.findByRole('region', { name: 'Avec qui je joue' })).toBeInTheDocument();
-    expect(screen.getByText('Mes partenaires')).toBeInTheDocument();
-    expect(screen.getByText('Mes adversaires')).toBeInTheDocument();
-    expect(screen.queryByText('Ses partenaires')).toBeNull();
-  });
-
-  // Le trou le plus visible de l'ancien onglet : un bilan de N matchs sans qu'aucun de ces
-  // matchs ne soit affiché — alors que n'importe qui les lisait sur ma fiche.
-  it('l’onglet Niveau porte mes derniers matchs, cherchables', async () => {
-    api.getMyRating.mockResolvedValue({ calibrated: true, level: 5.2, tier: 'Intermédiaire', isProvisional: false, reliability: 80 });
-    api.getPlayerProfile.mockResolvedValue({
-      ...mkMyProfileCard(mkAggregate()),
-      matches: [{
-        matchId: 'm1', status: 'CONFIRMED', sets: [[6, 3], [6, 4]], playedAt: '2026-07-12T18:00:00.000Z',
-        winningTeam: 1, myTeam: 1, levelDelta: 0.06,
-        players: [
-          { userId: 'u1', team: 1, firstName: 'Emil', lastName: 'Norvilede', pseudo: null, isMe: true, level: 5.2 },
-          { userId: 'u9', team: 2, firstName: 'Léa', lastName: 'Girard', pseudo: null, isMe: false, level: 5.1 },
-        ],
-      }],
-      matchesTotal: 1,
-    });
-    wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    expect(await screen.findByRole('region', { name: 'Mes derniers matchs' })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Chercher un joueur/)).toBeInTheDocument();
-    expect(screen.getAllByText('Léa Girard').length).toBeGreaterThan(0);
-  });
-
-  it('sur l’app d’un club, l’agrégat annonce qu’il dépasse ce club', async () => {
-    onClub();
-    api.getMyRating.mockResolvedValue({ calibrated: true, level: 5.2, tier: 'Intermédiaire', isProvisional: false, reliability: 80 });
-    api.getPlayerProfile.mockResolvedValue(mkMyProfileCard(mkAggregate()));
-    wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    expect(await screen.findByText('tous vos clubs')).toBeInTheDocument();
-  });
-
-  // ⚠️ La LADDER a quitté cet onglet le 2026-08-11 pour /parties (contenu de club) ; il n'en
-  // garde que MA place. Un test qui reverrait la liste ici signalerait que le classement a
-  // repris sa place dans un écran de réglages de compte.
-  it('hôte club : l’onglet Niveau porte ma place, pas la liste des joueurs', async () => {
-    onClub();
-    api.getClubLeaderboard.mockResolvedValue({
-      sport: 'padel',
-      entries: [
-        { rank: 1, userId: 'u1', firstName: 'Emil', lastName: 'Norvilede', avatarUrl: null, level: 5.2, tier: 'Intermédiaire', matchesPlayed: 10 },
-        { rank: 2, userId: 'u2', firstName: 'Ines', lastName: 'Andre', avatarUrl: null, level: 4.8, tier: 'Intermédiaire', matchesPlayed: 8 },
-      ],
-      me: { optedIn: true, ranked: true, rank: 1, level: 5.2, matchesPlayed: 10, matchesToGo: 0 },
-    });
-    wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    expect(await screen.findByRole('region', { name: 'Ma place au classement' })).toBeInTheDocument();
-    expect(screen.getByText('Ma place · Club Démo')).toBeInTheDocument();
-    expect(await screen.findByText(/sur 2 au classement/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Voir le classement/i })).toHaveAttribute('href', '/classement');
-    expect(screen.queryByTestId('lb-name')).toBeNull();
-    expect(api.getClubLeaderboard).toHaveBeenCalledWith('demo', 'session-cookie', 'padel');
-  });
-
-  it('hôte plateforme : l’onglet Niveau ne parle pas de classement (pas de club)', async () => {
-    wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    await screen.findByRole('region', { name: 'Mon niveau' });
-    expect(screen.queryByRole('region', { name: 'Ma place au classement' })).not.toBeInTheDocument();
-    expect(api.getClubLeaderboard).not.toHaveBeenCalled();
-  });
-
-  it('niveau non calibré : état neutre, « Affiner » révèle le calibrage', async () => {
-    api.getMyRating.mockResolvedValue({ calibrated: false, level: null, tier: '—', isProvisional: true, reliability: 10 });
-    wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    expect(await screen.findByText(/Niveau en cours de calibrage/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Affiner mon niveau/ }));
-    expect(await screen.findByText(/Place le curseur sur le niveau/)).toBeInTheDocument();
-  });
-
-  it('calibrer envoie le niveau choisi', async () => {
-    api.getMyRating.mockResolvedValue({ calibrated: false, level: null, tier: '—', isProvisional: true, reliability: 10 });
-    api.calibrateRating.mockResolvedValue({ calibrated: true, level: 4, tier: 'Intermédiaire', isProvisional: true, reliability: 40 });
-    wrap();
-    await screen.findByRole('region', { name: 'Informations' });
-    goTab('Niveau');
-    fireEvent.click(await screen.findByRole('button', { name: /Affiner mon niveau/ }));
-    // Le curseur vaut 4 par défaut (DEFAULT dans LevelCalibration).
-    fireEvent.click(await screen.findByRole('button', { name: 'Valider mon niveau' }));
-    await waitFor(() => expect(api.calibrateRating).toHaveBeenCalledWith(4, 'session-cookie', 'padel'));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/me/niveau'));
   });
 });
 

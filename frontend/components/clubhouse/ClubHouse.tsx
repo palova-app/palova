@@ -15,7 +15,7 @@ import { clubIsMultiSport } from '@/lib/booking/sportBadge';
 import { clubHasPadel, clubOpenMatchSports } from '@/lib/booking/sport';
 import { OpenMatchesShowcase } from '@/components/clubhouse/OpenMatchesShowcase';
 import { OffersShowcase } from '@/components/clubhouse/OffersShowcase';
-import { LeaderboardLink } from '@/components/match/LeaderboardLink';
+import { RankCourt } from '@/components/playerRank/RankCourt';
 import { ClubShowcase } from '@/components/clubhouse/ClubShowcase';
 import { showShowcase } from '@/lib/club/clubShowcase';
 import { SponsorFlipDeck } from '@/components/clubhouse/SponsorFlipDeck';
@@ -156,7 +156,15 @@ export function ClubHouse({ club }: { club: ClubDetail }) {
   // La porte vers le classement est un vrai contenu : une page qui la porte n'est pas « vide »,
   // sinon « Pas d'informations pour le moment » s'afficherait juste sous elle. (Contrairement
   // aux fetchs, elle n'a pas de liste à peser : sa visibilité seule décide.)
-  const showRanking = levelEnabled && !!token && !hidden.has('ranking');
+  const showRanking = levelEnabled && clubHasPadel(club) && !!token && !hidden.has('ranking');
+
+  // Le terrain : mon niveau (porte vers /classement) et mon rang FFT. Juste sous la première
+  // section, pour rester visible sans passer devant les annonces. ⚠️ `ranking` masquée par le
+  // club éteint le côté « niveau » ; sa POSITION, elle, ne joue plus (les deux classements se
+  // lisent ensemble). Le rang FFT appartient au joueur : le club ne le masque pas.
+  const myPadel = token && clubHasPadel(club)
+    ? <RankCourt key="my-padel" token={token} club={club} level={showRanking} style={{ padding: '18px 20px 0' }} />
+    : null;
 
   const empty = (!kioskVisible || slides.length === 0) && nextEvents.length === 0 && spons.length === 0
     && next.length === 0 && upcomingMatches.length === 0 && !showClubCard && !showOffers
@@ -201,12 +209,7 @@ export function ClubHouse({ club }: { club: ClubDetail }) {
         onPurchased={() => { /* offres toujours affichées : rien à rafraîchir ici */ }}
       />
     ),
-    // Porte du Club-house vers `/classement` (2026-08-11). Section réordonnable et masquable
-    // comme les autres, réservée aux connectés — comme la page elle-même (le classement exige
-    // un jeton côté serveur). ⚠️ Elle a longtemps cohabité avec un podium « Top du mois »
-    // (retiré le 2026-08-11) : ne pas la lui rattacher si un palmarès de victoires revient un
-    // jour, ce sont deux palmarès distincts.
-    ranking: showRanking && <LeaderboardLink clubName={club.name} />,
+    // `ranking` n'a pas de bloc à elle : c'est le côté « niveau » du terrain (`myPadel`).
     // SponsorFlipDeck gère déjà son propre padding de bord (contrairement aux autres sections,
     // wrappées par `wrap()`) — rendu tel quel dans la boucle, jamais passé à `wrap()`.
     sponsors: spons.length > 0 && <SponsorFlipDeck key="sponsors" sponsors={spons} now={clock} />,
@@ -230,10 +233,12 @@ export function ClubHouse({ club }: { club: ClubDetail }) {
       {/* Kiosque et partenaires portent leur propre bord → jamais passés à wrap().
           Le kiosque n'a besoin d'un espacement que s'il n'est plus en tête de page. */}
       {order.map((k, i) => {
-        if (k === 'sponsors') return sections[k];
-        if (k === 'kiosk') return <div key="kiosk" style={i > 0 ? { paddingTop: 30 } : undefined}>{sections[k]}</div>;
-        return wrap(k, sections[k]);
+        const node = k === 'sponsors' ? sections[k]
+          : k === 'kiosk' ? <div key="kiosk" style={i > 0 ? { paddingTop: 30 } : undefined}>{sections[k]}</div>
+            : wrap(k, sections[k]);
+        return i === 0 ? [node, myPadel] : node;
       })}
+      {order.length === 0 && myPadel}
 
       {empty && (
         <div style={{ padding: '40px 20px', textAlign: 'center', fontFamily: th.fontUI, fontSize: 14, color: th.textMute }}>

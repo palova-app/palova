@@ -133,7 +133,7 @@ describe('ProfileMenu', () => {
     expect(screen.getByText('5.8')).toBeInTheDocument(); // pastille, menu fermé
     fireEvent.click(btn);
     expect(await screen.findByText('Avancé')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ma progression — niveau 5.8, Avancé' })).toHaveAttribute('href', '/me/profile?tab=niveau');
+    expect(screen.getByRole('link', { name: 'Ma progression — niveau 5.8, Avancé' })).toHaveAttribute('href', '/me/niveau');
   });
 
   it('sans niveau connu : aucune pastille, aria-label générique', async () => {

@@ -781,6 +781,10 @@ model User {
   statsVisibility       StatsVisibility @default(PALOVA) @map("stats_visibility")
   preferredSportId      String?         @map("preferred_sport_id")
   preferredSport        Sport?          @relation("UserPreferredSport", fields: [preferredSportId], references: [id], onDelete: SetNull)
+  /// « Montrer mon rang » à mes amis et à mon club. ⚠️ Lu avec l'âge : un mineur reste masqué.
+  shareDeclaredRank     Boolean         @default(false) @map("share_declared_rank")
+  rankGoal              Int?            @map("rank_goal")
+  declaredRanks         PlayerDeclaredRank[]
   fftLink               FftPlayerLink?
   fftRejections         FftCandidateRejection[]
   emailVerified         Boolean         @default(false) @map("email_verified")
@@ -2914,6 +2918,18 @@ model FftPlayerLink {
   user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("fft_player_links")
+}
+
+/// Le rang FFT que le joueur recopie lui-même, un par mois. ⚠️ Déclaratif, jamais officiel.
+model PlayerDeclaredRank {
+  userId    String   @map("user_id")
+  month     String // AAAA-MM
+  rank      Int
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, month])
+  @@map("player_declared_ranks")
 }
 
 /// « Ce n'est pas moi » : ce candidat n'est plus jamais reproposé à ce joueur.

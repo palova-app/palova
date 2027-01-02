@@ -1,6 +1,7 @@
 import { Router, Response, NextFunction } from 'express';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { FftRankingService } from '../services/fftRanking/fftRanking.service';
+import { listFftRanking } from '../services/fftRanking/rankingList';
 import { FFT_RANKING_ERROR_STATUS } from '../errors/statusTables/fftRanking';
 import { routeErrorHandler } from '../errors/routeErrorHandler';
 
@@ -27,6 +28,15 @@ router.use(authMiddleware);
 
 router.get('/me', async (req: AuthRequest, res, next) => {
   try { res.json(await fftRanking.stateFor(req.user!.id)); } catch (e) { handleError(e, res, next); }
+});
+
+// Le tableau national. ⚠️ Fermé aux visites de la démo : ce compte est ouvert à tous, et la liste
+// nomme de vraies personnes.
+router.get('/list', async (req: AuthRequest, res, next) => {
+  try {
+    if (req.demoView) return void res.status(403).json({ error: 'FFT_LIST_NOT_IN_DEMO' });
+    res.json(await listFftRanking(req.query));
+  } catch (e) { handleError(e, res, next); }
 });
 
 router.post('/me/confirm', async (req: AuthRequest, res, next) => {

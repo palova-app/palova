@@ -14,6 +14,7 @@ jest.mock('../../../components/clubhouse/ClubShowcase', () => ({ ClubShowcase: (
 jest.mock('../../../components/clubhouse/SponsorFlipDeck', () => ({ SponsorFlipDeck: () => <div data-testid="sec-sponsors" /> }));
 // ⚠️ Ces testids ne commencent PAS par « sec- » : les tests d'ordre ci-dessous listent
 // `getAllByTestId(/^sec-/)` et compareraient des index décalés par ces deux bannières.
+jest.mock('@/components/playerRank/RankCourt', () => ({ RankCourt: ({ level }: { level?: boolean }) => <div data-testid="my-padel">{level && <a href="/classement">Classement du club</a>}</div> }));
 jest.mock('../../../components/match/ResultsToConfirm', () => ({ ResultsToConfirm: () => <div data-testid="results-to-confirm" /> }));
 jest.mock('../../../components/match/ResultsToRecord', () => ({ ResultsToRecord: () => <div data-testid="results-to-record" /> }));
 
@@ -97,7 +98,7 @@ describe('ClubHouse', () => {
     it('membre connecté : le lien mène à /classement', async () => {
       mockAuth = { token: 't', clubId: null, ready: true };
       fullSections();
-      wrap();
+      wrapWith(({ ...(club as unknown as Record<string, unknown>), clubSports: [{ sport: { key: 'padel', name: 'Padel' } }] }) as never);
       const lien = await screen.findByRole('link', { name: /Classement du club/i });
       expect(lien).toHaveAttribute('href', '/classement');
     });

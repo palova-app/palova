@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { parseFftCsv } from '../../../lib/tournament/fftRankingCsv';
 
 const HEAD = 'sexe;rang;nom;prenom;nationalite;ligue;points;evolution;tournois;exporte_le';
@@ -18,5 +20,10 @@ describe('parseFftCsv', () => {
   });
   it('refuse une ligne illisible en nommant sa ligne de tableur', () => {
     expect(parseFftCsv([HEAD, '', 'H;x;A;B;FRA;X;1;=;1;2026-09-04'].join('\n'))).toEqual({ error: 'ROW', line: 3 });
+  });
+  it('lit l’exemple du guide d’installation', () => {
+    const r = parseFftCsv(readFileSync(join(process.cwd(), '../docs/exemples/classement-fft.csv'), 'utf8'));
+    if ('error' in r) throw new Error(r.error);
+    expect([r.MALE.length, r.FEMALE.length, r.exportedAt]).toEqual([3, 2, '2026-12-01']);
   });
 });

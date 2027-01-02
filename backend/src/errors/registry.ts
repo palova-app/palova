@@ -20,6 +20,7 @@ import { EVENTS_ERROR_STATUS } from './statusTables/events';
 import { FFT_RANKING_ERROR_STATUS } from './statusTables/fftRanking';
 import { INBOX_ERROR_STATUS } from './statusTables/inbox';
 import { LESSONS_ERROR_STATUS } from './statusTables/lessons';
+import { PLAYER_RANK_ERROR_STATUS } from './statusTables/playerRank';
 import { PLATFORM_ERROR_STATUS } from './statusTables/platform';
 import { RESERVATIONS_ERROR_STATUS } from './statusTables/reservations';
 import { TOURNAMENTS_ERROR_STATUS } from './statusTables/tournaments';
@@ -88,6 +89,7 @@ export const ERROR_STATUS: Readonly<Record<string, number>> = Object.freeze({
   ...OTHER_ROUTES,
   ...WAITLIST_ERROR_STATUS,
   ...FFT_RANKING_ERROR_STATUS,
+  ...PLAYER_RANK_ERROR_STATUS,
   ...CONTACT_ERROR_STATUS,
   ...CONVERSATIONS_ERROR_STATUS,
   ...INBOX_ERROR_STATUS,

@@ -284,7 +284,39 @@ export type FftStateView =
   | { kind: 'NOT_FOUND'; reconfirm: boolean }
   | { kind: 'CANDIDATES'; reconfirm: boolean; near?: boolean; candidates: (FftEntryView & { nameKey?: string; confirmable: boolean })[] }
   | { kind: 'LINKED'; entry: FftEntryView; confirmedBy: 'PLAYER' | 'CLUB' | 'AUTO' };
+export interface FftListRow { /** Absents tant que la source ne les donne pas (ou les donne faux) : la colonne disparaît alors. */ club?: string | null; points?: number | null; 
+  rank: number; lastName: string; firstName: string; league: string; evolution: string; tournaments: number;
+  /** Du plus ancien au plus récent ; vide si un homonyme empêche de suivre le joueur. */
+  history: { month: string; rank: number }[];
+}
+export interface FftRankingList {
+  month: string | null; months: string[]; leagues: string[];
+  total: number; page: number; pageSize: number; rows: FftListRow[];
+}
 export interface FftRankingMeta { month: string; publishedAt: string; publishedOfficial: boolean; exportedAt: string | null }
+/** « Mon padel » : le rang que le joueur recopie lui-même. */
+export interface DeclaredRank { month: string; rank: number }
+export interface MyPadel {
+  current: { month: string; date: string; official: boolean }; next: { month: string; date: string; official: boolean };
+  oldestMonth: string; ranks: DeclaredRank[]; goal: number | null;
+  shared: boolean; sharing: 'ALLOWED' | 'MINOR' | 'BIRTHDATE_REQUIRED';
+  /** Numéro de licence chez un club, ou déjà un rang saisi. */
+  licensed: boolean;
+}
+export interface FftPlace { name: string; rank: number; total: number }
+/** Mes chiffres officiels, quand ma fiche est trouvée dans un classement chargé. */
+export interface FftSheet {
+  month: string; rank: number; total: number; points: number | null; evolution: string; tournaments: number;
+  league: FftPlace;
+  /** Parmi les membres du club reliés à leur fiche, pas le rang au club selon la FFT. */
+  clubs: FftPlace[];
+  best: { rank: number; month: string } | null; history: DeclaredRank[];
+}
+/** Un tournoi joué dans Palova, ma place connue. */
+export interface PadelResult {
+  tournamentId: string; name: string; date: string; category: string; club: { name: string; slug: string };
+  partner: string; place: number; teams: number | null; points: number | null;
+}
 export interface FftRankingState { ranking: FftRankingMeta | null; state: FftStateView }
 export type FftBadge = Pick<FftEntryView, 'rank' | 'league' | 'tournaments' | 'evolution'> & FftRankingMeta;
 export interface FftImportView extends FftRankingMeta { rowCount: number; importedAt: string }

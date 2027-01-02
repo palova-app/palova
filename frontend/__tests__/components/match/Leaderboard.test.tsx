@@ -145,7 +145,7 @@ it('ma place : rang + niveau + palier lu sur MA ligne, et un lien vers mes stats
   expect(await screen.findByText(/sur 2 au classement/i)).toBeInTheDocument();
   // Le palier vient de l'entrée du classement (u1 = Avancé) : plus besoin d'un getMyRating.
   expect(screen.getByText(/6\.2 Avancé/)).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: /Voir mes stats/i })).toHaveAttribute('href', '/me/profile?tab=niveau');
+  expect(screen.getByRole('link', { name: /Voir mes stats/i })).toHaveAttribute('href', '/me/niveau');
 });
 
 // Le classement est du contenu de CLUB. Mes stats perso (niveau, forme, sets, partenaire
@@ -312,16 +312,10 @@ describe('recherche', () => {
   });
 });
 
-// Le classement complet est du contenu de CLUB : il vit sur /classement. Mon profil n'en garde
-// que ma place, et la sortie vers lui.
-describe('variante « ma place » (Mon profil › Niveau)', () => {
-  it('ne rend que ma ligne, et mène au classement', async () => {
-    getClubLeaderboard.mockResolvedValue(payload());
-    wrap(<Leaderboard club={club} viewerUserId="u1" variant="mine" />);
-    expect(await screen.findByText(/sur 2 au classement/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Voir le classement/i })).toHaveAttribute('href', '/classement');
-    // Aucune ligne de ladder : ni les autres joueurs, ni moi en tant que ligne.
-    expect(screen.queryByTestId('lb-name')).toBeNull();
-    expect(screen.queryByText('Bea B')).toBeNull();
-  });
+it('sur la page Niveau : la liste entière, sans lien vers la page où l’on est', async () => {
+  getClubLeaderboard.mockResolvedValue(payload());
+  wrap(<Leaderboard club={club} viewerUserId="u1" embedded />);
+  expect(await screen.findByText(/sur 2 au classement/i)).toBeInTheDocument();
+  expect(screen.getAllByTestId('lb-name').length).toBeGreaterThan(0);
+  expect(screen.queryByRole('link', { name: /Voir mes stats/ })).toBeNull();
 });

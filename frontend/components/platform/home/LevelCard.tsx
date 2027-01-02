@@ -9,7 +9,7 @@ import { SectionHeader } from '@/components/platform/home/SectionHeader';
 
 // « Mon niveau » (padel, global) : médaillon + palier + volume de matchs + lien vers la
 // courbe du profil. Section absente tant qu'aucun niveau n'existe. Le lien pointe vers le
-// PREMIER club actif (pas la plateforme) : /me/profile?tab=niveau y affiche en plus les
+// PREMIER club actif (pas la plateforme) : /me/niveau y affiche en plus les
 // résultats club-scopés (ClubMatchStats), silencieusement absents sans contexte de club.
 export function LevelCard({ token, memberships }: { token: string; memberships: PlayerMembership[] }) {
   const { th } = useTheme();
@@ -21,7 +21,7 @@ export function LevelCard({ token, memberships }: { token: string; memberships: 
   if (!level) return null;
   const n = rating!.matchesPlayed;
   const firstClubSlug = memberships.find((m) => m.status === 'ACTIVE')?.slug ?? null;
-  const progressHref = firstClubSlug ? clubHref(firstClubSlug, '/me/profile?tab=niveau') : '/me/profile?tab=niveau';
+  const progressHref = firstClubSlug ? clubHref(firstClubSlug, '/me/niveau') : '/me/niveau';
   return (
     <section>
       <SectionHeader kicker="Mon niveau" />
